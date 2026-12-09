@@ -57,7 +57,7 @@ export function SubjectAnalysis({
   const rangeOptions = useMemo(() => buildYearRangeOptions(exam.started_year), [exam.started_year]);
   const [selectedRange, setSelectedRange] = useState(initialRange || "all");
   // Default class toggle = "11th" as specified
-  const [classFilter, setClassFilter] = useState<ClassFilter>("11th");
+  const [classFilter, setClassFilter] = useState<ClassFilter>("Both");
 
   useEffect(() => {
     const saved = sessionStorage.getItem(storageKey);
