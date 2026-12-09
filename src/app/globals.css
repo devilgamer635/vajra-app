@@ -1,0 +1,110 @@
+/* ===== [SECTION: STYLES / globals.css] ===== */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --vajra-bg-start: #050810;
+  --vajra-bg-end: #0e1530;
+  --vajra-surface: rgba(14, 21, 48, 0.62);
+  --vajra-surface-hover: rgba(22, 34, 74, 0.78);
+  --vajra-cyan: #00e5ff;
+  --vajra-violet: #8b5cf6;
+  --vajra-blue: #3b82f6;
+  --vajra-pink: #ff3dcb;
+  --vajra-green: #22ff88;
+  --vajra-amber: #ffb020;
+  --vajra-ice: #e6f7ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  background: linear-gradient(155deg, var(--vajra-bg-start) 0%, var(--vajra-bg-end) 100%);
+  background-attachment: fixed;
+  color: var(--vajra-ice);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prismatic border & surface effects */
+.vajra-glass {
+  background: var(--vajra-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(230, 247, 255, 0.11);
+  box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.65);
+}
+
+.vajra-prism-border {
+  position: relative;
+}
+.vajra-prism-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.55), rgba(139, 92, 246, 0.45), rgba(255, 61, 203, 0.45));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Cut-gem chamfered corners */
+.vajra-cut-corner {
+  clip-path: polygon(
+    14px 0%,
+    calc(100% - 14px) 0%,
+    100% 14px,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0% calc(100% - 14px),
+    0% 14px
+  );
+}
+
+/* Diamond facet background pattern */
+.vajra-facet-bg {
+  background-image:
+    radial-gradient(circle at 18% 15%, rgba(0, 229, 255, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 85% 25%, rgba(139, 92, 246, 0.1) 0%, transparent 45%),
+    radial-gradient(circle at 50% 90%, rgba(255, 61, 203, 0.06) 0%, transparent 45%);
+}
+
+/* Safe area padding for mobile notches */
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* KaTeX dark-theme tuning */
+.katex {
+  font-size: 1.05em;
+  color: #f0f9ff;
+}
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.45rem 0;
+}
+
+/* Respect reduced motion accessibility setting */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* ===== [END SECTION] ===== */
