@@ -24,9 +24,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VAJRA — Forged Under Pressure. Cut to Perfection.",
+  title: "VAJRA",
   description:
-    "Premium JEE Main, JEE Advanced, BITSAT, TG EAPCET, MHT CET & VITEEE preparation platform.",
+    "Engineering entrance exam preparation platform for JEE Main, JEE Advanced, BITSAT, TG EAPCET, MHT CET & VITEEE.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",

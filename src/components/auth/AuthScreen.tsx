@@ -1,9 +1,8 @@
 // ===== [SECTION: AUTH / AuthScreen] =====
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Eye,
   EyeOff,
@@ -12,13 +11,9 @@ import {
   Loader2,
   Search,
   ChevronDown,
-  BookOpen,
-  ShieldCheck,
+  ArrowRight,
 } from "lucide-react";
 import { VajraLogo } from "@/components/ui/VajraLogo";
-import { GlassCard } from "@/components/ui/GlassCard";
-import { NeonButton } from "@/components/ui/NeonButton";
-import { THEME_CONFIG } from "@/config/theme.config";
 import { COACHING_INSTITUTES } from "@/config/institutes.config";
 import { createClient } from "@/lib/supabase/client";
 import { usernameToInternalEmail, cn } from "@/lib/utils";
@@ -41,7 +36,6 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
 }
 
 export function AuthScreen() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const isGoogleOnboarding = searchParams.get("onboarding") === "google";
   const oauthError = searchParams.get("error") === "oauth_failed";
@@ -64,11 +58,47 @@ export function AuthScreen() {
   }>({ state: "idle", message: "" });
 
   const [submitting, setSubmitting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(
     oauthError ? "Google sign-in could not be completed. Please try again." : null
   );
-  const [createdUserCode, setCreatedUserCode] = useState<string | null>(null);
   const [failedLoginCount, setFailedLoginCount] = useState(0);
+
+  // Reset all fields cleanly whenever user switches tabs, leaves page, or returns via Back button
+  const resetFormState = useCallback(() => {
+    setUsername("");
+    setPassword("");
+    setShowPassword(false);
+    setFullName("");
+    setStudentClass("11th");
+    setInstitute("Other / Self-study");
+    setInstituteSearch("");
+    setInstituteDropdownOpen(false);
+    setUsernameStatus({ state: "idle", message: "" });
+    setErrorMsg(null);
+    setStatusMessage(null);
+    setSubmitting(false);
+  }, []);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        resetFormState();
+      }
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        resetFormState();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [resetFormState]);
 
   useEffect(() => {
     if (!isGoogleOnboarding) return;
@@ -109,7 +139,7 @@ export function AuthScreen() {
       } catch {
         setUsernameStatus({ state: "idle", message: "" });
       }
-    }, 320);
+    }, 280);
 
     return () => clearTimeout(timer);
   }, [username, mode]);
@@ -121,6 +151,11 @@ export function AuthScreen() {
   }, [instituteSearch]);
 
   const pwStrength = useMemo(() => getPasswordStrength(password), [password]);
+
+  const switchMode = (next: AuthMode) => {
+    resetFormState();
+    setMode(next);
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,6 +173,7 @@ export function AuthScreen() {
     }
 
     setSubmitting(true);
+    setStatusMessage("Verifying credentials...");
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({
@@ -148,13 +184,17 @@ export function AuthScreen() {
       if (error) {
         setFailedLoginCount((c) => c + 1);
         setErrorMsg("Invalid username or password. Please check and try again.");
+        setSubmitting(false);
+        setStatusMessage(null);
         return;
       }
 
-      router.replace("/home");
-      router.refresh();
-    } finally {
+      setStatusMessage("Opening dashboard...");
+      window.location.assign("/home");
+    } catch {
+      setErrorMsg("Network error while signing in. Please try again.");
       setSubmitting(false);
+      setStatusMessage(null);
     }
   };
 
@@ -176,6 +216,7 @@ export function AuthScreen() {
     }
 
     setSubmitting(true);
+    setStatusMessage("Creating student profile...");
     try {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
@@ -192,22 +233,23 @@ export function AuthScreen() {
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error ?? "Sign up failed.");
+        setSubmitting(false);
+        setStatusMessage(null);
         return;
       }
 
+      setStatusMessage(`ID ${data.userCode} ready · Loading dashboard...`);
       const supabase = createClient();
       await supabase.auth.signInWithPassword({
         email: data.internalEmail,
         password,
       });
 
-      setCreatedUserCode(data.userCode);
-      setTimeout(() => {
-        router.replace("/home");
-        router.refresh();
-      }, 1400);
-    } finally {
+      window.location.assign("/home");
+    } catch {
+      setErrorMsg("Network error during registration. Please try again.");
       setSubmitting(false);
+      setStatusMessage(null);
     }
   };
 
@@ -225,6 +267,7 @@ export function AuthScreen() {
     }
 
     setSubmitting(true);
+    setStatusMessage("Saving student profile...");
     try {
       const res = await fetch("/api/auth/complete-profile", {
         method: "POST",
@@ -239,16 +282,16 @@ export function AuthScreen() {
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error ?? "Could not complete profile.");
+        setSubmitting(false);
+        setStatusMessage(null);
         return;
       }
 
-      setCreatedUserCode(data.userCode);
-      setTimeout(() => {
-        router.replace("/home");
-        router.refresh();
-      }, 1400);
-    } finally {
+      window.location.assign("/home");
+    } catch {
+      setErrorMsg("Network error while saving profile.");
       setSubmitting(false);
+      setStatusMessage(null);
     }
   };
 
@@ -270,64 +313,36 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between safe-top safe-bottom">
-      {/* Top Header Bar with VAJRA Logo & Name */}
-      <header className="w-full border-b border-white/10 bg-[#070b16]/85 backdrop-blur-md">
+    <div className="min-h-screen w-full flex flex-col justify-between bg-[#090D16] text-slate-100 safe-top safe-bottom">
+      {/* Top Navigation Header with VAJRA Logo & Title */}
+      <header className="w-full border-b border-slate-800/80 bg-[#090D16]/95">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <VajraLogo size="md" />
-          <span className="hidden sm:inline-block text-xs text-slate-400">
+          <span className="hidden sm:inline-block text-xs font-medium text-slate-400">
             JEE Main · JEE Advanced · BITSAT · EAPCET
           </span>
         </div>
       </header>
 
-      {/* Main Centered Auth Section */}
+      {/* Main Centered Auth Card */}
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-8">
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-6 text-center max-w-md"
-        >
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
-            {THEME_CONFIG.slogan}
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-400">
-            Structured previous-year practice and mock testing for engineering aspirants.
+        <div className="mb-6 flex flex-col items-center text-center max-w-md">
+          <VajraLogo size="lg" className="mb-3" />
+          <p className="text-xs sm:text-sm text-slate-400">
+            Structured previous-year question bank and NTA-pattern mock testing.
           </p>
-        </motion.div>
+        </div>
 
-        <GlassCard className="w-full max-w-md p-6 sm:p-7 border border-white/10">
-          {/* Student ID Confirmation Banner */}
-          <AnimatePresence>
-            {createdUserCode && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.97 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="mb-5 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-center"
-              >
-                <p className="text-xs font-semibold text-emerald-300">
-                  ✓ Student Account Created · Permanent Student ID
-                </p>
-                <p className="mt-1 font-mono text-2xl font-bold text-white tracking-wider">
-                  {createdUserCode}
-                </p>
-                <p className="mt-1 text-xs text-slate-300">Opening your study dashboard...</p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
+        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-6 sm:p-7 shadow-2xl">
           {mode !== "google_onboarding" ? (
-            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/80 p-1 border border-white/10">
+            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950 p-1 border border-slate-800">
               <button
                 type="button"
-                onClick={() => {
-                  setMode("login");
-                  setErrorMsg(null);
-                }}
+                onClick={() => switchMode("login")}
                 className={cn(
                   "rounded-lg py-2 text-xs sm:text-sm font-display font-semibold transition-colors",
                   mode === "login"
-                    ? "bg-sky-500/20 text-white border border-sky-400/35"
+                    ? "bg-slate-800 text-white"
                     : "text-slate-400 hover:text-white"
                 )}
               >
@@ -335,14 +350,11 @@ export function AuthScreen() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setMode("signup");
-                  setErrorMsg(null);
-                }}
+                onClick={() => switchMode("signup")}
                 className={cn(
                   "rounded-lg py-2 text-xs sm:text-sm font-display font-semibold transition-colors",
                   mode === "signup"
-                    ? "bg-sky-500/20 text-white border border-sky-400/35"
+                    ? "bg-slate-800 text-white"
                     : "text-slate-400 hover:text-white"
                 )}
               >
@@ -351,9 +363,9 @@ export function AuthScreen() {
             </div>
           ) : (
             <div className="mb-5 text-center">
-              <h2 className="font-display text-lg font-bold text-white">Complete Student Profile</h2>
+              <h1 className="font-display text-lg font-bold text-white">Complete Student Profile</h1>
               <p className="text-xs text-slate-400 mt-1">
-                Choose your unique username, class, and coaching institute to generate your Student ID.
+                Set your unique username, batch, and coaching institute to continue.
               </p>
             </div>
           )}
@@ -361,7 +373,7 @@ export function AuthScreen() {
           {errorMsg && (
             <div
               role="alert"
-              className="mb-4 rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-xs sm:text-sm text-red-200"
+              className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs sm:text-sm text-red-200"
             >
               {errorMsg}
             </div>
@@ -369,19 +381,20 @@ export function AuthScreen() {
 
           {/* LOGIN FORM */}
           {mode === "login" && (
-            <form onSubmit={handleLogin} className="space-y-4">
+            <form onSubmit={handleLogin} autoComplete="off" className="space-y-4">
               <div>
                 <label htmlFor="login-username" className="block text-xs font-medium text-slate-300 mb-1.5">
                   Username
                 </label>
                 <input
                   id="login-username"
+                  name="vajra_login_user"
                   type="text"
-                  autoComplete="username"
+                  autoComplete="off"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="e.g. aarav.jee26"
-                  className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                  placeholder="Enter your username"
+                  className="w-full rounded-xl border border-slate-700/80 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                 />
               </div>
 
@@ -392,58 +405,68 @@ export function AuthScreen() {
                 <div className="relative">
                   <input
                     id="login-password"
+                    name="vajra_login_pass"
                     type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
+                    autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-700/80 bg-slate-950 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-400"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
 
-              <NeonButton type="submit" disabled={submitting} className="w-full mt-2" size="lg">
-                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookOpen className="h-4 w-4 text-sky-300" />}
-                {submitting ? "Signing in..." : "Login"}
-              </NeonButton>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50 transition"
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>{statusMessage ?? "Signing in..."}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Sign In</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
 
               <div className="relative my-4 flex items-center justify-center">
-                <span className="h-px w-full bg-white/10" />
-                <span className="bg-[#0d1428] px-3 text-[11px] uppercase tracking-wider text-slate-400">
+                <span className="h-px w-full bg-slate-800" />
+                <span className="bg-[#0F172A] px-3 text-[11px] uppercase tracking-wider text-slate-500">
                   or
                 </span>
-                <span className="h-px w-full bg-white/10" />
+                <span className="h-px w-full bg-slate-800" />
               </div>
 
-              <NeonButton
+              <button
                 type="button"
-                variant="secondary"
                 onClick={handleGoogleAuth}
-                className="w-full"
+                className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm font-medium text-slate-100 hover:bg-slate-800 transition"
               >
                 <GoogleIcon />
                 Continue with Google
-              </NeonButton>
+              </button>
 
               <p className="pt-2 text-center text-xs text-slate-400">
                 New to VAJRA?{" "}
                 <button
                   type="button"
-                  onClick={() => {
-                    setMode("signup");
-                    setErrorMsg(null);
-                  }}
+                  onClick={() => switchMode("signup")}
                   className="font-semibold text-sky-400 hover:underline"
                 >
-                  Create account
+                  Create an account
                 </button>
               </p>
             </form>
@@ -453,6 +476,7 @@ export function AuthScreen() {
           {(mode === "signup" || mode === "google_onboarding") && (
             <form
               onSubmit={mode === "signup" ? handleSignup : handleCompleteGoogleProfile}
+              autoComplete="off"
               className="space-y-3.5"
             >
               <div>
@@ -461,28 +485,30 @@ export function AuthScreen() {
                 </label>
                 <input
                   id="signup-fullname"
+                  name="vajra_reg_name"
                   type="text"
-                  autoComplete="name"
+                  autoComplete="off"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Aarav Sharma"
-                  className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                  placeholder="Enter your full name"
+                  className="w-full rounded-xl border border-slate-700/80 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label htmlFor="signup-username" className="block text-xs font-medium text-slate-300 mb-1">
-                  Username (Unique)
+                  Username
                 </label>
                 <div className="relative">
                   <input
                     id="signup-username"
+                    name="vajra_reg_user"
                     type="text"
-                    autoComplete="username"
+                    autoComplete="off"
                     value={username}
                     onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ""))}
-                    placeholder="e.g. aarav.jee26"
-                    className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                    placeholder="Choose a unique username"
+                    className="w-full rounded-xl border border-slate-700/80 bg-slate-950 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2">
                     {usernameStatus.state === "checking" && (
@@ -520,18 +546,19 @@ export function AuthScreen() {
                   <div className="relative">
                     <input
                       id="signup-password"
+                      name="vajra_reg_pass"
                       type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="At least 6 characters"
-                      className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                      placeholder="Minimum 6 characters"
+                      className="w-full rounded-xl border border-slate-700/80 bg-slate-950 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-400"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -545,12 +572,12 @@ export function AuthScreen() {
                             key={lvl}
                             className={cn(
                               "h-1 rounded-full transition-colors",
-                              pwStrength.score >= lvl ? pwStrength.color : "bg-white/10"
+                              pwStrength.score >= lvl ? pwStrength.color : "bg-slate-800"
                             )}
                           />
                         ))}
                       </div>
-                      <span className="text-[11px] font-medium text-slate-300">{pwStrength.label}</span>
+                      <span className="text-[11px] font-medium text-slate-400">{pwStrength.label}</span>
                     </div>
                   )}
                 </div>
@@ -564,7 +591,7 @@ export function AuthScreen() {
                   id="signup-class"
                   value={studentClass}
                   onChange={(e) => setStudentClass(e.target.value as StudentClass)}
-                  className="w-full rounded-xl border border-white/15 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-700/80 bg-slate-950 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
                 >
                   <option value="11th">Class 11th</option>
                   <option value="12th">Class 12th</option>
@@ -579,15 +606,15 @@ export function AuthScreen() {
                 <button
                   type="button"
                   onClick={() => setInstituteDropdownOpen((o) => !o)}
-                  className="flex w-full items-center justify-between rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 text-left text-sm text-white hover:border-sky-400/50 focus:outline-none"
+                  className="flex w-full items-center justify-between rounded-xl border border-slate-700/80 bg-slate-950 px-3.5 py-2.5 text-left text-sm text-white hover:border-slate-600 focus:outline-none"
                 >
                   <span className="truncate">{institute}</span>
                   <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
                 </button>
 
                 {instituteDropdownOpen && (
-                  <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-sky-400/30 bg-[#0b1122] p-2 shadow-2xl">
-                    <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1.5 mb-1.5">
+                  <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-slate-700 bg-slate-950 p-2 shadow-2xl">
+                    <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 mb-1.5">
                       <Search className="h-3.5 w-3.5 text-sky-400" />
                       <input
                         type="text"
@@ -611,7 +638,7 @@ export function AuthScreen() {
                             "w-full rounded-lg px-3 py-2 text-left text-xs transition",
                             institute === item
                               ? "bg-sky-500/20 text-sky-300 font-semibold"
-                              : "text-slate-200 hover:bg-white/10"
+                              : "text-slate-200 hover:bg-slate-800"
                           )}
                         >
                           {item}
@@ -634,48 +661,50 @@ export function AuthScreen() {
                 )}
               </div>
 
-              <NeonButton type="submit" disabled={submitting} className="w-full mt-2" size="lg">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50 transition mt-2"
+              >
                 {submitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>{statusMessage ?? "Creating account..."}</span>
+                  </>
                 ) : (
-                  <ShieldCheck className="h-4 w-4 text-emerald-300" />
+                  <span>
+                    {mode === "signup" ? "Create Account" : "Save Profile & Continue"}
+                  </span>
                 )}
-                {submitting
-                  ? "Creating Student ID..."
-                  : mode === "signup"
-                  ? "Create Account & Generate ID"
-                  : "Save Profile & Continue"}
-              </NeonButton>
+              </button>
 
               {mode === "signup" && (
                 <>
                   <div className="relative my-3 flex items-center justify-center">
-                    <span className="h-px w-full bg-white/10" />
-                    <span className="bg-[#0d1428] px-3 text-[11px] uppercase tracking-wider text-slate-400">
+                    <span className="h-px w-full bg-slate-800" />
+                    <span className="bg-[#0F172A] px-3 text-[11px] uppercase tracking-wider text-slate-500">
                       or
                     </span>
-                    <span className="h-px w-full bg-white/10" />
+                    <span className="h-px w-full bg-slate-800" />
                   </div>
 
-                  <NeonButton
+                  <button
                     type="button"
-                    variant="secondary"
                     onClick={handleGoogleAuth}
-                    className="w-full"
+                    className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm font-medium text-slate-100 hover:bg-slate-800 transition"
                   >
                     <GoogleIcon />
                     Sign Up with Google
-                  </NeonButton>
+                  </button>
                 </>
               )}
             </form>
           )}
-        </GlassCard>
+        </div>
       </main>
 
-      <footer className="py-5 text-center text-xs text-slate-400">
-        {THEME_CONFIG.footerText}{" "}
-        <span className="text-pink-400">♥</span>
+      <footer className="py-5 text-center text-xs text-slate-500">
+        Made in India <span className="text-pink-400">♥</span>
       </footer>
     </div>
   );
