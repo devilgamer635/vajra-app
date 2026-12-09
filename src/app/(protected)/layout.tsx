@@ -1,30 +1,20 @@
 // ===== [SECTION: APP / protected_layout] =====
 import React from "react";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedUserAndProfile } from "@/lib/auth/session";
 import { AppShell } from "@/components/layout/AppShell";
-import type { Profile } from "@/types/database.types";
 
 export default async function ProtectedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { user, profile } = await getCachedUserAndProfile();
 
   if (!user) {
     redirect("/auth");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
-
-  return <AppShell profile={(profile as Profile) ?? null}>{children}</AppShell>;
+  return <AppShell profile={profile}>{children}</AppShell>;
 }
 // ===== [END SECTION] =====
