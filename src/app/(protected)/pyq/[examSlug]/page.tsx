@@ -26,7 +26,11 @@ export default async function PyqExamOverviewPage({
       .select("*")
       .eq("exam_id", exam.id)
       .order("sort_order", { ascending: true }),
-    supabase.from("questions").select("subject_id, year").eq("exam_id", exam.id),
+    supabase
+      .from("questions")
+      .select("subject_id, year")
+      .eq("exam_id", exam.id)
+      .limit(10000),
   ]);
 
   return (
