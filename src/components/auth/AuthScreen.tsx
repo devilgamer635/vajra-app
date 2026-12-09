@@ -12,7 +12,7 @@ import {
   Loader2,
   Search,
   ChevronDown,
-  Sparkles,
+  BookOpen,
   ShieldCheck,
 } from "lucide-react";
 import { VajraLogo } from "@/components/ui/VajraLogo";
@@ -35,9 +35,9 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
   if (/[^A-Za-z0-9]/.test(pw)) score++;
 
   if (score <= 1) return { score: 1, label: "Weak", color: "bg-red-500" };
-  if (score === 2) return { score: 2, label: "Fair", color: "bg-vajra-amber" };
-  if (score === 3) return { score: 3, label: "Strong", color: "bg-vajra-cyan" };
-  return { score: 4, label: "Diamond-Hard", color: "bg-vajra-green" };
+  if (score === 2) return { score: 2, label: "Fair", color: "bg-amber-400" };
+  if (score === 3) return { score: 3, label: "Strong", color: "bg-sky-400" };
+  return { score: 4, label: "Very Strong", color: "bg-emerald-400" };
 }
 
 export function AuthScreen() {
@@ -48,25 +48,21 @@ export function AuthScreen() {
 
   const [mode, setMode] = useState<AuthMode>(isGoogleOnboarding ? "google_onboarding" : "login");
 
-  // Shared & Login fields
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // Sign-up specific fields
   const [fullName, setFullName] = useState("");
   const [studentClass, setStudentClass] = useState<StudentClass>("11th");
   const [institute, setInstitute] = useState("Other / Self-study");
   const [instituteSearch, setInstituteSearch] = useState("");
   const [instituteDropdownOpen, setInstituteDropdownOpen] = useState(false);
 
-  // Live username check state
   const [usernameStatus, setUsernameStatus] = useState<{
     state: "idle" | "checking" | "available" | "unavailable";
     message: string;
   }>({ state: "idle", message: "" });
 
-  // Submission, rate-limit & created ID banner
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(
     oauthError ? "Google sign-in could not be completed. Please try again." : null
@@ -74,7 +70,6 @@ export function AuthScreen() {
   const [createdUserCode, setCreatedUserCode] = useState<string | null>(null);
   const [failedLoginCount, setFailedLoginCount] = useState(0);
 
-  // Pre-fill Google full name when onboarding
   useEffect(() => {
     if (!isGoogleOnboarding) return;
     setMode("google_onboarding");
@@ -85,7 +80,6 @@ export function AuthScreen() {
     });
   }, [isGoogleOnboarding]);
 
-  // Debounced live username availability check during Sign Up / Onboarding
   useEffect(() => {
     if (mode === "login") return;
     const clean = username.trim().toLowerCase();
@@ -128,7 +122,6 @@ export function AuthScreen() {
 
   const pwStrength = useMemo(() => getPasswordStrength(password), [password]);
 
-  // Handle Username + Password Login
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -165,7 +158,6 @@ export function AuthScreen() {
     }
   };
 
-  // Handle New Account Sign Up
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -203,7 +195,6 @@ export function AuthScreen() {
         return;
       }
 
-      // Sign in immediately on the client for persistent session
       const supabase = createClient();
       await supabase.auth.signInWithPassword({
         email: data.internalEmail,
@@ -220,7 +211,6 @@ export function AuthScreen() {
     }
   };
 
-  // Handle Google OAuth Profile Completion
   const handleCompleteGoogleProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -262,448 +252,431 @@ export function AuthScreen() {
     }
   };
 
-  // Trigger Google OAuth Redirect
   const handleGoogleAuth = async () => {
     setErrorMsg(null);
     const supabase = createClient();
     const redirectTo = `${window.location.origin}/auth/callback`;
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo },
     });
     if (error) {
-      setErrorMsg("Could not start Google sign-in. Check Google OAuth settings.");
+      setErrorMsg(`Google Sign-In error: ${error.message}`);
+      return;
+    }
+    if (data?.url) {
+      window.location.href = data.url;
     }
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center px-4 py-8 overflow-hidden safe-top safe-bottom">
-      {/* Subtle Diamond Geometric Motif Background */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 800 800"
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-[640px] w-[640px] sm:h-[820px] sm:w-[820px] opacity-25"
-      >
-        <defs>
-          <linearGradient id="bgFacet" x1="0" y1="0" x2="800" y2="800" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#00E5FF" stopOpacity="0.45" />
-            <stop offset="50%" stopColor="#8B5CF6" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#FF3DCB" stopOpacity="0.35" />
-          </linearGradient>
-        </defs>
-        <polygon points="400,40 740,300 400,760 60,300" fill="none" stroke="url(#bgFacet)" strokeWidth="1.5" />
-        <polygon points="400,115 655,300 400,685 145,300" fill="none" stroke="url(#bgFacet)" strokeWidth="1" />
-        <line x1="60" y1="300" x2="740" y2="300" stroke="url(#bgFacet)" strokeWidth="1" />
-        <line x1="400" y1="40" x2="400" y2="760" stroke="url(#bgFacet)" strokeWidth="1" />
-      </svg>
-
-      {/* Brand Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -14 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative z-10 mb-6 text-center max-w-md"
-      >
-        <div className="flex justify-center mb-3">
-          <VajraLogo size="lg" />
+    <div className="min-h-screen w-full flex flex-col justify-between safe-top safe-bottom">
+      {/* Top Header Bar with VAJRA Logo & Name */}
+      <header className="w-full border-b border-white/10 bg-[#070b16]/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <VajraLogo size="md" />
+          <span className="hidden sm:inline-block text-xs text-slate-400">
+            JEE Main · JEE Advanced · BITSAT · EAPCET
+          </span>
         </div>
-        <p className="font-display text-sm sm:text-base font-semibold tracking-wide text-vajra-ice">
-          {THEME_CONFIG.slogan}
-        </p>
-        <p className="mt-1 text-xs sm:text-sm tracking-widest uppercase text-vajra-cyan/85">
-          {THEME_CONFIG.tagline}
-        </p>
-      </motion.div>
+      </header>
 
-      {/* Main Auth Glass Card */}
-      <GlassCard className="relative z-10 w-full max-w-md p-6 sm:p-8" shimmer={false}>
-        {/* Permanent User ID Confirmation Overlay upon Sign Up */}
-        <AnimatePresence>
-          {createdUserCode && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="mb-5 rounded-2xl border border-vajra-green/40 bg-vajra-green/10 p-4 text-center"
-            >
-              <p className="text-xs uppercase tracking-wider text-vajra-green font-semibold">
-                ✦ Account Forged! Permanent User ID
-              </p>
-              <p className="mt-1 font-mono text-2xl font-bold text-white tracking-widest">
-                {createdUserCode}
-              </p>
-              <p className="mt-1 text-xs text-slate-300">Entering your dashboard...</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
+      {/* Main Centered Auth Section */}
+      <main className="flex-1 flex flex-col items-center justify-center px-4 py-8">
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-6 text-center max-w-md"
+        >
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+            {THEME_CONFIG.slogan}
+          </h1>
+          <p className="mt-1 text-xs sm:text-sm text-slate-400">
+            Structured previous-year practice and mock testing for engineering aspirants.
+          </p>
+        </motion.div>
 
-        {/* Mode Tabs (Hidden during Google onboarding) */}
-        {mode !== "google_onboarding" ? (
-          <div className="mb-6 grid grid-cols-2 gap-2 rounded-2xl bg-slate-950/70 p-1.5 border border-white/10">
-            <button
-              type="button"
-              onClick={() => {
-                setMode("login");
-                setErrorMsg(null);
-              }}
-              className={cn(
-                "rounded-xl py-2.5 text-xs sm:text-sm font-display font-semibold transition-all",
-                mode === "login"
-                  ? "bg-gradient-to-r from-vajra-cyan/25 to-vajra-violet/30 text-white shadow-neon-cyan"
-                  : "text-slate-400 hover:text-white"
-              )}
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode("signup");
-                setErrorMsg(null);
-              }}
-              className={cn(
-                "rounded-xl py-2.5 text-xs sm:text-sm font-display font-semibold transition-all",
-                mode === "signup"
-                  ? "bg-gradient-to-r from-vajra-cyan/25 to-vajra-violet/30 text-white shadow-neon-cyan"
-                  : "text-slate-400 hover:text-white"
-              )}
-            >
-              Create Account
-            </button>
-          </div>
-        ) : (
-          <div className="mb-5 text-center">
-            <h2 className="font-display text-lg font-bold text-white">Complete Your Profile</h2>
-            <p className="text-xs text-slate-400 mt-1">
-              Set your unique VAJRA username, class, and institute to generate your User ID.
-            </p>
-          </div>
-        )}
+        <GlassCard className="w-full max-w-md p-6 sm:p-7 border border-white/10">
+          {/* Student ID Confirmation Banner */}
+          <AnimatePresence>
+            {createdUserCode && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="mb-5 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-center"
+              >
+                <p className="text-xs font-semibold text-emerald-300">
+                  ✓ Student Account Created · Permanent Student ID
+                </p>
+                <p className="mt-1 font-mono text-2xl font-bold text-white tracking-wider">
+                  {createdUserCode}
+                </p>
+                <p className="mt-1 text-xs text-slate-300">Opening your study dashboard...</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        {/* Inline Friendly Error Banner */}
-        {errorMsg && (
-          <div
-            role="alert"
-            className="mb-4 rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-xs sm:text-sm text-red-200"
-          >
-            {errorMsg}
-          </div>
-        )}
-
-        {/* FORM: LOGIN */}
-        {mode === "login" && (
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label htmlFor="login-username" className="block text-xs font-medium text-slate-300 mb-1.5">
-                Username
-              </label>
-              <input
-                id="login-username"
-                type="text"
-                autoComplete="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="e.g. arjun_jee26"
-                className="w-full rounded-xl border border-vajra-ice/15 bg-slate-950/70 px-3.5 py-3 text-sm text-white placeholder:text-slate-500 focus:border-vajra-cyan focus:outline-none focus:ring-1 focus:ring-vajra-cyan"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="login-password" className="block text-xs font-medium text-slate-300 mb-1.5">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-xl border border-vajra-ice/15 bg-slate-950/70 px-3.5 py-3 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-vajra-cyan focus:outline-none focus:ring-1 focus:ring-vajra-cyan"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((s) => !s)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-vajra-cyan"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            <NeonButton type="submit" disabled={submitting} className="w-full mt-2" size="lg">
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-vajra-cyan" />}
-              {submitting ? "Entering Arena..." : "Login"}
-            </NeonButton>
-
-            <div className="relative my-4 flex items-center justify-center">
-              <span className="h-px w-full bg-white/10" />
-              <span className="bg-[#0b1126] px-3 text-[11px] uppercase tracking-wider text-slate-400">
-                or
-              </span>
-              <span className="h-px w-full bg-white/10" />
-            </div>
-
-            <NeonButton
-              type="button"
-              variant="secondary"
-              onClick={handleGoogleAuth}
-              className="w-full"
-            >
-              <GoogleIcon />
-              Continue with Google
-            </NeonButton>
-
-            <p className="pt-2 text-center text-xs text-slate-400">
-              New to VAJRA?{" "}
+          {mode !== "google_onboarding" ? (
+            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/80 p-1 border border-white/10">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("login");
+                  setErrorMsg(null);
+                }}
+                className={cn(
+                  "rounded-lg py-2 text-xs sm:text-sm font-display font-semibold transition-colors",
+                  mode === "login"
+                    ? "bg-sky-500/20 text-white border border-sky-400/35"
+                    : "text-slate-400 hover:text-white"
+                )}
+              >
+                Login
+              </button>
               <button
                 type="button"
                 onClick={() => {
                   setMode("signup");
                   setErrorMsg(null);
                 }}
-                className="font-semibold text-vajra-cyan hover:underline"
+                className={cn(
+                  "rounded-lg py-2 text-xs sm:text-sm font-display font-semibold transition-colors",
+                  mode === "signup"
+                    ? "bg-sky-500/20 text-white border border-sky-400/35"
+                    : "text-slate-400 hover:text-white"
+                )}
               >
-                Create account
+                Create Account
               </button>
-            </p>
-          </form>
-        )}
-
-        {/* FORM: SIGN UP OR GOOGLE ONBOARDING */}
-        {(mode === "signup" || mode === "google_onboarding") && (
-          <form
-            onSubmit={mode === "signup" ? handleSignup : handleCompleteGoogleProfile}
-            className="space-y-3.5"
-          >
-            {/* Full Name */}
-            <div>
-              <label htmlFor="signup-fullname" className="block text-xs font-medium text-slate-300 mb-1">
-                Full Name
-              </label>
-              <input
-                id="signup-fullname"
-                type="text"
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Manvith Ranga"
-                className="w-full rounded-xl border border-vajra-ice/15 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-vajra-cyan focus:outline-none focus:ring-1 focus:ring-vajra-cyan"
-              />
             </div>
+          ) : (
+            <div className="mb-5 text-center">
+              <h2 className="font-display text-lg font-bold text-white">Complete Student Profile</h2>
+              <p className="text-xs text-slate-400 mt-1">
+                Choose your unique username, class, and coaching institute to generate your Student ID.
+              </p>
+            </div>
+          )}
 
-            {/* Unique Username with Live Availability Check */}
-            <div>
-              <label htmlFor="signup-username" className="block text-xs font-medium text-slate-300 mb-1">
-                Username (Unique)
-              </label>
-              <div className="relative">
+          {errorMsg && (
+            <div
+              role="alert"
+              className="mb-4 rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-xs sm:text-sm text-red-200"
+            >
+              {errorMsg}
+            </div>
+          )}
+
+          {/* LOGIN FORM */}
+          {mode === "login" && (
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label htmlFor="login-username" className="block text-xs font-medium text-slate-300 mb-1.5">
+                  Username
+                </label>
                 <input
-                  id="signup-username"
+                  id="login-username"
                   type="text"
                   autoComplete="username"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ""))}
-                  placeholder="e.g. manvith.jee"
-                  className="w-full rounded-xl border border-vajra-ice/15 bg-slate-950/70 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-vajra-cyan focus:outline-none focus:ring-1 focus:ring-vajra-cyan"
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="e.g. aarav.jee26"
+                  className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2">
-                  {usernameStatus.state === "checking" && (
-                    <Loader2 className="h-4 w-4 animate-spin text-vajra-cyan" />
-                  )}
-                  {usernameStatus.state === "available" && (
-                    <CheckCircle2 className="h-4 w-4 text-vajra-green" />
-                  )}
-                  {usernameStatus.state === "unavailable" && (
-                    <XCircle className="h-4 w-4 text-red-400" />
-                  )}
-                </span>
               </div>
-              {usernameStatus.message && (
-                <p
-                  className={cn(
-                    "mt-1 text-[11px]",
-                    usernameStatus.state === "available"
-                      ? "text-vajra-green"
-                      : usernameStatus.state === "unavailable"
-                      ? "text-red-300"
-                      : "text-slate-400"
-                  )}
-                >
-                  {usernameStatus.message}
-                </p>
-              )}
-            </div>
 
-            {/* Password + Strength Meter (Only for standard Sign Up) */}
-            {mode === "signup" && (
               <div>
-                <label htmlFor="signup-password" className="block text-xs font-medium text-slate-300 mb-1">
+                <label htmlFor="login-password" className="block text-xs font-medium text-slate-300 mb-1.5">
                   Password
                 </label>
                 <div className="relative">
                   <input
-                    id="signup-password"
+                    id="login-password"
                     type={showPassword ? "text" : "password"}
-                    autoComplete="new-password"
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 6 characters"
-                    className="w-full rounded-xl border border-vajra-ice/15 bg-slate-950/70 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-vajra-cyan focus:outline-none focus:ring-1 focus:ring-vajra-cyan"
+                    placeholder="Enter your password"
+                    className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-vajra-cyan"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-400"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
+              </div>
 
-                {/* 4-Segment Strength Bar */}
-                {password.length > 0 && (
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <div className="grid flex-1 grid-cols-4 gap-1">
-                      {[1, 2, 3, 4].map((lvl) => (
-                        <span
-                          key={lvl}
-                          className={cn(
-                            "h-1 rounded-full transition-colors",
-                            pwStrength.score >= lvl ? pwStrength.color : "bg-white/10"
-                          )}
-                        />
-                      ))}
+              <NeonButton type="submit" disabled={submitting} className="w-full mt-2" size="lg">
+                {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <BookOpen className="h-4 w-4 text-sky-300" />}
+                {submitting ? "Signing in..." : "Login"}
+              </NeonButton>
+
+              <div className="relative my-4 flex items-center justify-center">
+                <span className="h-px w-full bg-white/10" />
+                <span className="bg-[#0d1428] px-3 text-[11px] uppercase tracking-wider text-slate-400">
+                  or
+                </span>
+                <span className="h-px w-full bg-white/10" />
+              </div>
+
+              <NeonButton
+                type="button"
+                variant="secondary"
+                onClick={handleGoogleAuth}
+                className="w-full"
+              >
+                <GoogleIcon />
+                Continue with Google
+              </NeonButton>
+
+              <p className="pt-2 text-center text-xs text-slate-400">
+                New to VAJRA?{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("signup");
+                    setErrorMsg(null);
+                  }}
+                  className="font-semibold text-sky-400 hover:underline"
+                >
+                  Create account
+                </button>
+              </p>
+            </form>
+          )}
+
+          {/* SIGN UP / GOOGLE ONBOARDING FORM */}
+          {(mode === "signup" || mode === "google_onboarding") && (
+            <form
+              onSubmit={mode === "signup" ? handleSignup : handleCompleteGoogleProfile}
+              className="space-y-3.5"
+            >
+              <div>
+                <label htmlFor="signup-fullname" className="block text-xs font-medium text-slate-300 mb-1">
+                  Full Name
+                </label>
+                <input
+                  id="signup-fullname"
+                  type="text"
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Aarav Sharma"
+                  className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="signup-username" className="block text-xs font-medium text-slate-300 mb-1">
+                  Username (Unique)
+                </label>
+                <div className="relative">
+                  <input
+                    id="signup-username"
+                    type="text"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ""))}
+                    placeholder="e.g. aarav.jee26"
+                    className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2">
+                    {usernameStatus.state === "checking" && (
+                      <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+                    )}
+                    {usernameStatus.state === "available" && (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    )}
+                    {usernameStatus.state === "unavailable" && (
+                      <XCircle className="h-4 w-4 text-red-400" />
+                    )}
+                  </span>
+                </div>
+                {usernameStatus.message && (
+                  <p
+                    className={cn(
+                      "mt-1 text-[11px]",
+                      usernameStatus.state === "available"
+                        ? "text-emerald-400"
+                        : usernameStatus.state === "unavailable"
+                        ? "text-red-300"
+                        : "text-slate-400"
+                    )}
+                  >
+                    {usernameStatus.message}
+                  </p>
+                )}
+              </div>
+
+              {mode === "signup" && (
+                <div>
+                  <label htmlFor="signup-password" className="block text-xs font-medium text-slate-300 mb-1">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="signup-password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="At least 6 characters"
+                      className="w-full rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-400"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+
+                  {password.length > 0 && (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="grid flex-1 grid-cols-4 gap-1">
+                        {[1, 2, 3, 4].map((lvl) => (
+                          <span
+                            key={lvl}
+                            className={cn(
+                              "h-1 rounded-full transition-colors",
+                              pwStrength.score >= lvl ? pwStrength.color : "bg-white/10"
+                            )}
+                          />
+                        ))}
+                      </div>
+                      <span className="text-[11px] font-medium text-slate-300">{pwStrength.label}</span>
                     </div>
-                    <span className="text-[11px] font-medium text-slate-300">{pwStrength.label}</span>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="signup-class" className="block text-xs font-medium text-slate-300 mb-1">
+                  Class / Target Batch
+                </label>
+                <select
+                  id="signup-class"
+                  value={studentClass}
+                  onChange={(e) => setStudentClass(e.target.value as StudentClass)}
+                  className="w-full rounded-xl border border-white/15 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+                >
+                  <option value="11th">Class 11th</option>
+                  <option value="12th">Class 12th</option>
+                  <option value="Dropper">Dropper</option>
+                </select>
+              </div>
+
+              <div className="relative">
+                <label className="block text-xs font-medium text-slate-300 mb-1">
+                  Coaching Institute
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setInstituteDropdownOpen((o) => !o)}
+                  className="flex w-full items-center justify-between rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2.5 text-left text-sm text-white hover:border-sky-400/50 focus:outline-none"
+                >
+                  <span className="truncate">{institute}</span>
+                  <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
+                </button>
+
+                {instituteDropdownOpen && (
+                  <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-sky-400/30 bg-[#0b1122] p-2 shadow-2xl">
+                    <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-slate-950 px-2.5 py-1.5 mb-1.5">
+                      <Search className="h-3.5 w-3.5 text-sky-400" />
+                      <input
+                        type="text"
+                        value={instituteSearch}
+                        onChange={(e) => setInstituteSearch(e.target.value)}
+                        placeholder="Search institute..."
+                        className="w-full bg-transparent text-xs text-white placeholder:text-slate-500 focus:outline-none"
+                      />
+                    </div>
+                    <div className="max-h-40 overflow-y-auto space-y-0.5">
+                      {filteredInstitutes.map((item) => (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => {
+                            setInstitute(item);
+                            setInstituteDropdownOpen(false);
+                            setInstituteSearch("");
+                          }}
+                          className={cn(
+                            "w-full rounded-lg px-3 py-2 text-left text-xs transition",
+                            institute === item
+                              ? "bg-sky-500/20 text-sky-300 font-semibold"
+                              : "text-slate-200 hover:bg-white/10"
+                          )}
+                        >
+                          {item}
+                        </button>
+                      ))}
+                      {filteredInstitutes.length === 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setInstitute("Other / Self-study");
+                            setInstituteDropdownOpen(false);
+                          }}
+                          className="w-full rounded-lg px-3 py-2 text-left text-xs text-sky-400"
+                        >
+                          Select &ldquo;Other / Self-study&rdquo;
+                        </button>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
-            )}
 
-            {/* Class Dropdown (11th, 12th, Dropper) */}
-            <div>
-              <label htmlFor="signup-class" className="block text-xs font-medium text-slate-300 mb-1">
-                Class / Target Batch
-              </label>
-              <select
-                id="signup-class"
-                value={studentClass}
-                onChange={(e) => setStudentClass(e.target.value as StudentClass)}
-                className="w-full rounded-xl border border-vajra-ice/15 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white focus:border-vajra-cyan focus:outline-none focus:ring-1 focus:ring-vajra-cyan"
-              >
-                <option value="11th">Class 11th</option>
-                <option value="12th">Class 12th</option>
-                <option value="Dropper">Dropper</option>
-              </select>
-            </div>
+              <NeonButton type="submit" disabled={submitting} className="w-full mt-2" size="lg">
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4 text-emerald-300" />
+                )}
+                {submitting
+                  ? "Creating Student ID..."
+                  : mode === "signup"
+                  ? "Create Account & Generate ID"
+                  : "Save Profile & Continue"}
+              </NeonButton>
 
-            {/* Searchable Coaching Institute Dropdown */}
-            <div className="relative">
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Coaching Institute
-              </label>
-              <button
-                type="button"
-                onClick={() => setInstituteDropdownOpen((o) => !o)}
-                className="flex w-full items-center justify-between rounded-xl border border-vajra-ice/15 bg-slate-950/70 px-3.5 py-2.5 text-left text-sm text-white hover:border-vajra-cyan/50 focus:outline-none"
-              >
-                <span className="truncate">{institute}</span>
-                <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
-              </button>
-
-              {instituteDropdownOpen && (
-                <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-2xl border border-vajra-cyan/30 bg-[#080d20] p-2 shadow-2xl">
-                  <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-slate-950 px-2.5 py-1.5 mb-1.5">
-                    <Search className="h-3.5 w-3.5 text-vajra-cyan" />
-                    <input
-                      type="text"
-                      value={instituteSearch}
-                      onChange={(e) => setInstituteSearch(e.target.value)}
-                      placeholder="Search Allen, PW, FIITJEE, Narayana..."
-                      className="w-full bg-transparent text-xs text-white placeholder:text-slate-500 focus:outline-none"
-                    />
+              {mode === "signup" && (
+                <>
+                  <div className="relative my-3 flex items-center justify-center">
+                    <span className="h-px w-full bg-white/10" />
+                    <span className="bg-[#0d1428] px-3 text-[11px] uppercase tracking-wider text-slate-400">
+                      or
+                    </span>
+                    <span className="h-px w-full bg-white/10" />
                   </div>
-                  <div className="max-h-40 overflow-y-auto space-y-0.5">
-                    {filteredInstitutes.map((item) => (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => {
-                          setInstitute(item);
-                          setInstituteDropdownOpen(false);
-                          setInstituteSearch("");
-                        }}
-                        className={cn(
-                          "w-full rounded-lg px-3 py-2 text-left text-xs transition",
-                          institute === item
-                            ? "bg-vajra-cyan/20 text-vajra-cyan font-semibold"
-                            : "text-slate-200 hover:bg-white/10"
-                        )}
-                      >
-                        {item}
-                      </button>
-                    ))}
-                    {filteredInstitutes.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setInstitute("Other / Self-study");
-                          setInstituteDropdownOpen(false);
-                        }}
-                        className="w-full rounded-lg px-3 py-2 text-left text-xs text-vajra-cyan"
-                      >
-                        Select &ldquo;Other / Self-study&rdquo;
-                      </button>
-                    )}
-                  </div>
-                </div>
+
+                  <NeonButton
+                    type="button"
+                    variant="secondary"
+                    onClick={handleGoogleAuth}
+                    className="w-full"
+                  >
+                    <GoogleIcon />
+                    Sign Up with Google
+                  </NeonButton>
+                </>
               )}
-            </div>
+            </form>
+          )}
+        </GlassCard>
+      </main>
 
-            <NeonButton type="submit" disabled={submitting} className="w-full mt-2" size="lg">
-              {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ShieldCheck className="h-4 w-4 text-vajra-green" />
-              )}
-              {submitting
-                ? "Forging User ID..."
-                : mode === "signup"
-                ? "Create Account & Generate ID"
-                : "Save Profile & Enter VAJRA"}
-            </NeonButton>
-
-            {mode === "signup" && (
-              <>
-                <div className="relative my-3 flex items-center justify-center">
-                  <span className="h-px w-full bg-white/10" />
-                  <span className="bg-[#0b1126] px-3 text-[11px] uppercase tracking-wider text-slate-400">
-                    or
-                  </span>
-                  <span className="h-px w-full bg-white/10" />
-                </div>
-
-                <NeonButton
-                  type="button"
-                  variant="secondary"
-                  onClick={handleGoogleAuth}
-                  className="w-full"
-                >
-                  <GoogleIcon />
-                  Sign Up with Google
-                </NeonButton>
-              </>
-            )}
-          </form>
-        )}
-      </GlassCard>
-
-      {/* Subtle Footer */}
-      <p className="relative z-10 mt-6 text-center text-xs text-slate-400">
+      <footer className="py-5 text-center text-xs text-slate-400">
         {THEME_CONFIG.footerText}{" "}
-        <span className="text-vajra-pink drop-shadow-[0_0_8px_rgba(255,61,203,0.9)]">♥</span>
-      </p>
+        <span className="text-pink-400">♥</span>
+      </footer>
     </div>
   );
 }
