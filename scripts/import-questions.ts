@@ -6,6 +6,11 @@ dotenv.config({ path: ".env.local" });
 import fs from "fs";
 import path from "path";
 import { createClient } from "@supabase/supabase-js";
+import {
+  FULL_SYLLABUS,
+  ALL_CHAPTERS_BY_SLUG,
+  type SubjectSlug,
+} from "../src/config/syllabus.config";
 
 const require = createRequire(import.meta.url);
 const WebSocket = require("ws");
@@ -13,8 +18,8 @@ const katex = require("katex");
 
 (globalThis as Record<string, unknown>).WebSocket = WebSocket;
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!supabaseUrl || !serviceKey) {
   console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local");
@@ -25,91 +30,90 @@ const supabase = createClient(supabaseUrl, serviceKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-const EXAMS_LIST = [
-  {
-    slug: "jee-main",
-    name: "JEE Main",
-    shortName: "JEE Main",
-    startedYear: 2002,
-    description: "NTA Joint Entrance Examination (Main) for NITs, IIITs & GFTIs.",
-    sortOrder: 1,
-  },
-  {
-    slug: "jee-advanced",
-    name: "JEE Advanced",
-    shortName: "JEE Adv",
-    startedYear: 1978,
-    description: "Joint Entrance Examination (Advanced) for admission to the IITs.",
-    sortOrder: 2,
-  },
-  {
-    slug: "bitsat",
-    name: "BITSAT",
-    shortName: "BITSAT",
-    startedYear: 2005,
-    description: "Birla Institute of Technology & Science Admission Test.",
-    sortOrder: 3,
-  },
-  {
-    slug: "tg-eapcet",
-    name: "TG EAPCET",
-    shortName: "TG EAPCET",
-    startedYear: 1984,
-    description: "Telangana Engineering, Agriculture & Pharmacy Common Entrance Test.",
-    sortOrder: 4,
-  },
-  {
-    slug: "mht-cet",
-    name: "MHT CET",
-    shortName: "MHT CET",
-    startedYear: 1999,
-    description: "Maharashtra Common Entrance Test for Engineering & Technology.",
-    sortOrder: 5,
-  },
-  {
-    slug: "viteee",
-    name: "VITEEE",
-    shortName: "VITEEE",
-    startedYear: 2007,
-    description: "VIT Engineering Entrance Examination.",
-    sortOrder: 6,
-  },
-];
-
-const CHAPTER_META: Record<
-  string,
-  { name: string; class_level: "11th" | "12th"; weightage_pct: number; order: number }
-> = {
-  kinematics: { name: "Kinematics", class_level: "11th", weightage_pct: 6.5, order: 1 },
-  "laws-of-motion": { name: "Laws of Motion", class_level: "11th", weightage_pct: 5.0, order: 2 },
-  "rotational-motion": { name: "Rotational Motion", class_level: "11th", weightage_pct: 6.0, order: 3 },
-  "thermodynamics-physics": { name: "Thermodynamics & KTG", class_level: "11th", weightage_pct: 6.5, order: 4 },
-  electrostatics: { name: "Electrostatics", class_level: "12th", weightage_pct: 8.5, order: 5 },
-  "current-electricity": { name: "Current Electricity", class_level: "12th", weightage_pct: 7.0, order: 6 },
-  optics: { name: "Ray & Wave Optics", class_level: "12th", weightage_pct: 9.5, order: 7 },
-  "modern-physics": { name: "Dual Nature, Atoms & Nuclei", class_level: "12th", weightage_pct: 8.5, order: 8 },
-  "atomic-structure": { name: "Atomic Structure", class_level: "11th", weightage_pct: 5.5, order: 1 },
-  "chemical-bonding": { name: "Chemical Bonding & Molecular Structure", class_level: "11th", weightage_pct: 6.5, order: 2 },
-  "chemical-thermodynamics": { name: "Chemical Thermodynamics", class_level: "11th", weightage_pct: 5.5, order: 3 },
-  "hydrocarbons-goc": { name: "Basic Organic Chemistry & Hydrocarbons", class_level: "11th", weightage_pct: 7.5, order: 4 },
-  electrochemistry: { name: "Redox & Electrochemistry", class_level: "12th", weightage_pct: 6.5, order: 5 },
-  "chemical-kinetics": { name: "Chemical Kinetics", class_level: "12th", weightage_pct: 5.0, order: 6 },
-  "coordination-compounds": { name: "Coordination Compounds", class_level: "12th", weightage_pct: 6.5, order: 7 },
-  "aldehydes-ketones": { name: "Aldehydes, Ketones & Carboxylic Acids", class_level: "12th", weightage_pct: 7.0, order: 8 },
-  "quadratic-complex": { name: "Complex Numbers & Quadratic Equations", class_level: "11th", weightage_pct: 7.0, order: 1 },
-  "sequences-series": { name: "Sequences and Series", class_level: "11th", weightage_pct: 6.5, order: 2 },
-  "limits-differentiability": { name: "Limits, Continuity & Differentiability", class_level: "11th", weightage_pct: 8.5, order: 3 },
-  "coordinate-geometry": { name: "Straight Lines, Circles & Conics", class_level: "11th", weightage_pct: 12.0, order: 4 },
-  "matrices-determinants": { name: "Matrices and Determinants", class_level: "12th", weightage_pct: 7.5, order: 5 },
-  "definite-integration": { name: "Definite & Indefinite Integration", class_level: "12th", weightage_pct: 10.5, order: 6 },
-  "differential-equations": { name: "Differential Equations", class_level: "12th", weightage_pct: 5.0, order: 7 },
-  "vectors-3d": { name: "Vector Algebra & 3D Geometry", class_level: "12th", weightage_pct: 11.5, order: 8 },
+/** Maps common dataset chapter labels onto the 87 official syllabus slugs */
+const CHAPTER_ALIASES: Record<string, string> = {
+  kinematics: "motion-in-a-straight-line",
+  "projectile-motion": "motion-in-a-plane",
+  "newton-laws": "laws-of-motion",
+  "newtons-laws-of-motion": "laws-of-motion",
+  friction: "laws-of-motion",
+  "circular-motion": "laws-of-motion",
+  "work-power-energy": "work-energy-and-power",
+  "center-of-mass": "center-of-mass-and-collisions",
+  collisions: "center-of-mass-and-collisions",
+  "rigid-body-dynamics": "rotational-motion",
+  solids: "mechanical-properties-of-solids",
+  fluids: "mechanical-properties-of-fluids",
+  "fluid-mechanics": "mechanical-properties-of-fluids",
+  calorimetry: "thermal-properties-of-matter",
+  "heat-transfer": "thermal-properties-of-matter",
+  thermodynamics: "thermodynamics-physics",
+  ktg: "kinetic-theory-of-gases",
+  shm: "oscillations",
+  "simple-harmonic-motion": "oscillations",
+  "waves-and-sound": "waves",
+  electrostatics: "electric-charges-and-fields",
+  capacitance: "electrostatic-potential-and-capacitance",
+  capacitors: "electrostatic-potential-and-capacitance",
+  magnetism: "moving-charges-and-magnetism",
+  "magnetic-effects-of-current": "moving-charges-and-magnetism",
+  emi: "electromagnetic-induction",
+  ac: "alternating-current",
+  "em-waves": "electromagnetic-waves",
+  "ray-optics": "ray-optics-and-optical-instruments",
+  optics: "ray-optics-and-optical-instruments",
+  "dual-nature": "dual-nature-of-radiation-and-matter",
+  "modern-physics": "dual-nature-of-radiation-and-matter",
+  "atomic-physics": "atoms",
+  "nuclear-physics": "nuclei",
+  semiconductors: "semiconductor-electronics",
+  "mole-concept": "some-basic-concepts-of-chemistry",
+  "atomic-structure": "structure-of-atom",
+  periodicity: "classification-of-elements-and-periodicity",
+  "periodic-table": "classification-of-elements-and-periodicity",
+  "chemical-bonding": "chemical-bonding-and-molecular-structure",
+  "ionic-equilibrium": "equilibrium",
+  "chemical-equilibrium": "equilibrium",
+  "p-block": "p-block-elements-12",
+  goc: "organic-chemistry-basic-principles",
+  "general-organic-chemistry": "organic-chemistry-basic-principles",
+  isomerism: "organic-chemistry-basic-principles",
+  "gaseous-state": "states-of-matter",
+  "s-block": "s-block-elements",
+  "d-and-f-block": "d-and-f-block-elements",
+  haloalkanes: "haloalkanes-and-haloarenes",
+  alcohols: "alcohols-phenols-and-ethers",
+  "aldehydes-and-ketones": "aldehydes-ketones-and-carboxylic-acids",
+  "carboxylic-acids": "aldehydes-ketones-and-carboxylic-acids",
+  polymers: "polymers-and-everyday-life",
+  "chemistry-in-everyday-life": "polymers-and-everyday-life",
+  "sets-and-relations": "sets-relations-and-functions",
+  functions: "sets-relations-and-functions",
+  "complex-numbers": "complex-numbers-and-quadratic-equations",
+  "quadratic-equations": "complex-numbers-and-quadratic-equations",
+  pnc: "permutations-and-combinations",
+  trigonometry: "trigonometric-functions",
+  "trigonometric-equations": "trigonometric-functions",
+  parabola: "conic-sections",
+  ellipse: "conic-sections",
+  hyperbola: "conic-sections",
+  limits: "limits-and-derivatives",
+  probability: "probability-12",
+  "inverse-trigonometry": "inverse-trigonometric-functions",
+  "matrices-and-determinants": "matrices",
+  aod: "application-of-derivatives",
+  integration: "definite-integrals",
+  "area-under-curves": "application-of-integrals",
+  vectors: "vector-algebra",
+  "3d-geometry": "three-dimensional-geometry",
+  "vectors-and-3d": "three-dimensional-geometry",
 };
 
 interface RawQuestionRow {
   exam_slug: string;
   subject_slug: string;
-  chapter_slug: string;
+  chapter_slug?: string;
+  chapter_name?: string;
   topic_name?: string;
   question_type?: "mcq" | "numerical" | "multi_correct";
   question_latex: string;
@@ -127,6 +131,35 @@ interface RawQuestionRow {
   is_important?: string | boolean;
   is_repeated?: string | boolean;
   is_beginner?: string | boolean;
+}
+
+function slugify(val: string): string {
+  return val
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function resolveOfficialChapterSlug(
+  subjectSlug: SubjectSlug,
+  rawSlug?: string,
+  rawName?: string
+): string | null {
+  const candidates = [rawSlug, rawName].filter(Boolean).map((v) => slugify(String(v)));
+  const subjectChapters = FULL_SYLLABUS[subjectSlug] ?? [];
+
+  for (const cand of candidates) {
+    if (ALL_CHAPTERS_BY_SLUG.has(cand)) return cand;
+    if (CHAPTER_ALIASES[cand]) return CHAPTER_ALIASES[cand];
+
+    // Partial word match against official chapter names/slugs in the same subject
+    const fuzzy = subjectChapters.find(
+      (ch) => ch.slug.includes(cand) || cand.includes(ch.slug)
+    );
+    if (fuzzy) return fuzzy.slug;
+  }
+
+  return null;
 }
 
 function parseSimpleCsv(content: string): RawQuestionRow[] {
@@ -182,13 +215,6 @@ function toBool(val: string | boolean | undefined): boolean {
   return String(val ?? "").trim().toLowerCase() === "true" || val === "1";
 }
 
-function toTitle(slug: string): string {
-  return slug
-    .split("-")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
 async function runImport() {
   const inputArg = process.argv[2];
   const isDryRun = process.argv.includes("--dry-run");
@@ -211,28 +237,13 @@ async function runImport() {
 
   console.log(`Loaded ${rows.length} rows from ${path.basename(fullPath)}${isDryRun ? " (DRY RUN)" : ""}...`);
 
-  for (const ex of EXAMS_LIST) {
-    await supabase.from("exams").upsert(
-      {
-        slug: ex.slug,
-        name: ex.name,
-        short_name: ex.shortName,
-        started_year: ex.startedYear,
-        description: ex.description,
-        is_active: true,
-        sort_order: ex.sortOrder,
-      },
-      { onConflict: "slug" }
-    );
-  }
-
   const [{ data: exams }, { data: subjects }, { data: chapters }, { data: topics }, { data: existingQs }] =
     await Promise.all([
       supabase.from("exams").select("id, slug"),
       supabase.from("subjects").select("id, exam_id, slug"),
       supabase.from("chapters").select("id, subject_id, slug"),
       supabase.from("topics").select("id, chapter_id, name"),
-      supabase.from("questions").select("chapter_id, question_latex").limit(25000),
+      supabase.from("questions").select("chapter_id, question_latex").limit(50000),
     ]);
 
   const examMap = new Map<string, string>((exams ?? []).map((e) => [e.slug, e.id]));
@@ -251,67 +262,28 @@ async function runImport() {
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
     const rowNum = i + 1;
-    const examSlug = r.exam_slug?.trim();
-    const subjectSlug = r.subject_slug?.trim();
-    const chapterSlug = r.chapter_slug?.trim();
+    const examSlug = slugify(r.exam_slug ?? "");
+    const subjectSlug = slugify(r.subject_slug ?? "") as SubjectSlug;
 
     const examId = examMap.get(examSlug);
     if (!examId) {
-      rejected.push({ rowNumber: rowNum, reason: `Unknown exam_slug: ${examSlug}` });
+      rejected.push({ rowNumber: rowNum, reason: `Unknown exam_slug: ${r.exam_slug}` });
       continue;
     }
 
-    let subjectId = subjectMap.get(`${examId}:${subjectSlug}`);
-    if (!subjectId && subjectSlug) {
-      const order = subjectSlug === "physics" ? 1 : subjectSlug === "chemistry" ? 2 : 3;
-      const { data: subRow } = await supabase
-        .from("subjects")
-        .upsert(
-          { exam_id: examId, slug: subjectSlug, name: toTitle(subjectSlug), sort_order: order },
-          { onConflict: "exam_id,slug" }
-        )
-        .select("id")
-        .single();
-      if (subRow) {
-        subjectId = subRow.id;
-        subjectMap.set(`${examId}:${subjectSlug}`, subRow.id);
-      }
-    }
+    const subjectId = subjectMap.get(`${examId}:${subjectSlug}`);
     if (!subjectId) {
-      rejected.push({ rowNumber: rowNum, reason: `Invalid subject_slug: ${subjectSlug}` });
+      rejected.push({ rowNumber: rowNum, reason: `Unknown subject_slug: ${r.subject_slug}` });
       continue;
     }
 
-    let chapterId = chapterMap.get(`${subjectId}:${chapterSlug}`);
-    if (!chapterId && chapterSlug) {
-      const meta = CHAPTER_META[chapterSlug] ?? {
-        name: toTitle(chapterSlug),
-        class_level: "11th" as const,
-        weightage_pct: 5.0,
-        order: 99,
-      };
-      const { data: chRow } = await supabase
-        .from("chapters")
-        .upsert(
-          {
-            subject_id: subjectId,
-            slug: chapterSlug,
-            name: meta.name,
-            class_level: meta.class_level,
-            weightage_pct: meta.weightage_pct,
-            sort_order: meta.order,
-          },
-          { onConflict: "subject_id,slug" }
-        )
-        .select("id")
-        .single();
-      if (chRow) {
-        chapterId = chRow.id;
-        chapterMap.set(`${subjectId}:${chapterSlug}`, chRow.id);
-      }
-    }
+    const officialSlug = resolveOfficialChapterSlug(subjectSlug, r.chapter_slug, r.chapter_name);
+    const chapterId = officialSlug ? chapterMap.get(`${subjectId}:${officialSlug}`) : undefined;
     if (!chapterId) {
-      rejected.push({ rowNumber: rowNum, reason: `Invalid chapter_slug: ${chapterSlug}` });
+      rejected.push({
+        rowNumber: rowNum,
+        reason: `Unmapped chapter: ${r.chapter_slug || r.chapter_name || "missing"}`,
+      });
       continue;
     }
 
@@ -325,7 +297,15 @@ async function runImport() {
     if (existingFingerprints.has(fingerprint)) continue;
     existingFingerprints.add(fingerprint);
 
-    const fieldsToCheck = [stem, r.option_a, r.option_b, r.option_c, r.option_d, r.hint_latex, r.solution_latex];
+    const fieldsToCheck = [
+      stem,
+      r.option_a,
+      r.option_b,
+      r.option_c,
+      r.option_d,
+      r.hint_latex,
+      r.solution_latex,
+    ];
     let latexErr: string | null = null;
     for (const field of fieldsToCheck) {
       if (field) {
@@ -334,7 +314,11 @@ async function runImport() {
       }
     }
     if (latexErr) {
-      rejected.push({ rowNumber: rowNum, reason: `KaTeX syntax error: ${latexErr}`, question_latex: stem });
+      rejected.push({
+        rowNumber: rowNum,
+        reason: `KaTeX syntax error: ${latexErr}`,
+        question_latex: stem,
+      });
       continue;
     }
 
@@ -344,7 +328,7 @@ async function runImport() {
       const tKey = `${chapterId}:${topicClean.toLowerCase()}`;
       topicId = topicMap.get(tKey) ?? null;
       if (!topicId) {
-        const tpSlug = topicClean.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+        const tpSlug = slugify(topicClean);
         const { data: tpRow } = await supabase
           .from("topics")
           .upsert({ chapter_id: chapterId, slug: tpSlug, name: topicClean }, { onConflict: "chapter_id,slug" })
@@ -385,8 +369,8 @@ async function runImport() {
       question_latex: stem,
       options,
       correct_answer: correctAnswer,
-      solution_latex: (r.solution_latex ?? "Detailed step-by-step solution coming soon.").trim(),
-      hint_latex: (r.hint_latex ?? "Recall the core formula from this chapter.").trim(),
+      solution_latex: (r.solution_latex ?? "Refer to the official answer key and concept hint above.").trim(),
+      hint_latex: (r.hint_latex ?? "Identify the core theorem or formula governing this problem.").trim(),
       difficulty: r.difficulty || "medium",
       year: Number(r.year) || 2024,
       exam_date: r.exam_date?.trim() || null,
@@ -399,7 +383,11 @@ async function runImport() {
   }
 
   if (rejected.length > 0) {
-    fs.writeFileSync(path.resolve(process.cwd(), "data/rejected-questions.json"), JSON.stringify(rejected, null, 2));
+    fs.mkdirSync(path.resolve(process.cwd(), "data"), { recursive: true });
+    fs.writeFileSync(
+      path.resolve(process.cwd(), "data/rejected-questions.json"),
+      JSON.stringify(rejected, null, 2)
+    );
     console.warn(`Quarantined ${rejected.length} invalid rows to data/rejected-questions.json`);
   }
 
