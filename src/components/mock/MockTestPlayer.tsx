@@ -1,6 +1,8 @@
 // ===== [SECTION: COMPONENTS / mock / MockTestPlayer] =====
 "use client";
 
+import { DiagramImage } from "@/components/DiagramImage";
+import { NumericalKeypad } from "@/components/NumericalKeypad";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import katex from "katex";
@@ -445,22 +447,26 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
             {/* Question Stem */}
             <div className="mt-5 text-base text-slate-900 dark:text-slate-100">
               <MathText content={activeQuestion.question_latex} />
+              {(activeQuestion as { question_image_url?: string | null }).question_image_url && (
+                <div className="mt-3">
+                  <DiagramImage
+                    src={(activeQuestion as { question_image_url?: string | null }).question_image_url!}
+                    alt="Question diagram"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Answer Controls */}
             <div className="mt-6 space-y-3">
               {activeQuestion.question_type === "numerical" ? (
-                <div className="max-w-xs">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="pt-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                     Enter Numerical Value
                   </label>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    placeholder="e.g. 12.5"
+                  <NumericalKeypad
                     value={typeof currentAnswer === "string" ? currentAnswer : ""}
-                    onChange={(e) => updateAnswerDraft(e.target.value)}
-                    className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 font-mono text-base font-semibold text-slate-900 focus:border-indigo-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    onChange={(val) => updateAnswerDraft(val === "" ? null : val)}
                   />
                 </div>
               ) : (
@@ -505,7 +511,16 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
                         {opt.key}
                       </span>
                       <div className="pt-0.5 text-sm text-slate-800 dark:text-slate-200">
-                        <MathText content={opt.text} />
+                        <div className="flex flex-col gap-2">
+                      {(opt as { image_url?: string }).image_url && (
+                        <DiagramImage
+                          src={(opt as { image_url?: string }).image_url!}
+                          alt={`Option ${opt.key}`}
+                          compact
+                        />
+                      )}
+                      {opt.text && <MathText content={opt.text} />}
+                    </div>
                       </div>
                     </button>
                   );

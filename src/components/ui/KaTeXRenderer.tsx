@@ -1,7 +1,7 @@
 // ===== [SECTION: UI / KaTeXRenderer] =====
 "use client";
 
-import React, { Component, type ReactNode } from "react";
+import React, { Component, useMemo, type ReactNode } from "react";
 import katex from "katex";
 
 interface ErrorBoundaryProps {
@@ -13,7 +13,6 @@ interface ErrorBoundaryState {
   hasError: boolean;
 }
 
-/** Prevents any single malformed LaTeX string from crashing the screen */
 class KaTeXErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
@@ -32,7 +31,7 @@ class KaTeXErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryStat
   }
 }
 
-function renderLatexSegment(expr: string, displayMode: boolean, key: number) {
+function renderLatexSegment(expr: string, displayMode: boolean, key: string | number) {
   try {
     const html = katex.renderToString(expr, {
       displayMode,
@@ -59,39 +58,128 @@ function renderLatexSegment(expr: string, displayMode: boolean, key: number) {
   }
 }
 
+function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
+  const tokenRegex = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
+  const parts = raw.split(tokenRegex);
+
+  return parts.map((part, idx) => {
+    if (!part) return null;
+    if (part.startsWith("$$") && part.endsWith("$$") && part.length > 4) {
+      return renderLatexSegment(part.slice(2, -2), true, `${prefix}-${idx}`);
+    }
+    if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
+      return renderLatexSegment(part.slice(1, -1), false, `${prefix}-${idx}`);
+    }
+    return part.split("\n").map((line, lineIdx, arr) => (
+      <React.Fragment key={`${prefix}-${idx}-${lineIdx}`}>
+        {line}
+        {lineIdx < arr.length - 1 && <br />}
+      </React.Fragment>
+    ));
+  });
+}
+
+type Block =
+  | { type: "text"; value: string }
+  | { type: "table"; headers: string[]; rows: string[][] };
+
+function parseBlocks(raw: string): Block[] {
+  const lines = raw.split(/\r?\n/);
+  const blocks: Block[] = [];
+  let textBuf: string[] = [];
+  let i = 0;
+
+  const flushText = () => {
+    const joined = textBuf.join("\n").trim();
+    if (joined) blocks.push({ type: "text", value: joined });
+    textBuf = [];
+  };
+
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    const nextLine = lines[i + 1]?.trim() ?? "";
+
+    const isTableStart =
+      line.includes("|") && /^\|?[\s:-]+\|[\s|:-]+$/.test(nextLine);
+
+    if (isTableStart) {
+      flushText();
+      const splitRow = (r: string) =>
+        r
+          .replace(/^\|/, "")
+          .replace(/\|$/, "")
+          .split("|")
+          .map((c) => c.trim());
+
+      const headers = splitRow(line);
+      i += 2;
+
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().includes("|")) {
+        rows.push(splitRow(lines[i].trim()));
+        i++;
+      }
+
+      blocks.push({ type: "table", headers, rows });
+    } else {
+      textBuf.push(lines[i]);
+      i++;
+    }
+  }
+
+  flushText();
+  return blocks;
+}
+
 interface KaTeXRendererProps {
   text: string;
   className?: string;
 }
 
-/**
- * Parses mixed plain text, inline math ($...$), and block math ($$...$$)
- * cleanly with zero LaTeX crashes.
- */
 export function KaTeXRenderer({ text, className = "" }: KaTeXRendererProps) {
+  const blocks = useMemo(() => parseBlocks(text || ""), [text]);
   if (!text) return null;
-
-  const tokenRegex = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
-  const parts = text.split(tokenRegex);
 
   return (
     <KaTeXErrorBoundary fallbackText={text}>
-      <div className={`leading-relaxed break-words ${className}`}>
-        {parts.map((part, idx) => {
-          if (!part) return null;
-          if (part.startsWith("$$") && part.endsWith("$$") && part.length > 4) {
-            return renderLatexSegment(part.slice(2, -2), true, idx);
+      <div className={`space-y-2.5 leading-relaxed break-words ${className}`}>
+        {blocks.map((block, bIdx) => {
+          if (block.type === "table") {
+            return (
+              <div
+                key={bIdx}
+                className="my-2 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.03]"
+              >
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead className="bg-white/[0.06] text-vajra-ice">
+                    <tr>
+                      {block.headers.map((h, hIdx) => (
+                        <th
+                          key={hIdx}
+                          className="border-b border-white/10 px-3.5 py-2.5 font-semibold"
+                        >
+                          {renderInlineNodes(h, `th-${bIdx}-${hIdx}`)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {block.rows.map((row, rIdx) => (
+                      <tr key={rIdx} className="hover:bg-white/[0.03]">
+                        {row.map((cell, cIdx) => (
+                          <td key={cIdx} className="px-3.5 py-2 text-vajra-ice/90">
+                            {renderInlineNodes(cell, `td-${bIdx}-${rIdx}-${cIdx}`)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
           }
-          if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
-            return renderLatexSegment(part.slice(1, -1), false, idx);
-          }
-          // Preserve line breaks in plain text segments
-          return part.split("\n").map((line, lineIdx, arr) => (
-            <React.Fragment key={`${idx}-${lineIdx}`}>
-              {line}
-              {lineIdx < arr.length - 1 && <br />}
-            </React.Fragment>
-          ));
+
+          return <div key={bIdx}>{renderInlineNodes(block.value, `txt-${bIdx}`)}</div>;
         })}
       </div>
     </KaTeXErrorBoundary>

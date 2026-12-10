@@ -32,6 +32,7 @@ interface RawDbQuestion {
   difficulty: MockDifficulty;
   year: number;
   shift: string | null;
+  question_image_url?: string | null;
 }
 
 function shuffleArray<T>(items: T[]): T[] {
@@ -107,8 +108,7 @@ export async function POST(request: Request) {
     let query = supabase
       .from("questions")
       .select(
-        "id, subject_id, chapter_id, question_type, question_latex, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift"
-      )
+"id, subject_id, chapter_id, question_type, question_latex, question_image_url, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift"      )
       .eq("exam_id", exam.id)
       .in("subject_id", subjectIds)
       .limit(3000);

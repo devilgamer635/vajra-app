@@ -1,5 +1,10 @@
+
+
 // ===== [SECTION: PYQ / ChapterWorkspace] =====
 "use client";
+
+import { DiagramImage } from "@/components/DiagramImage";
+import { NumericalKeypad } from "@/components/NumericalKeypad";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -25,6 +30,7 @@ import {
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
 import { SkeletonCrystal } from "@/components/ui/SkeletonCrystal";
 import { emitGemCredit } from "@/components/layout/GemBurstOverlay";
+
 import {
   buildYearRangeOptions,
   type PyqFilterState,
@@ -32,6 +38,7 @@ import {
 } from "@/types/pyq.types";
 import { formatStopwatch, cn } from "@/lib/utils";
 import type { Chapter, Exam, Subject, Topic } from "@/types/database.types";
+
 
 interface QuestionIndexItem {
   id: string;
@@ -766,22 +773,26 @@ export function ChapterWorkspace({
                 {/* Question Stem */}
                 <div className="text-sm sm:text-base text-white">
                   <KaTeXRenderer text={currentQ.question_latex} />
+                  {(currentQ as { question_image_url?: string | null }).question_image_url && (
+                    <div className="mt-3">
+                      <DiagramImage
+                        src={(currentQ as { question_image_url?: string | null }).question_image_url!}
+                        alt="Question diagram"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* Options or Numerical Input */}
                 {currentQ.question_type === "numerical" ? (
-                  <div className="max-w-xs">
-                    <label htmlFor="num-ans" className="block text-xs font-medium text-slate-400 mb-1.5">
+                  <div className="pt-1">
+                    <label className="block text-xs font-medium text-slate-400 mb-2">
                       Enter Numerical Value
                     </label>
-                    <input
-                      id="num-ans"
-                      type="number"
-                      step="any"
+                    <NumericalKeypad
                       value={numericalInput}
-                      onChange={(e) => setNumericalInput(e.target.value)}
-                      placeholder="Type numerical answer"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 font-mono text-sm text-white focus:border-sky-400 focus:outline-none"
+                      onChange={setNumericalInput}
+                      disabled={Boolean(feedback)}
                     />
                   </div>
                 ) : (
@@ -834,7 +845,16 @@ export function ChapterWorkspace({
                             {opt.key}
                           </span>
                           <div className="flex-1">
-                            <KaTeXRenderer text={opt.text} />
+                            <div className="flex flex-col gap-2">
+                          {(opt as { image_url?: string }).image_url && (
+                            <DiagramImage
+                              src={(opt as { image_url?: string }).image_url!}
+                              alt={`Option ${opt.key}`}
+                              compact
+                            />
+                          )}
+                          {opt.text && <KaTeXRenderer text={opt.text} />}
+                        </div>
                           </div>
                         </button>
                       );
