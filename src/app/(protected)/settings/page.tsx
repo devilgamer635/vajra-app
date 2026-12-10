@@ -14,6 +14,7 @@ import {
   Trash2,
   Users,
   ShieldCheck,
+  BarChart3,
 } from "lucide-react";
 import {
   loadSocialState,
@@ -21,18 +22,47 @@ import {
   type LocalUserPrefs,
 } from "@/lib/vajra/socialStorage";
 
+interface StatsSnapshot {
+  displayName: string;
+  coachingLabel: string;
+  classLabel: string;
+  levelName: string;
+  streak: number;
+  longestStreak: number;
+  focusedMinutes: number;
+  mocksGiven: number;
+  chaptersMastered: number;
+  pyqsSolved: number;
+  accuracyPct: number;
+  diamonds: number;
+  friendsKnown: number;
+  groupsJoined: number;
+}
+
 export default function SettingsPage() {
   const [state, setState] = useState<LocalUserPrefs>(() => loadSocialState("Student", "vajra"));
   const [nameInput, setNameInput] = useState("");
+  const [coachingInput, setCoachingInput] = useState("");
+  const [classInput, setClassInput] = useState("12th");
   const [friendIdInput, setFriendIdInput] = useState("");
   const [friendNameInput, setFriendNameInput] = useState("");
   const [copied, setCopied] = useState(false);
   const [savedNotice, setSavedNotice] = useState("");
+  const [statsSnap, setStatsSnap] = useState<StatsSnapshot | null>(null);
 
   useEffect(() => {
     const loaded = loadSocialState("Student", "vajra");
     setState(loaded);
     setNameInput(loaded.displayName);
+    setCoachingInput(loaded.coachingName || "");
+    setClassInput(loaded.studentClass || "12th");
+
+    try {
+      const rawSnap = localStorage.getItem("vajra_live_stats_snapshot");
+      if (rawSnap) setStatsSnap(JSON.parse(rawSnap));
+    } catch {
+      // ignore
+    }
   }, []);
 
   const persist = (next: LocalUserPrefs, notice?: string) => {
@@ -46,8 +76,15 @@ export default function SettingsPage() {
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nameInput.trim()) return;
-    persist({ ...state, displayName: nameInput.trim() }, "Profile saved");
+    persist(
+      {
+        ...state,
+        displayName: nameInput.trim() || state.displayName,
+        coachingName: coachingInput.trim(),
+        studentClass: classInput,
+      },
+      "Profile details saved"
+    );
   };
 
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -68,7 +105,7 @@ export default function SettingsPage() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // ignore clipboard errors
+      // ignore
     }
   };
 
@@ -101,13 +138,13 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-12 pt-1">
+    <div className="mx-auto max-w-4xl space-y-6 pb-14 pt-1">
       <div className="border-b border-slate-800 pb-5 space-y-3">
         <Link
           href="/home"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 transition"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Home Dashboard
         </Link>
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -115,9 +152,9 @@ export default function SettingsPage() {
               <Settings className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-display text-2xl font-bold text-white">Settings</h1>
+              <h1 className="font-display text-2xl font-bold text-white">Settings &amp; Profile</h1>
               <p className="text-xs text-slate-400">
-                Manage your profile, Unique Vajra ID, and friends
+                Your live stats, profile details, Unique Vajra ID &amp; friends list
               </p>
             </div>
           </div>
@@ -129,10 +166,68 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* 1. PROFILE & PHOTO */}
+      {/* 1. STUDENT STATS SUMMARY INSIDE SETTINGS */}
       <section className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 space-y-4">
         <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-white">
-          <User className="h-4 w-4 text-sky-400" /> Profile &amp; Identity
+          <BarChart3 className="h-4 w-4 text-cyan-400" /> Your Vajra Stats Overview
+        </h2>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+            <p className="text-[11px] text-slate-400">Vajra Level</p>
+            <p className="mt-1 font-display text-base font-bold text-cyan-300">
+              {statsSnap?.levelName ?? "Quartz"}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+            <p className="text-[11px] text-slate-400">Current Streak</p>
+            <p className="mt-1 font-mono text-base font-bold text-amber-400">
+              {statsSnap?.streak ?? 0} days
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+            <p className="text-[11px] text-slate-400">Time Focused</p>
+            <p className="mt-1 font-mono text-base font-bold text-sky-400">
+              {(statsSnap?.focusedMinutes ?? 0) + (state.extraFocusMinutes ?? 0)} mins
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+            <p className="text-[11px] text-slate-400">Mocks Given</p>
+            <p className="mt-1 font-mono text-base font-bold text-indigo-400">
+              {statsSnap?.mocksGiven ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+            <p className="text-[11px] text-slate-400">Chapter Progress</p>
+            <p className="mt-1 font-mono text-base font-bold text-emerald-400">
+              {statsSnap?.chaptersMastered ?? 0} / 87
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+            <p className="text-[11px] text-slate-400">PYQs Solved</p>
+            <p className="mt-1 font-mono text-base font-bold text-white">
+              {statsSnap?.pyqsSolved ?? 0}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+            <p className="text-[11px] text-slate-400">Friends Known</p>
+            <p className="mt-1 font-mono text-base font-bold text-pink-400">
+              {state.friends.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3">
+            <p className="text-[11px] text-slate-400">Groups Joined</p>
+            <p className="mt-1 font-mono text-base font-bold text-violet-400">
+              {state.groups.length}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. PROFILE, COACHING, CLASS & UNIQUE ID */}
+      <section className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 space-y-4">
+        <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-white">
+          <User className="h-4 w-4 text-sky-400" /> Profile &amp; Academic Details
         </h2>
 
         <div className="flex flex-wrap items-center gap-4">
@@ -169,23 +264,42 @@ export default function SettingsPage() {
                 Remove
               </button>
             )}
-            <p className="text-[11px] text-slate-500">Shown in your profile and Connect rooms</p>
+            <p className="text-[11px] text-slate-500">Shown on your profile and Connect chats</p>
           </div>
         </div>
 
-        <form onSubmit={handleSaveProfile} className="flex flex-col sm:flex-row gap-2.5">
-          <input
-            type="text"
-            value={nameInput}
-            onChange={(e) => setNameInput(e.target.value)}
-            placeholder="Your display name"
-            className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
-          />
+        <form onSubmit={handleSaveProfile} className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input
+              type="text"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              placeholder="Display name"
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+            />
+            <input
+              type="text"
+              value={coachingInput}
+              onChange={(e) => setCoachingInput(e.target.value)}
+              placeholder="Coaching Institute (e.g., Allen, Resonance, Self-Study)"
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+            />
+            <select
+              value={classInput}
+              onChange={(e) => setClassInput(e.target.value)}
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs sm:text-sm text-white focus:border-sky-400 focus:outline-none"
+            >
+              <option value="11th">Class 11th</option>
+              <option value="12th">Class 12th</option>
+              <option value="Dropper">Dropper Batch</option>
+            </select>
+          </div>
+
           <button
             type="submit"
             className="rounded-xl bg-sky-500 px-5 py-2.5 text-xs font-semibold text-slate-950 hover:bg-sky-400 transition"
           >
-            Save Name
+            Save Profile Changes
           </button>
         </form>
 
@@ -208,7 +322,7 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {/* 2. FRIENDS MANAGEMENT */}
+      {/* 3. FRIENDS MANAGEMENT */}
       <section className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-white">

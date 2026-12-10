@@ -1,12 +1,11 @@
 // ===== [SECTION: APP / home_page] =====
-import React, { Suspense } from "react";
+import React from "react";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getCachedUserAndProfile } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { creditVajraGems } from "@/lib/gems/engine";
 import { GEMS_CONFIG } from "@/config/gems.config";
 import { HomeDashboard, type RecentMockItem } from "@/components/home/HomeDashboard";
-import { SkeletonCrystal } from "@/components/ui/SkeletonCrystal";
 import type { GemCreditEventDetail } from "@/components/layout/GemBurstOverlay";
 import type { Profile, UserStats } from "@/types/database.types";
 
@@ -21,40 +20,17 @@ interface MockSummaryRow {
   question_count: number;
 }
 
-function HomeSkeleton() {
-  return (
-    <div className="mx-auto max-w-5xl space-y-6 pt-2">
-      <SkeletonCrystal className="h-16" />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <SkeletonCrystal className="h-48" />
-        <SkeletonCrystal className="h-48" />
-      </div>
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <SkeletonCrystal key={i} className="h-24" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-async function HomeContent() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+export default async function HomePage() {
+  const { user, profile: cachedProfile } = await getCachedUserAndProfile();
   if (!user) redirect("/auth");
 
+  let profile = cachedProfile;
   const admin = createAdminClient();
-  let { data: profile } = await admin
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
 
   if (!profile) {
-    redirect("/auth?onboarding=google");
+    const { data } = await admin.from("profiles").select("*").eq("id", user.id).single();
+    if (!data) redirect("/auth?onboarding=google");
+    profile = data as Profile;
   }
 
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -110,12 +86,17 @@ async function HomeContent() {
   const [{ data: statsRow }, { count: todaySolvedCount }, { data: mockRows }] =
     await Promise.all([
       admin.from("user_stats").select("*").eq("user_id", user.id).single(),
-      supabase
+      admin
         .from("question_attempts")
         .select("id", { count: "exact", head: true })
         .eq("user_id", user.id)
         .gte("attempted_at", todayStartIso),
-      supabase.rpc("get_recent_mock_summaries", { p_limit: 4 }),
+      admin
+        .from("mock_sessions")
+        .select("id, title, exam_name, status, score, max_score, accuracy_pct, question_count")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(4),
     ]);
 
   const stats: UserStats = statsRow ?? {
@@ -145,20 +126,12 @@ async function HomeContent() {
 
   return (
     <HomeDashboard
-      profile={profile as Profile}
+      profile={profile}
       stats={stats}
       todaySolvedCount={todaySolvedCount ?? 0}
       recentMocks={recentMocks}
       initialGemAward={initialGemAward}
     />
-  );
-}
-
-export default function HomePage() {
-  return (
-    <Suspense fallback={<HomeSkeleton />}>
-      <HomeContent />
-    </Suspense>
   );
 }
 // ===== [END SECTION] =====

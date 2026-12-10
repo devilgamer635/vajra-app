@@ -269,51 +269,53 @@ async function extractSubject(
 ): Promise<ExtractedQuestion[]> {
   const prompt =
     buildSubjectPrompt(subjectSlug, year, shift) +
-    "\n\nCOMPACTNESS RULE: Omit has_image, page_number, and image_box on text-only options. Omit page_number and diagram_box when has_diagram is false. You MUST return ALL 25 questions (20 MCQs + 5 Numericals).";
+    "\n\nCOMPACTNESS RULE: Omit has_image, page_number, and image_box on text-only options. Omit page_number and diagram_box when has_diagram is false. You MUST return ALL questions for this subject.";
+
+  const fallbackChain = Array.from(
+    new Set([...["gemini-3.5-flash-lite"], modelName])
+  );
 
   let bestResult: ExtractedQuestion[] = [];
   let lastErr: unknown;
 
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const response = await ai.models.generateContent({
-        model: modelName,
-        contents: [pdfPart, prompt],
-        config: {
-          responseMimeType: "application/json",
-          temperature: 0.1,
-          maxOutputTokens: 65536,
-        },
-      });
-
-      const text = response.text?.trim() ?? "[]";
-      const cleaned = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-
-      let parsed: unknown;
+  for (const activeModel of fallbackChain) {
+    for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        parsed = JSON.parse(cleaned);
-      } catch {
-        parsed = JSON.parse(repairLatexJson(cleaned));
-      }
+        const useTemp = !activeModel.startsWith("gemini-3.6") && !activeModel.startsWith("gemini-3.8");
+        const response = await ai.models.generateContent({
+          model: activeModel,
+          contents: [pdfPart, prompt],
+          config: {
+            responseMimeType: "application/json",
+            ...(useTemp ? { temperature: 0.1 } : {}),
+            maxOutputTokens: 65536,
+          },
+        });
 
-      const list = Array.isArray(parsed) ? (parsed as ExtractedQuestion[]) : [];
-      if (list.length > bestResult.length) bestResult = list;
+        const text = response.text?.trim() ?? "[]";
+        const cleaned = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
 
-      if (list.length >= 22) {
-        return list;
-      }
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(cleaned);
+        } catch {
+          parsed = JSON.parse(repairLatexJson(cleaned));
+        }
 
-      if (attempt < 3) {
-        console.log(
-          `   Only got ${list.length}/25 for ${subjectSlug} — retrying (${attempt}/2) for full set...`
-        );
+        const list = Array.isArray(parsed) ? (parsed as ExtractedQuestion[]) : [];
+        if (list.length > bestResult.length) bestResult = list;
+
+        if (list.length >= 22) {
+          console.log(`   [${activeModel}] Extracted ${list.length} ${subjectSlug} questions.`);
+          return list;
+        }
+
+        console.log(`   [${activeModel}] Partial ${list.length} Qs for ${subjectSlug} — trying next...`);
+        await new Promise((r) => setTimeout(r, 1500));
+      } catch (err) {
+        lastErr = err;
+        console.log(`   [${activeModel}] Busy/error on ${subjectSlug} (attempt ${attempt}/2) — rotating...`);
         await new Promise((r) => setTimeout(r, 2500 * attempt));
-      }
-    } catch (err) {
-      lastErr = err;
-      if (attempt < 3) {
-        console.log(`   Retry ${attempt}/2 for ${subjectSlug} after transient error...`);
-        await new Promise((r) => setTimeout(r, 3000 * attempt));
       }
     }
   }

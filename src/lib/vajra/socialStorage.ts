@@ -19,20 +19,24 @@ export interface VajraChatMessage {
   senderName: string;
   senderVajraId: string;
   text: string;
+  imageDataUrl?: string;
   timestamp: string;
 }
 
 export interface LocalUserPrefs {
   displayName: string;
+  coachingName: string;
+  studentClass: string;
   avatarDataUrl: string;
   vajraId: string;
   dailyGoal: number;
+  extraFocusMinutes: number;
   friends: VajraFriend[];
   groups: VajraGroup[];
   messages: VajraChatMessage[];
 }
 
-const STORAGE_KEY = "vajra_social_state_v2";
+const STORAGE_KEY = "vajra_social_state_v3";
 
 export function makeUniqueVajraId(seed: string): string {
   let hash = 0;
@@ -46,10 +50,13 @@ export function makeUniqueVajraId(seed: string): string {
 export function loadSocialState(fallbackName: string, userSeed: string): LocalUserPrefs {
   const defaultState: LocalUserPrefs = {
     displayName: fallbackName || "Student",
+    coachingName: "",
+    studentClass: "12th",
     avatarDataUrl: "",
     vajraId: makeUniqueVajraId(userSeed || fallbackName || "vajra"),
     dailyGoal: 20,
-    friends: [], // No fake default users
+    extraFocusMinutes: 0,
+    friends: [],
     groups: [
       {
         id: "room-jee-doubts",
@@ -63,7 +70,7 @@ export function loadSocialState(fallbackName: string, userSeed: string): LocalUs
 
   if (typeof window === "undefined") return defaultState;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("vajra_social_state_v2");
     if (!raw) return defaultState;
     const parsed = JSON.parse(raw) as Partial<LocalUserPrefs>;
     return {
