@@ -91,16 +91,17 @@ export async function POST(request: Request) {
       .eq("user_id", user.id);
   }
 
-  // Credit Vajra Gems (deduplicated per question via referenceId)
-  const gemResult = await creditVajraGems({
-    userId: user.id,
-    amount: isCorrect
-      ? GEMS_CONFIG.rewards.questionSolvedCorrect
-      : GEMS_CONFIG.rewards.questionAttempted,
-    reason: isCorrect ? "pyq_correct" : "pyq_attempted",
-    referenceId: isCorrect ? `pyq_solve_${questionId}` : `pyq_try_${questionId}`,
-    category: "question",
-  });
+
+  // Credit 1 Vajra Diamond on first-time correct PYQ solve (deduplicated per question)
+  const gemResult = isCorrect
+    ? await creditVajraGems({
+        userId: user.id,
+        amount: 1,
+        reason: "pyq_correct",
+        referenceId: `pyq_solve_${questionId}`,
+        category: "question",
+      })
+    : { awarded: 0, newBalance: stats?.vajra_gems ?? 0, alreadyClaimed: false };
 
   // Check if entire chapter is now completed for chapter milestone reward
   if (isCorrect) {

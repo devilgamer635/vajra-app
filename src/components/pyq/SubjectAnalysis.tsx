@@ -14,7 +14,7 @@ import {
   Pie,
   Cell,
 } from "recharts";
-import { ArrowLeft, ArrowRight, BarChart2, Flame, Layers } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart2, CalendarRange, Flame, Layers } from "lucide-react";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { buildYearRangeOptions } from "@/types/pyq.types";
 import { cn } from "@/lib/utils";
@@ -56,7 +56,6 @@ export function SubjectAnalysis({
   const storageKey = `vajra_pyq_range_${exam.slug}`;
   const rangeOptions = useMemo(() => buildYearRangeOptions(exam.started_year), [exam.started_year]);
   const [selectedRange, setSelectedRange] = useState(initialRange || "all");
-  // Default class toggle = "11th" as specified
   const [classFilter, setClassFilter] = useState<ClassFilter>("Both");
 
   useEffect(() => {
@@ -71,13 +70,11 @@ export function SubjectAnalysis({
   const activeRangeObj =
     rangeOptions.find((o) => o.value === selectedRange) ?? rangeOptions[rangeOptions.length - 1];
 
-  // Filter questions by remembered year range
   const rangeQuestions = useMemo(
     () => questionsMeta.filter((q) => q.year >= activeRangeObj.minYear),
     [questionsMeta, activeRangeObj]
   );
 
-  // Filter chapters by Class toggle (11th, 12th, or Both)
   const visibleChapters = useMemo(() => {
     if (classFilter === "Both") return chapters;
     return chapters.filter((c) => c.class_level === classFilter);
@@ -93,31 +90,36 @@ export function SubjectAnalysis({
     [rangeQuestions, visibleChapterIds]
   );
 
-  // Chart 1: Year-wise trend
-  const yearTrendData = useMemo(() => {
+  // Year-wise breakdown for scoped questions
+  const yearBreakdown = useMemo(() => {
     const map = new Map<number, number>();
     for (const q of scopedQuestions) {
       map.set(q.year, (map.get(q.year) ?? 0) + 1);
     }
     return Array.from(map.entries())
-      .sort((a, b) => a[0] - b[0])
-      .map(([year, count]) => ({ year: String(year), count }));
+      .sort((a, b) => b[0] - a[0])
+      .map(([year, count]) => ({ year, count }));
   }, [scopedQuestions]);
 
-  // Chart 2: Chapter-wise distribution & weightage
-  const chapterBreakdown = useMemo(() => {
+  // Horizontal bar data for chapters (clean labels, zero overlap)
+  const chapterChartData = useMemo(() => {
     const countMap = new Map<string, number>();
     for (const q of rangeQuestions) {
       countMap.set(q.chapter_id, (countMap.get(q.chapter_id) ?? 0) + 1);
     }
-    return visibleChapters.map((ch) => ({
-      ...ch,
-      pyqCount: countMap.get(ch.id) ?? 0,
-      shortName: ch.name.length > 16 ? `${ch.name.slice(0, 15)}…` : ch.name,
-    }));
+    return visibleChapters
+      .map((ch) => ({
+        id: ch.id,
+        name: ch.name,
+        shortLabel: ch.name.length > 22 ? `${ch.name.slice(0, 21)}…` : ch.name,
+        pyqCount: countMap.get(ch.id) ?? 0,
+        class_level: ch.class_level,
+        weightage_pct: ch.weightage_pct,
+        slug: ch.slug,
+      }))
+      .sort((a, b) => b.pyqCount - a.pyqCount || a.name.localeCompare(b.name));
   }, [visibleChapters, rangeQuestions]);
 
-  // Chart 3: Difficulty split
   const difficultyData = useMemo(() => {
     const counts = { easy: 0, medium: 0, hard: 0 };
     for (const q of scopedQuestions) {
@@ -130,7 +132,6 @@ export function SubjectAnalysis({
     ].filter((d) => d.value > 0);
   }, [scopedQuestions]);
 
-  // Most-repeated topics
   const repeatedTopics = useMemo(() => {
     const map = new Map<string, { name: string; count: number }>();
     for (const q of scopedQuestions) {
@@ -160,11 +161,11 @@ export function SubjectAnalysis({
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-400">
             Window: <strong className="text-vajra-cyan">{activeRangeObj.label}</strong> ·{" "}
-            <strong className="font-mono text-white">{rangeQuestions.length}</strong> total PYQs in {subject.name}
+            <strong className="font-mono text-white">{scopedQuestions.length}</strong> PYQs in{" "}
+            {subject.name} ({classFilter})
           </p>
         </div>
 
-        {/* Class Toggle at the Top: 11th (default), 12th, Both */}
         <div className="flex items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/75 p-1.5">
           {(["11th", "12th", "Both"] as ClassFilter[]).map((cls) => (
             <button
@@ -184,29 +185,43 @@ export function SubjectAnalysis({
         </div>
       </div>
 
-      {/* Step 4: Subject Analysis Charts & Weightage */}
+      {/* Analysis Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Chapter-Wise Distribution Bar Chart */}
-        <GlassCard prismBorder={false} shimmer={false} glowColor="none" className="lg:col-span-6 p-5 border border-white/10">
-          <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-white mb-4">
-            <BarChart2 className="h-4 w-4 text-sky-400" /> Chapter-Wise PYQ Distribution ({classFilter})
-          </h2>
+        {/* Clean Horizontal Chapter Bar Chart (No Overlapping Labels) */}
+        <GlassCard
+          prismBorder={false}
+          shimmer={false}
+          glowColor="none"
+          className="lg:col-span-6 p-5 border border-white/10"
+        >
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-white">
+              <BarChart2 className="h-4 w-4 text-sky-400" /> Chapter-Wise PYQ Count ({classFilter})
+            </h2>
+            <span className="text-[11px] text-slate-400">Top {Math.min(12, chapterChartData.length)}</span>
+          </div>
 
-          {chapterBreakdown.length === 0 ? (
-            <p className="py-12 text-center text-xs text-slate-400">No chapters found for this class filter.</p>
+          {chapterChartData.length === 0 ? (
+            <p className="py-12 text-center text-xs text-slate-400">
+              No chapters found for this class filter.
+            </p>
           ) : (
-            <div className="h-56 w-full">
+            <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chapterBreakdown} margin={{ top: 4, right: 8, left: -20, bottom: 20 }}>
-                  <XAxis
-                    dataKey="shortName"
-                    tick={{ fill: "#94A3B8", fontSize: 11 }}
-                    interval={0}
-                    angle={-20}
-                    textAnchor="end"
+                <BarChart
+                  data={chapterChartData.slice(0, 12)}
+                  layout="vertical"
+                  margin={{ top: 4, right: 16, left: 8, bottom: 4 }}
+                >
+                  <XAxis type="number" tick={{ fill: "#94A3B8", fontSize: 11 }} allowDecimals={false} />
+                  <YAxis
+                    type="category"
+                    dataKey="shortLabel"
+                    width={148}
+                    tick={{ fill: "#CBD5E1", fontSize: 11 }}
                   />
-                  <YAxis tick={{ fill: "#94A3B8", fontSize: 11 }} allowDecimals={false} />
                   <Tooltip
+                    cursor={{ fill: "rgba(255,255,255,0.03)" }}
                     contentStyle={{
                       backgroundColor: "#070B19",
                       borderColor: "rgba(0,229,255,0.3)",
@@ -214,43 +229,80 @@ export function SubjectAnalysis({
                       color: "#fff",
                       fontSize: "12px",
                     }}
+                    formatter={(val: unknown, _name: unknown, item: { payload?: { name?: string } }) => [
+                      `${val} PYQs`,
+                      item?.payload?.name ?? "Chapter",
+                    ]}
                   />
-                  <Bar dataKey="pyqCount" name="PYQs" fill="#00E5FF" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="pyqCount" fill="#00E5FF" radius={[0, 6, 6, 0]} barSize={14} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
         </GlassCard>
 
-        {/* Year-Wise Trend */}
-        <GlassCard prismBorder={false} shimmer={false} glowColor="none" className="lg:col-span-3 p-5 border border-white/10">
-          <h2 className="font-display text-sm font-semibold text-white mb-4">Year-Wise Trend</h2>
-          {yearTrendData.length === 0 ? (
-            <p className="py-12 text-center text-xs text-slate-400">No PYQs in selected range.</p>
-          ) : (
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={yearTrendData} margin={{ top: 4, right: 4, left: -24, bottom: 4 }}>
-                  <XAxis dataKey="year" tick={{ fill: "#94A3B8", fontSize: 11 }} />
-                  <YAxis tick={{ fill: "#94A3B8", fontSize: 11 }} allowDecimals={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#070B19",
-                      borderColor: "rgba(139,92,246,0.35)",
-                      borderRadius: "12px",
-                      color: "#fff",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <Bar dataKey="count" name="Questions" fill="#8B5CF6" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
+        {/* Year & Coverage Breakdown */}
+        <GlassCard
+          prismBorder={false}
+          shimmer={false}
+          glowColor="none"
+          className="lg:col-span-3 p-5 border border-white/10 flex flex-col justify-between"
+        >
+          <div>
+            <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-white mb-3">
+              <CalendarRange className="h-4 w-4 text-violet-400" /> Year Coverage
+            </h2>
+
+            {yearBreakdown.length === 0 ? (
+              <p className="py-10 text-center text-xs text-slate-400">
+                No PYQs in selected range.
+              </p>
+            ) : (
+              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                {yearBreakdown.map((item) => {
+                  const pct =
+                    scopedQuestions.length > 0
+                      ? Math.round((item.count / scopedQuestions.length) * 100)
+                      : 0;
+                  return (
+                    <div
+                      key={item.year}
+                      className="rounded-xl border border-white/10 bg-white/[0.03] p-3"
+                    >
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-mono font-bold text-white">{item.year}</span>
+                        <span className="font-mono text-violet-300">
+                          {item.count} Qs ({pct}%)
+                        </span>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                        <div
+                          style={{ width: `${pct}%` }}
+                          className="h-full rounded-full bg-violet-400 transition-all duration-300"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 border-t border-white/10 pt-3 text-[11px] text-slate-400 flex items-center justify-between">
+            <span>Active Chapters</span>
+            <span className="font-mono font-semibold text-white">
+              {chapterChartData.filter((c) => c.pyqCount > 0).length} / {chapterChartData.length}
+            </span>
+          </div>
         </GlassCard>
 
         {/* Difficulty Split + Most-Repeated Topics */}
-        <GlassCard prismBorder={false} shimmer={false} glowColor="none" className="lg:col-span-3 p-5 border border-white/10 flex flex-col justify-between gap-3">
+        <GlassCard
+          prismBorder={false}
+          shimmer={false}
+          glowColor="none"
+          className="lg:col-span-3 p-5 border border-white/10 flex flex-col justify-between gap-3"
+        >
           <div>
             <h2 className="font-display text-sm font-semibold text-white mb-2">Difficulty Split</h2>
             {difficultyData.length === 0 ? (
@@ -284,7 +336,7 @@ export function SubjectAnalysis({
                 </ResponsiveContainer>
               </div>
             )}
-            <div className="flex justify-center gap-3 text-[11px] text-slate-300">
+            <div className="flex flex-wrap justify-center gap-3 text-[11px] text-slate-300">
               {difficultyData.map((d) => (
                 <span key={d.name} className="inline-flex items-center gap-1">
                   <span style={{ backgroundColor: d.color }} className="h-2 w-2 rounded-full" />
@@ -316,7 +368,7 @@ export function SubjectAnalysis({
         </GlassCard>
       </div>
 
-      {/* Step 5: Chapter List with Dynamic Range PYQ Counts & Weightage */}
+      {/* Chapter List */}
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-display text-base sm:text-lg font-semibold text-white">
@@ -325,7 +377,7 @@ export function SubjectAnalysis({
           <span className="text-xs text-slate-400">Click any chapter to launch PYQ practice</span>
         </div>
 
-        {chapterBreakdown.length === 0 ? (
+        {chapterChartData.length === 0 ? (
           <GlassCard prismBorder={false} shimmer={false} className="p-6 text-center border border-white/10">
             <p className="text-sm text-slate-300">
               No chapters listed for Class {classFilter}. Try switching to &ldquo;Both&rdquo;.
@@ -333,11 +385,11 @@ export function SubjectAnalysis({
           </GlassCard>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {chapterBreakdown.map((ch, idx) => (
+            {chapterChartData.map((ch, idx) => (
               <Link
                 key={ch.id}
                 href={`/pyq/${exam.slug}/${subject.slug}/${ch.slug}?range=${selectedRange}`}
-                className="block focus-visible:outline-none"
+                className="block focus-visible:outline-none group"
               >
                 <GlassCard
                   prismBorder={false}

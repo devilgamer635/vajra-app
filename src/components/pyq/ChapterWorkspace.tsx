@@ -1,5 +1,3 @@
-
-
 // ===== [SECTION: PYQ / ChapterWorkspace] =====
 "use client";
 
@@ -8,7 +6,7 @@ import { NumericalKeypad } from "@/components/NumericalKeypad";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -17,6 +15,7 @@ import {
   Bookmark,
   Star,
   Flag,
+  Clock,
   Play,
   Pause,
   RotateCcw,
@@ -26,6 +25,7 @@ import {
   Filter,
   Loader2,
   X,
+  Gem,
 } from "lucide-react";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
 import { SkeletonCrystal } from "@/components/ui/SkeletonCrystal";
@@ -38,7 +38,6 @@ import {
 } from "@/types/pyq.types";
 import { formatStopwatch, cn } from "@/lib/utils";
 import type { Chapter, Exam, Subject, Topic } from "@/types/database.types";
-
 
 interface QuestionIndexItem {
   id: string;
@@ -90,6 +89,16 @@ export function ChapterWorkspace({
         : "",
   });
 
+  const [reviewLaterIds, setReviewLaterIds] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const raw = localStorage.getItem(`vajra_review_later_${chapter.id}`);
+      return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    } catch {
+      return new Set();
+    }
+  });
+
   const [indexList, setIndexList] = useState<QuestionIndexItem[]>([]);
   const [questionCache, setQuestionCache] = useState<Record<string, PyqQuestionWithUserState>>({});
   const loadedPagesRef = useRef<Set<number>>(new Set());
@@ -104,7 +113,11 @@ export function ChapterWorkspace({
   const [selectedMulti, setSelectedMulti] = useState<string[]>([]);
   const [numericalInput, setNumericalInput] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ isCorrect: boolean; correctAnswer: unknown } | null>(null);
+  const [feedback, setFeedback] = useState<{
+    isCorrect: boolean;
+    correctAnswer: unknown;
+    gemsAwarded: number;
+  } | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
 
@@ -141,7 +154,6 @@ export function ChapterWorkspace({
     [chapter.id, filters, rangeOptions]
   );
 
-  // Fetch a specific 20-question page and store in cache
   const fetchPage = useCallback(
     async (page: number, isInitialReset = false) => {
       if (!isInitialReset && (loadedPagesRef.current.has(page) || inFlightPagesRef.current.has(page))) {
@@ -188,14 +200,12 @@ export function ChapterWorkspace({
     [buildQueryParams]
   );
 
-  // Reload page 1 + index list whenever filters change
   useEffect(() => {
     loadedPagesRef.current = new Set();
     inFlightPagesRef.current = new Set();
     fetchPage(1, true);
   }, [fetchPage]);
 
-  // On-demand page loading + background prefetch of next 20 questions at index 14 of batch
   useEffect(() => {
     if (indexList.length === 0) return;
     const neededPage = Math.floor(currentIndex / PAGE_SIZE) + 1;
@@ -206,7 +216,7 @@ export function ChapterWorkspace({
     const posInBatch = currentIndex % PAGE_SIZE;
     const nextPage = neededPage + 1;
     const hasNextPage = neededPage * PAGE_SIZE < indexList.length;
-    if (posInBatch >= 14 && hasNextPage && !loadedPagesRef.current.has(nextPage)) {
+    if (posInBatch >= 12 && hasNextPage && !loadedPagesRef.current.has(nextPage)) {
       fetchPage(nextPage, false);
     }
   }, [currentIndex, indexList.length, fetchPage]);
@@ -231,16 +241,23 @@ export function ChapterWorkspace({
     return () => clearInterval(id);
   }, [timerRunning]);
 
-  // Keyboard navigation
+  const goPrev = useCallback(() => {
+    setCurrentIndex((i) => Math.max(0, i - 1));
+  }, []);
+
+  const goNext = useCallback(() => {
+    setCurrentIndex((i) => Math.min(indexList.length - 1, i + 1));
+  }, [indexList.length]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || reportOpen) return;
 
       if (e.key === "ArrowLeft") {
-        setCurrentIndex((i) => Math.max(0, i - 1));
+        goPrev();
       } else if (e.key === "ArrowRight") {
-        setCurrentIndex((i) => Math.min(indexList.length - 1, i + 1));
+        goNext();
       } else if (currentQ && currentQ.question_type === "mcq") {
         const keyMap: Record<string, string> = {
           "1": "A", a: "A", A: "A",
@@ -257,7 +274,7 @@ export function ChapterWorkspace({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [indexList.length, currentQ, reportOpen]);
+  }, [goPrev, goNext, currentQ, reportOpen]);
 
   const toggleFilterBool = (key: "important" | "selected" | "repeated" | "beginner") => {
     setFilters((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -278,8 +295,23 @@ export function ChapterWorkspace({
     });
   };
 
-  const handleSubmitAnswer = async () => {
+  const handleToggleReviewLater = () => {
     if (!currentQ) return;
+    setReviewLaterIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(currentQ.id)) next.delete(currentQ.id);
+      else next.add(currentQ.id);
+      try {
+        localStorage.setItem(`vajra_review_later_${chapter.id}`, JSON.stringify([...next]));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  };
+
+  const handleSubmitAnswer = async () => {
+    if (!currentQ || submitting) return;
     const answerPayload =
       currentQ.question_type === "mcq"
         ? selectedMcq
@@ -308,9 +340,14 @@ export function ChapterWorkspace({
       });
       const data = await res.json();
       if (res.ok) {
-        setFeedback({ isCorrect: data.isCorrect, correctAnswer: data.correctAnswer });
+        const awarded = Number(data.gemResult?.awarded ?? 0);
+        setFeedback({
+          isCorrect: data.isCorrect,
+          correctAnswer: data.correctAnswer,
+          gemsAwarded: awarded,
+        });
         setShowSolution(true);
-        if (data.gemResult?.awarded > 0) {
+        if (awarded > 0 && data.gemResult) {
           emitGemCredit(data.gemResult);
         }
         setQuestionCache((prev) => ({
@@ -371,13 +408,14 @@ export function ChapterWorkspace({
         setReportOpen(false);
         setReportSubmitted(false);
         setReportDetails("");
-      }, 1200);
+      }, 1000);
     }
   };
 
   const solvedInSet = indexList.filter((item) => item.status === "correct").length;
   const setProgressPct =
     indexList.length > 0 ? Math.round((solvedInSet / indexList.length) * 100) : 0;
+  const isReviewLater = currentQ ? reviewLaterIds.has(currentQ.id) : false;
 
   return (
     <div className="space-y-5 pb-10">
@@ -409,13 +447,13 @@ export function ChapterWorkspace({
           <div className="h-2 w-16 overflow-hidden rounded-full bg-slate-800">
             <div
               style={{ width: `${setProgressPct}%` }}
-              className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+              className="h-full rounded-full bg-emerald-400 transition-all duration-200"
             />
           </div>
         </div>
       </div>
 
-      {/* COMBINABLE DATABASE-SIDE FILTER BAR */}
+      {/* Combinable Filter Bar */}
       <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-4 space-y-3">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-300">
@@ -606,18 +644,19 @@ export function ChapterWorkspace({
       {/* QUESTION PLAYER */}
       {!loadingInitial && !fetchError && indexList.length > 0 && (
         <div className="space-y-4">
-          {/* Question Index Strip + Quick Jump */}
+          {/* Question Index Strip */}
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
               {indexList.map((item, idx) => {
                 const active = idx === currentIndex;
+                const markedReview = reviewLaterIds.has(item.id);
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setCurrentIndex(idx)}
                     className={cn(
-                      "h-8 min-w-[34px] rounded-lg px-2 font-mono text-xs font-semibold border transition shrink-0",
+                      "relative h-8 min-w-[34px] rounded-lg px-2 font-mono text-xs font-semibold border transition shrink-0",
                       active
                         ? "border-sky-400 bg-sky-500/20 text-white"
                         : item.status === "correct"
@@ -628,6 +667,9 @@ export function ChapterWorkspace({
                     )}
                   >
                     {idx + 1}
+                    {markedReview && (
+                      <span className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-purple-400" />
+                    )}
                   </button>
                 );
               })}
@@ -640,238 +682,253 @@ export function ChapterWorkspace({
           {!currentQ || loadingPage ? (
             <SkeletonCrystal className="h-80 w-full" />
           ) : (
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentQ.id}
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.16 }}
-                className="rounded-2xl border border-slate-800 bg-[#0F172A]/95 p-5 sm:p-6 space-y-5 shadow-xl"
-              >
-                {/* Top Metadata Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 font-mono font-semibold text-sky-300">
-                      {exam.short_name} {currentQ.year}
-                      {currentQ.exam_date ? ` · ${currentQ.exam_date}` : ""}
-                      {currentQ.shift ? ` · ${currentQ.shift}` : ""}
-                    </span>
+            <motion.div
+              key={currentQ.id}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.08, ease: "easeOut" }}
+              className="rounded-2xl border border-slate-800 bg-[#0F172A]/95 p-5 sm:p-6 space-y-5 shadow-xl"
+            >
+              {/* Top Metadata & Action Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 font-mono font-semibold text-sky-300">
+                    {exam.short_name} {currentQ.year}
+                    {currentQ.exam_date ? ` · ${currentQ.exam_date}` : ""}
+                    {currentQ.shift ? ` · ${currentQ.shift}` : ""}
+                  </span>
 
-                    <span
-                      className={cn(
-                        "rounded-md px-2 py-0.5 text-[11px] font-medium capitalize",
-                        currentQ.difficulty === "easy"
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : currentQ.difficulty === "hard"
-                          ? "bg-pink-500/15 text-pink-300"
-                          : "bg-amber-500/15 text-amber-300"
-                      )}
-                    >
-                      {currentQ.difficulty}
-                    </span>
-
-                    {currentQ.topicName && (
-                      <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
-                        {currentQ.topicName}
-                      </span>
+                  <span
+                    className={cn(
+                      "rounded-md px-2 py-0.5 text-[11px] font-medium capitalize",
+                      currentQ.difficulty === "easy"
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : currentQ.difficulty === "hard"
+                        ? "bg-pink-500/15 text-pink-300"
+                        : "bg-amber-500/15 text-amber-300"
                     )}
-                  </div>
+                  >
+                    {currentQ.difficulty}
+                  </span>
 
-                  {/* Stopwatch + Hint Bulb + Bookmark + Important + Report */}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1">
-                      <button
-                        type="button"
-                        onClick={() => setTimerRunning((r) => !r)}
-                        title={timerRunning ? "Pause stopwatch" : "Tap to start stopwatch"}
-                        className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-sky-400 hover:text-white"
-                      >
-                        {timerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                        {formatStopwatch(elapsedSec)}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTimerRunning(false);
-                          setElapsedSec(0);
-                        }}
-                        aria-label="Reset stopwatch"
-                        title="Reset stopwatch"
-                        className="ml-1 text-slate-400 hover:text-white"
-                      >
-                        <RotateCcw className="h-3 w-3" />
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowHint((h) => !h)}
-                      title="Show formula / concept hint"
-                      aria-label="Toggle hint"
-                      className={cn(
-                        "flex h-8 w-8 items-center justify-center rounded-xl border transition",
-                        showHint
-                          ? "border-amber-400 bg-amber-400/20 text-amber-300"
-                          : "border-slate-700 bg-slate-900 text-slate-300 hover:border-amber-400/50 hover:text-amber-300"
-                      )}
-                    >
-                      <Lightbulb className="h-4 w-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleBookmark("selected")}
-                      title="Bookmark to Revision List"
-                      aria-label="Bookmark question"
-                      className={cn(
-                        "flex h-8 w-8 items-center justify-center rounded-xl border transition",
-                        currentQ.isBookmarkedSelected
-                          ? "border-sky-400 bg-sky-500/20 text-sky-300"
-                          : "border-slate-700 bg-slate-900 text-slate-300 hover:text-sky-300"
-                      )}
-                    >
-                      <Bookmark className="h-4 w-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleBookmark("important")}
-                      title="Mark Important"
-                      aria-label="Mark question important"
-                      className={cn(
-                        "flex h-8 w-8 items-center justify-center rounded-xl border transition",
-                        currentQ.isMarkedImportant
-                          ? "border-amber-400 bg-amber-400/20 text-amber-300"
-                          : "border-slate-700 bg-slate-900 text-slate-300 hover:text-amber-300"
-                      )}
-                    >
-                      <Star className="h-4 w-4" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setReportOpen(true)}
-                      title="Report an error in this question"
-                      aria-label="Report question error"
-                      className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-400 hover:border-red-400/50 hover:text-red-300 transition"
-                    >
-                      <Flag className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {showHint && (
-                  <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3.5 text-xs sm:text-sm text-amber-100">
-                    <p className="font-semibold text-amber-300 mb-1 flex items-center gap-1.5">
-                      <Lightbulb className="h-4 w-4" /> Key Formula / Concept Hint
-                    </p>
-                    <KaTeXRenderer text={currentQ.hint_latex} />
-                  </div>
-                )}
-
-                {/* Question Stem */}
-                <div className="text-sm sm:text-base text-white">
-                  <KaTeXRenderer text={currentQ.question_latex} />
-                  {(currentQ as { question_image_url?: string | null }).question_image_url && (
-                    <div className="mt-3">
-                      <DiagramImage
-                        src={(currentQ as { question_image_url?: string | null }).question_image_url!}
-                        alt="Question diagram"
-                      />
-                    </div>
+                  {currentQ.topicName && (
+                    <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">
+                      {currentQ.topicName}
+                    </span>
                   )}
                 </div>
 
-                {/* Options or Numerical Input */}
-                {currentQ.question_type === "numerical" ? (
-                  <div className="pt-1">
-                    <label className="block text-xs font-medium text-slate-400 mb-2">
-                      Enter Numerical Value
-                    </label>
-                    <NumericalKeypad
-                      value={numericalInput}
-                      onChange={setNumericalInput}
-                      disabled={Boolean(feedback)}
-                    />
+                {/* Stopwatch + Review Later + Hint + Bookmark + Important + Report */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1">
+                    <button
+                      type="button"
+                      onClick={() => setTimerRunning((r) => !r)}
+                      title={timerRunning ? "Pause stopwatch" : "Tap to start stopwatch"}
+                      className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-sky-400 hover:text-white"
+                    >
+                      {timerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                      {formatStopwatch(elapsedSec)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTimerRunning(false);
+                        setElapsedSec(0);
+                      }}
+                      aria-label="Reset stopwatch"
+                      title="Reset stopwatch"
+                      className="ml-1 text-slate-400 hover:text-white"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                    </button>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {currentQ.options.map((opt) => {
-                      const isSelected =
-                        currentQ.question_type === "multi_correct"
-                          ? selectedMulti.includes(opt.key)
-                          : selectedMcq === opt.key;
 
-                      const expectedObj = feedback?.correctAnswer as
-                        | { value?: string; values?: string[] }
-                        | undefined;
-                      const isCorrectOpt =
-                        feedback &&
-                        (expectedObj?.value === opt.key || expectedObj?.values?.includes(opt.key));
-
-                      return (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          onClick={() => {
-                            if (currentQ.question_type === "multi_correct") {
-                              setSelectedMulti((prev) =>
-                                prev.includes(opt.key)
-                                  ? prev.filter((k) => k !== opt.key)
-                                  : [...prev, opt.key]
-                              );
-                            } else {
-                              setSelectedMcq(opt.key);
-                            }
-                          }}
-                          className={cn(
-                            "flex items-center gap-3 rounded-xl border p-3.5 text-left text-xs sm:text-sm transition",
-                            isCorrectOpt
-                              ? "border-emerald-400 bg-emerald-500/15 text-white"
-                              : isSelected
-                              ? "border-sky-400 bg-sky-500/15 text-white"
-                              : "border-slate-800 bg-slate-950/80 text-slate-200 hover:border-slate-700"
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold border",
-                              isSelected
-                                ? "border-sky-400 bg-sky-500/25 text-white"
-                                : "border-slate-700 text-slate-400"
-                            )}
-                          >
-                            {opt.key}
-                          </span>
-                          <div className="flex-1">
-                            <div className="flex flex-col gap-2">
-                          {(opt as { image_url?: string }).image_url && (
-                            <DiagramImage
-                              src={(opt as { image_url?: string }).image_url!}
-                              alt={`Option ${opt.key}`}
-                              compact
-                            />
-                          )}
-                          {opt.text && <KaTeXRenderer text={opt.text} />}
-                        </div>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Answer Verification Banner */}
-                {feedback && (
-                  <div
+                  <button
+                    type="button"
+                    onClick={handleToggleReviewLater}
+                    title="Mark for Review Later"
+                    aria-label="Toggle Review Later"
                     className={cn(
-                      "flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium",
-                      feedback.isCorrect
-                        ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
-                        : "border-red-400/40 bg-red-500/15 text-red-200"
+                      "inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition",
+                      isReviewLater
+                        ? "border-purple-400 bg-purple-500/20 text-purple-200"
+                        : "border-slate-700 bg-slate-900 text-slate-300 hover:border-purple-400/50 hover:text-purple-200"
                     )}
                   >
+                    <Clock className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">{isReviewLater ? "Reviewing" : "Review Later"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowHint((h) => !h)}
+                    title="Show formula / concept hint"
+                    aria-label="Toggle hint"
+                    className={cn(
+                      "flex h-8 w-8 items-center justify-center rounded-xl border transition",
+                      showHint
+                        ? "border-amber-400 bg-amber-400/20 text-amber-300"
+                        : "border-slate-700 bg-slate-900 text-slate-300 hover:border-amber-400/50 hover:text-amber-300"
+                    )}
+                  >
+                    <Lightbulb className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleToggleBookmark("selected")}
+                    title="Bookmark to Revision List"
+                    aria-label="Bookmark question"
+                    className={cn(
+                      "flex h-8 w-8 items-center justify-center rounded-xl border transition",
+                      currentQ.isBookmarkedSelected
+                        ? "border-sky-400 bg-sky-500/20 text-sky-300"
+                        : "border-slate-700 bg-slate-900 text-slate-300 hover:text-sky-300"
+                    )}
+                  >
+                    <Bookmark className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleToggleBookmark("important")}
+                    title="Mark Important"
+                    aria-label="Mark question important"
+                    className={cn(
+                      "flex h-8 w-8 items-center justify-center rounded-xl border transition",
+                      currentQ.isMarkedImportant
+                        ? "border-amber-400 bg-amber-400/20 text-amber-300"
+                        : "border-slate-700 bg-slate-900 text-slate-300 hover:text-amber-300"
+                    )}
+                  >
+                    <Star className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setReportOpen(true)}
+                    title="Report an error in this question"
+                    aria-label="Report question error"
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-400 hover:border-red-400/50 hover:text-red-300 transition"
+                  >
+                    <Flag className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {showHint && (
+                <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3.5 text-xs sm:text-sm text-amber-100">
+                  <p className="font-semibold text-amber-300 mb-1 flex items-center gap-1.5">
+                    <Lightbulb className="h-4 w-4" /> Key Formula / Concept Hint
+                  </p>
+                  <KaTeXRenderer text={currentQ.hint_latex} />
+                </div>
+              )}
+
+              {/* Question Stem */}
+              <div className="text-sm sm:text-base text-white">
+                <KaTeXRenderer text={currentQ.question_latex} />
+                {(currentQ as { question_image_url?: string | null }).question_image_url && (
+                  <div className="mt-3">
+                    <DiagramImage
+                      src={(currentQ as { question_image_url?: string | null }).question_image_url!}
+                      alt="Question diagram"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Options or Numerical Input */}
+              {currentQ.question_type === "numerical" ? (
+                <div className="pt-1">
+                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                    Enter Numerical Value
+                  </label>
+                  <NumericalKeypad
+                    value={numericalInput}
+                    onChange={setNumericalInput}
+                    disabled={Boolean(feedback)}
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {currentQ.options.map((opt) => {
+                    const isSelected =
+                      currentQ.question_type === "multi_correct"
+                        ? selectedMulti.includes(opt.key)
+                        : selectedMcq === opt.key;
+
+                    const expectedObj = feedback?.correctAnswer as
+                      | { value?: string; values?: string[] }
+                      | undefined;
+                    const isCorrectOpt =
+                      feedback &&
+                      (expectedObj?.value === opt.key || expectedObj?.values?.includes(opt.key));
+
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => {
+                          if (currentQ.question_type === "multi_correct") {
+                            setSelectedMulti((prev) =>
+                              prev.includes(opt.key)
+                                ? prev.filter((k) => k !== opt.key)
+                                : [...prev, opt.key]
+                            );
+                          } else {
+                            setSelectedMcq(opt.key);
+                          }
+                        }}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl border p-3.5 text-left text-xs sm:text-sm transition active:scale-[0.99]",
+                          isCorrectOpt
+                            ? "border-emerald-400 bg-emerald-500/15 text-white"
+                            : isSelected
+                            ? "border-sky-400 bg-sky-500/15 text-white"
+                            : "border-slate-800 bg-slate-950/80 text-slate-200 hover:border-slate-700"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold border",
+                            isSelected
+                              ? "border-sky-400 bg-sky-500/25 text-white"
+                              : "border-slate-700 text-slate-400"
+                          )}
+                        >
+                          {opt.key}
+                        </span>
+                        <div className="flex-1">
+                          <div className="flex flex-col gap-2">
+                            {(opt as { image_url?: string }).image_url && (
+                              <DiagramImage
+                                src={(opt as { image_url?: string }).image_url!}
+                                alt={`Option ${opt.key}`}
+                                compact
+                              />
+                            )}
+                            {opt.text && <KaTeXRenderer text={opt.text} />}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Answer Verification Banner + +1 Diamond */}
+              {feedback && (
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium",
+                    feedback.isCorrect
+                      ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                      : "border-red-400/40 bg-red-500/15 text-red-200"
+                  )}
+                >
+                  <div className="flex items-center gap-2.5">
                     {feedback.isCorrect ? (
                       <>
                         <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
@@ -886,70 +943,76 @@ export function ChapterWorkspace({
                       </>
                     )}
                   </div>
-                )}
 
-                {/* Bottom Controls */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={handleSubmitAnswer}
-                      disabled={submitting}
-                      className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50 transition"
-                    >
-                      {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                      Submit Answer
-                    </button>
+                  {feedback.isCorrect && feedback.gemsAwarded > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 font-mono text-xs font-bold text-cyan-200">
+                      <Gem className="h-3.5 w-3.5 text-cyan-300" /> +{feedback.gemsAwarded} Diamond
+                    </span>
+                  )}
+                </div>
+              )}
 
-                    <button
-                      type="button"
-                      onClick={() => setShowSolution((s) => !s)}
-                      className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:border-slate-600 transition"
-                    >
-                      <Eye className="h-4 w-4" />
-                      {showSolution ? "Hide Solution" : "View Solution"}
-                    </button>
-                  </div>
+              {/* Bottom Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleSubmitAnswer}
+                    disabled={submitting}
+                    className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50 transition active:scale-95"
+                  >
+                    {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Submit Answer
+                  </button>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={currentIndex === 0}
-                      onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-700 disabled:opacity-40 transition"
-                    >
-                      <ChevronLeft className="h-4 w-4" /> Previous
-                    </button>
-                    <button
-                      type="button"
-                      disabled={currentIndex >= indexList.length - 1}
-                      onClick={() => setCurrentIndex((i) => Math.min(indexList.length - 1, i + 1))}
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-700 disabled:opacity-40 transition"
-                    >
-                      Next <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowSolution((s) => !s)}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:border-slate-600 transition"
+                  >
+                    <Eye className="h-4 w-4" />
+                    {showSolution ? "Hide Solution" : "View Solution"}
+                  </button>
                 </div>
 
-                {/* Step-by-Step Solution */}
-                {showSolution && (
-                  <div className="rounded-xl border border-sky-400/30 bg-sky-950/25 p-4 text-xs sm:text-sm text-slate-100 space-y-2">
-                    <p className="font-display font-semibold text-sky-300">
-                      Step-by-Step Solution (Correct Answer:{" "}
-                      <span className="font-mono text-white">
-                        {"value" in currentQ.correct_answer
-                          ? currentQ.correct_answer.value
-                          : "values" in currentQ.correct_answer
-                          ? currentQ.correct_answer.values.join(", ")
-                          : currentQ.correct_answer.numeric}
-                      </span>
-                      )
-                    </p>
-                    <KaTeXRenderer text={currentQ.solution_latex} />
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={currentIndex === 0}
+                    onClick={goPrev}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 hover:border-sky-400/50 hover:text-white disabled:opacity-40 transition active:scale-95"
+                  >
+                    <ChevronLeft className="h-4 w-4" /> Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={currentIndex >= indexList.length - 1}
+                    onClick={goNext}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 hover:border-sky-400/50 hover:text-white disabled:opacity-40 transition active:scale-95"
+                  >
+                    Next <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Step-by-Step Solution */}
+              {showSolution && (
+                <div className="rounded-xl border border-sky-400/30 bg-sky-950/25 p-4 text-xs sm:text-sm text-slate-100 space-y-2">
+                  <p className="font-display font-semibold text-sky-300">
+                    Step-by-Step Solution (Correct Answer:{" "}
+                    <span className="font-mono text-white">
+                      {"value" in currentQ.correct_answer
+                        ? currentQ.correct_answer.value
+                        : "values" in currentQ.correct_answer
+                        ? currentQ.correct_answer.values.join(", ")
+                        : currentQ.correct_answer.numeric}
+                    </span>
+                    )
+                  </p>
+                  <KaTeXRenderer text={currentQ.solution_latex} />
+                </div>
+              )}
+            </motion.div>
           )}
         </div>
       )}
