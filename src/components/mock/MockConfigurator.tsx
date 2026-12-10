@@ -206,7 +206,7 @@ export default function MockConfigurator({
     return (
       <div className="mx-auto flex min-h-[65vh] max-w-2xl flex-col items-center justify-center px-4 py-12 text-center">
         <div className="w-full rounded-2xl border border-indigo-500/30 bg-slate-900/95 p-8 shadow-2xl space-y-5">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-400">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/150/15 text-indigo-400">
             <Loader2 className="h-7 w-7 animate-spin" />
           </div>
           <div className="space-y-1.5">
@@ -242,7 +242,7 @@ export default function MockConfigurator({
         <div className="rounded-2xl border border-amber-400/30 bg-slate-900 p-6 sm:p-8 shadow-2xl space-y-6">
           <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-5">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-300">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/100/15 px-3 py-1 text-xs font-semibold text-amber-300">
                 <ShieldAlert className="h-3.5 w-3.5" /> Pre-Test Briefing & Warning
               </span>
               <h1 className="mt-2 font-display text-2xl font-bold text-white">
@@ -300,7 +300,7 @@ export default function MockConfigurator({
             </p>
           </div>
 
-          <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 space-y-2 text-xs sm:text-sm text-amber-100">
+          <div className="rounded-xl border border-amber-500/25 bg-amber-500/100/10 p-4 space-y-2 text-xs sm:text-sm text-amber-100">
             <p className="flex items-center gap-1.5 font-bold text-amber-300">
               <AlertTriangle className="h-4 w-4 shrink-0" /> Important CBT Instructions & Warning
             </p>
@@ -345,7 +345,7 @@ export default function MockConfigurator({
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-end dark:border-slate-800">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+          <div className="inline-flex items-center gap-2 rounded-full bg-sky-500/15 px-3 py-1 text-xs font-semibold text-sky-300 dark:bg-indigo-950/60 dark:text-indigo-300">
             <Target className="h-3.5 w-3.5" />
             {pattern.badgeLabel}
           </div>
@@ -358,7 +358,7 @@ export default function MockConfigurator({
         </div>
 
         <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-4 py-2.5 text-xs ">
-          <span className="font-medium text-slate-500 dark:text-slate-400">Marking Scheme:</span>
+          <span className="font-medium text-slate-400 dark:text-slate-400">Marking Scheme:</span>
           <span className="font-bold text-emerald-600 dark:text-emerald-400">
             +{pattern.positiveMarks} Correct
           </span>
@@ -374,7 +374,7 @@ export default function MockConfigurator({
         <div className="space-y-6 lg:col-span-2">
           {/* Step 1: Select Exam */}
           <section className="rounded-2xl border border-slate-800 bg-[#0D1424] p-6 shadow-sm ">
-            <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">
               <Layers className="h-4 w-4 text-indigo-500" />
               1. Target Entrance Exam
             </h2>
@@ -388,14 +388,14 @@ export default function MockConfigurator({
                     onClick={() => handleExamChange(exam.slug)}
                     className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition ${
                       isSelected
-                        ? "border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-600/20 dark:border-indigo-500 dark:bg-indigo-950/40"
+                        ? "border-sky-400 bg-sky-500/15/70 ring-2 ring-indigo-600/20 dark:border-indigo-500 dark:bg-indigo-950/40"
                         : "border-slate-800 hover:border-slate-700 dark:border-slate-800 dark:hover:border-slate-700"
                     }`}
                   >
                     <span className="text-sm font-bold text-white">
                       {exam.short_name || exam.name}
                     </span>
-                    <span className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="mt-1 text-xs text-slate-400 dark:text-slate-400">
                       {exam.questionCount.toLocaleString()} PYQs ready
                     </span>
                   </button>
@@ -406,7 +406,7 @@ export default function MockConfigurator({
 
           {/* Step 2: Test Pattern Presets & Custom Size */}
           <section className="rounded-2xl border border-slate-800 bg-[#0D1424] p-6 shadow-sm ">
-            <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">
               <Clock className="h-4 w-4 text-indigo-500" />
               2. Format, Duration & Difficulty
             </h2>
@@ -426,14 +426,14 @@ export default function MockConfigurator({
                     }}
                     className={`rounded-xl border p-3.5 text-left transition ${
                       active
-                        ? "border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-600/20 dark:border-indigo-500 dark:bg-indigo-950/40"
+                        ? "border-sky-400 bg-sky-500/15/70 ring-2 ring-indigo-600/20 dark:border-indigo-500 dark:bg-indigo-950/40"
                         : "border-slate-800 hover:border-slate-700 dark:border-slate-800 dark:hover:border-slate-700"
                     }`}
                   >
                     <div className="text-sm font-semibold text-white">
                       {preset.name}
                     </div>
-                    <div className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="mt-1 text-xs text-slate-400 dark:text-slate-400">
                       {preset.durationMin} mins · {preset.description}
                     </div>
                   </button>
@@ -441,7 +441,7 @@ export default function MockConfigurator({
               })}
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-3 dark:border-slate-800">
+            <div className="mt-5 grid grid-cols-1 gap-4 border-t border-slate-800/80 pt-5 sm:grid-cols-3 dark:border-slate-800">
               <div>
                 <label className="block text-xs font-medium text-slate-400 dark:text-slate-400">
                   Questions (5–100)
@@ -452,7 +452,7 @@ export default function MockConfigurator({
                   max={100}
                   value={questionCount}
                   onChange={(e) => setQuestionCount(Number(e.target.value) || 15)}
-                  className="mt-1.5 w-full rounded-lg border border-slate-700 bg-white px-3 py-2 text-sm font-medium text-white focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0D1424] px-3 py-2 text-sm font-medium text-white focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
               </div>
 
@@ -466,7 +466,7 @@ export default function MockConfigurator({
                   max={240}
                   value={durationMinutes}
                   onChange={(e) => setDurationMinutes(Number(e.target.value) || 30)}
-                  className="mt-1.5 w-full rounded-lg border border-slate-700 bg-white px-3 py-2 text-sm font-medium text-white focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0D1424] px-3 py-2 text-sm font-medium text-white focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
               </div>
 
@@ -479,7 +479,7 @@ export default function MockConfigurator({
                   onChange={(e) =>
                     setDifficulty(e.target.value as "all" | "easy" | "medium" | "hard")
                   }
-                  className="mt-1.5 w-full rounded-lg border border-slate-700 bg-white px-3 py-2 text-sm font-medium text-white focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0D1424] px-3 py-2 text-sm font-medium text-white focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 >
                   <option value="all">Mixed (All Levels)</option>
                   <option value="easy">Easy</option>
@@ -496,7 +496,7 @@ export default function MockConfigurator({
                   <Sparkles className="h-4 w-4 text-indigo-500" />
                   Include Official PYQs (Diagrams, Tables & Numericals)
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-400 dark:text-slate-400">
                   When enabled, prioritizes real NTA PYQs including diagram, table, option-image, and numerical questions.
                 </p>
               </div>
@@ -506,11 +506,11 @@ export default function MockConfigurator({
                 aria-checked={includePyqs}
                 onClick={() => setIncludePyqs((v) => !v)}
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                  includePyqs ? "bg-indigo-600" : "bg-slate-300 dark:bg-slate-700"
+                  includePyqs ? "bg-sky-500" : "bg-slate-300 dark:bg-slate-700"
                 }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-[#0D1424] shadow transition ${
                     includePyqs ? "translate-x-5" : "translate-x-0"
                   }`}
                 />
@@ -521,7 +521,7 @@ export default function MockConfigurator({
           {/* Step 3: Subjects & Optional Chapter Scope */}
           <section className="rounded-2xl border border-slate-800 bg-[#0D1424] p-6 shadow-sm ">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">
                 <SlidersHorizontal className="h-4 w-4 text-indigo-500" />
                 3. Subject & Chapter Scope
               </h2>
@@ -529,7 +529,7 @@ export default function MockConfigurator({
               <button
                 type="button"
                 onClick={() => setShowChapterPicker((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-400 hover:text-indigo-500 dark:text-indigo-400"
               >
                 <BookOpen className="h-3.5 w-3.5" />
                 {showChapterPicker
@@ -550,7 +550,7 @@ export default function MockConfigurator({
                     onClick={() => toggleSubject(sub.slug)}
                     className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
                       active
-                        ? "border-indigo-600 bg-indigo-600 text-white"
+                        ? "border-sky-400 bg-sky-500 text-white"
                         : "border-slate-800 bg-slate-950/80 text-slate-300 hover:border-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300"
                     }`}
                   >
@@ -566,7 +566,7 @@ export default function MockConfigurator({
             {showChapterPicker && (
               <div className="mt-4 max-h-64 space-y-4 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/80 p-4 dark:border-slate-800 dark:bg-slate-950">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  <span className="text-xs font-medium text-slate-400 dark:text-slate-400">
                     Leave empty to include all chapters across selected subjects.
                   </span>
                   {selectedChapters.length > 0 && (
@@ -595,7 +595,7 @@ export default function MockConfigurator({
                             onClick={() => toggleChapter(ch.slug)}
                             className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                               checked
-                                ? "border-indigo-600 bg-indigo-600 text-white"
+                                ? "border-sky-400 bg-sky-500 text-white"
                                 : "border-slate-800 bg-[#0D1424] text-slate-300 hover:border-slate-700  dark:text-slate-300"
                             }`}
                           >
@@ -618,19 +618,19 @@ export default function MockConfigurator({
                 placeholder={`e.g. ${activeExamObj?.short_name || "JEE Main"} Full Syllabus Test #1`}
                 value={customTitle}
                 onChange={(e) => setCustomTitle(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-white px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="mt-1.5 w-full rounded-lg border border-slate-700 bg-[#0D1424] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
 
             {errorMsg && (
-              <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+              <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs font-medium text-rose-300 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5 dark:border-slate-800">
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-800/80 pt-5 dark:border-slate-800">
+              <div className="text-xs text-slate-400 dark:text-slate-400">
                 Max Score:{" "}
                 <span className="font-bold text-white">
                   {questionCount * pattern.positiveMarks} Marks
@@ -642,7 +642,7 @@ export default function MockConfigurator({
                 type="button"
                 disabled={isGenerating}
                 onClick={handlePrepareMock}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-500/150 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Play className="h-4 w-4 fill-current" />
                 Prepare Mock Test
@@ -654,13 +654,13 @@ export default function MockConfigurator({
         {/* Right Column: Recent Mock Attempts */}
         <aside className="space-y-4">
           <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-6 shadow-sm ">
-            <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">
               <Trophy className="h-4 w-4 text-amber-500" />
               Recent Mock Sessions
             </h2>
 
             {recentSessions.length === 0 ? (
-              <p className="mt-4 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              <p className="mt-4 text-xs leading-relaxed text-slate-400 dark:text-slate-400">
                 No mock attempts yet. Configure your first test on the left to benchmark your speed, accuracy, and percentile.
               </p>
             ) : (
@@ -672,7 +672,7 @@ export default function MockConfigurator({
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[11px] font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-sky-400 dark:text-indigo-400">
                           {session.exam_name}
                         </span>
                         <h3 className="text-sm font-semibold text-white">
@@ -682,7 +682,7 @@ export default function MockConfigurator({
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           session.status === "completed"
-                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300"
+                            ? "bg-emerald-500/15 text-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300"
                             : "bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300"
                         }`}
                       >
@@ -704,14 +704,14 @@ export default function MockConfigurator({
                         <span>~{session.percentile ?? 0}%ile</span>
                       </div>
                     ) : (
-                      <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                      <div className="mt-2 text-xs text-slate-400 dark:text-slate-400">
                         {session.questionCount} Questions · {session.duration_minutes} mins
                       </div>
                     )}
 
                     <Link
                       href={`/mock/${session.id}`}
-                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400"
+                      className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-sky-400 hover:text-indigo-500 dark:text-indigo-400"
                     >
                       {session.status === "completed" ? "Review Solutions" : "Resume Test"}
                       <ArrowRight className="h-3.5 w-3.5" />

@@ -19,7 +19,8 @@ export function VajraLogo({
   showText = true,
   className,
 }: VajraLogoProps) {
-  const gradId = useId();
+  const rawId = useId();
+  const gradId = "vjr_" + rawId.replace(/[^a-zA-Z0-9]/g, "");
   const cfg = SIZE_MAP[size];
 
   return (
@@ -34,18 +35,15 @@ export function VajraLogo({
         className="shrink-0 transition-transform duration-200 group-hover:scale-105"
       >
         <defs>
-          <linearGradient id={gradId} x1="6" y1="6" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+          <linearGradient id={gradId} x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#38BDF8" />
             <stop offset="55%" stopColor="#818CF8" />
             <stop offset="100%" stopColor="#22D3EE" />
           </linearGradient>
         </defs>
-        <rect x="2" y="2" width="32" height="32" rx="10" fill="#0D1424" stroke="url(#{gradId})" strokeWidth="1.5" />
-        <path
-          d="M10.5 10.5L18 26.5L25.5 10.5H20.8L18 17.2L15.2 10.5H10.5Z"
-          fill="url(#{gradId})"
-        />
-        <circle cx="18" cy="10.2" r="1.6" fill="#F8FAFC" />
+        <rect x="2" y="2" width="32" height="32" rx="10" fill="#0B1222" stroke={`url(#${gradId})`} strokeWidth="1.6" />
+        <path d="M9.5 10.5H14.6L18 18.8L21.4 10.5H26.5L19.9 26.2H16.1L9.5 10.5Z" fill={`url(#${gradId})`} />
+        <circle cx="18" cy="9.5" r="1.5" fill="#F8FAFC" />
       </svg>
 
       {showText && (
