@@ -254,6 +254,11 @@ export default function MockConfigurator({
             </div>
           </div>
 
+          {/* Exam Section Structure */}
+          <div className="rounded-xl border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-xs text-sky-200">
+            <strong className="text-sky-300">Official Pattern:</strong> {pattern.sectionStructure}
+          </div>
+
           {/* Syllabus & Test Specs */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5">
@@ -299,10 +304,10 @@ export default function MockConfigurator({
             <p className="flex items-center gap-1.5 font-bold text-amber-300">
               <AlertTriangle className="h-4 w-4 shrink-0" /> Important CBT Instructions & Warning
             </p>
-            <ul className="list-disc pl-5 space-y-1 text-amber-100/90">
-              <li>Once you click <strong>Start Test</strong>, the countdown timer runs continuously and auto-submits when time expires.</li>
-              <li>Use the NTA Question Palette on the right to jump across questions or mark items for review.</li>
-              <li>Click any diagram to zoom in clearly; use the NTA numerical keypad for integer/decimal answers.</li>
+            <ul className="list-disc pl-5 space-y-1.5 text-amber-100/90">
+              {pattern.instructions.map((rule, idx) => (
+                <li key={idx}>{rule}</li>
+              ))}
             </ul>
           </div>
 
@@ -342,13 +347,13 @@ export default function MockConfigurator({
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
             <Target className="h-3.5 w-3.5" />
-            NTA-Style CBT Simulation
+            {pattern.badgeLabel}
           </div>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             Mock Arena
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Customize exam, subjects, chapters, duration, difficulty, and PYQ inclusion with instant NTA CBT simulation.
+            {pattern.sectionStructure}
           </p>
         </div>
 

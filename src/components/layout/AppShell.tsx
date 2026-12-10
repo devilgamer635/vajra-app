@@ -1,12 +1,13 @@
 // ===== [SECTION: LAYOUT / AppShell] =====
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { TopBar } from "./TopBar";
 import { NavDrawer } from "./NavDrawer";
 import { GemBurstOverlay, emitGemCredit } from "./GemBurstOverlay";
 import { GlobalSearch } from "@/components/ui/GlobalSearch";
+import { TopProgressBar } from "@/components/ui/TopProgressBar";
 import type { Profile } from "@/types/database.types";
 
 interface AppShellProps {
@@ -19,10 +20,8 @@ export function AppShell({ profile, children }: AppShellProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Hide navigation drawer trigger during live Mock Test so student cannot exit accidentally
   const isLiveMockTest = /^\/mock\/[^/]+$/.test(pathname);
 
-  // Award active study gems every 10 minutes (server-capped)
   useEffect(() => {
     if (!profile) return;
     const timer = setInterval(async () => {
@@ -47,6 +46,10 @@ export function AppShell({ profile, children }: AppShellProps) {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <Suspense fallback={null}>
+        <TopProgressBar />
+      </Suspense>
+
       <TopBar
         initialGems={profile?.vajra_gems_balance ?? 0}
         onOpenDrawer={() => {

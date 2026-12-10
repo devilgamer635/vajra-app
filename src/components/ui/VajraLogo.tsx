@@ -9,9 +9,9 @@ interface VajraLogoProps {
 }
 
 const SIZE_MAP = {
-  sm: { icon: 22, text: "text-sm tracking-[0.22em]" },
-  md: { icon: 26, text: "text-[15px] tracking-[0.24em]" },
-  lg: { icon: 36, text: "text-xl tracking-[0.26em]" },
+  sm: { icon: 22, text: "text-base tracking-tight" },
+  md: { icon: 26, text: "text-lg tracking-tight" },
+  lg: { icon: 36, text: "text-2xl tracking-tight" },
 };
 
 export function VajraLogo({
@@ -23,7 +23,7 @@ export function VajraLogo({
   const cfg = SIZE_MAP[size];
 
   return (
-    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
+    <span className={cn("inline-flex items-center gap-2 select-none", className)}>
       <svg
         width={cfg.icon}
         height={cfg.icon}
@@ -46,7 +46,6 @@ export function VajraLogo({
             <stop offset="100%" stopColor="#818CF8" />
           </linearGradient>
         </defs>
-        {/* Crisp split-prism V mark */}
         <path d="M4.5 6H10.6L15.4 16.8L12.2 23.2L4.5 6Z" fill="#F8FAFC" />
         <path
           d="M21.4 6H27.5L16.7 27.4L14.4 22.8L21.4 6Z"
@@ -55,8 +54,8 @@ export function VajraLogo({
       </svg>
 
       {showText && (
-        <span className={cn("font-display font-semibold text-white", cfg.text)}>
-          VAJRA
+        <span className={cn("font-display font-bold text-white", cfg.text)}>
+          Vajra
         </span>
       )}
     </span>

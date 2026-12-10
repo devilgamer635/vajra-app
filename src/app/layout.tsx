@@ -5,13 +5,13 @@ import "./globals.css";
 import { PwaRegistrar } from "../components/layout/PwaRegistrar";
 
 export const metadata: Metadata = {
-  title: "VAJRA",
+  title: "Vajra",
   description:
     "Engineering entrance exam preparation platform for JEE Main, JEE Advanced, BITSAT, TG EAPCET, MHT CET & VITEEE.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "VAJRA",
+    title: "Vajra",
   },
 };
 
