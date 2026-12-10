@@ -302,7 +302,7 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between bg-[#070B14] text-slate-100 safe-top safe-bottom">
+    <div className="min-h-screen w-full flex flex-col justify-between bg-[radial-gradient(ellipse_at_top,_#111c38_0%,_#070B14_55%,_#04070D_100%)] text-slate-100 safe-top safe-bottom">
       {/* Minimal Header */}
       <header className="w-full border-b border-slate-800/60 bg-[#070B14]/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -322,7 +322,7 @@ export function AuthScreen() {
           </p>
         </div>
 
-        <div className="w-full max-w-md rounded-2xl border border-slate-800/90 bg-[#0D1424]/90 p-6 sm:p-7 shadow-2xl shadow-black/40 vajra-fade-up">
+        <div className="w-full max-w-md rounded-3xl border border-sky-400/20 bg-[#0D1424]/90 backdrop-blur-xl p-6 sm:p-8 shadow-[0_20px_70px_-15px_rgba(14,165,233,0.18)] vajra-fade-up">
           {mode !== "google_onboarding" ? (
             <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/90 p-1 border border-slate-800/90">
               <button

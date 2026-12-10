@@ -1,6 +1,7 @@
 // ===== [SECTION: APP / protected / mock / testId / page] =====
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import MockTestPlayer from "@/components/mock/MockTestPlayer";
 import MockResultView from "@/components/mock/MockResultView";
 import type {
@@ -27,7 +28,8 @@ export default async function MockSessionPage({ params }: MockSessionPageProps) 
     redirect("/login");
   }
 
-  const { data: row, error } = await supabase
+  const admin = createAdminClient();
+  const { data: row, error } = await admin
     .from("mock_sessions")
     .select("*")
     .eq("id", testId)

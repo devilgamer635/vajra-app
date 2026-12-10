@@ -1,7 +1,7 @@
 // ===== [SECTION: APP / protected / connect / page] =====
 "use client";
 
-import React, { Suspense, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Send,
@@ -16,212 +16,273 @@ import {
   Check,
   ArrowLeft,
   X,
+  Bell,
+  RefreshCw,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import {
-  loadSocialState,
-  saveSocialState,
-  type LocalUserPrefs,
-  type VajraChatMessage,
-} from "@/lib/vajra/socialStorage";
 
-function MiniWhatsAppConnect() {
+interface SocialFriend {
+  requestId: string;
+  vajraId: string;
+  name: string;
+}
+
+interface FriendRequestRow {
+  id: string;
+  sender_vajra_id: string;
+  sender_name: string;
+  receiver_vajra_id: string;
+  receiver_name: string;
+  status: string;
+}
+
+interface SocialGroup {
+  id: string;
+  name: string;
+  created_by_vajra_id: string;
+  members: string[];
+}
+
+interface ChatMsg {
+  id: string;
+  channel_id: string;
+  sender_vajra_id: string;
+  sender_name: string;
+  text: string;
+  image_data_url?: string | null;
+  created_at: string;
+}
+
+function dmChannelId(idA: string, idB: string): string {
+  return "dm_" + [idA, idB].sort().join("_");
+}
+
+function ConnectWorkspace() {
   const searchParams = useSearchParams();
   const discussTitle = searchParams.get("discuss");
 
-  const [state, setState] = useState<LocalUserPrefs>(() => loadSocialState("Student", "vajra"));
-  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [me, setMe] = useState<{ vajraId: string; name: string } | null>(null);
+  const [dbReady, setDbReady] = useState(true);
+  const [friends, setFriends] = useState<SocialFriend[]>([]);
+  const [incoming, setIncoming] = useState<FriendRequestRow[]>([]);
+  const [outgoing, setOutgoing] = useState<FriendRequestRow[]>([]);
+  const [groups, setGroups] = useState<SocialGroup[]>([
+    { id: "room-jee-doubts", name: "JEE Doubts & Tough Qs", created_by_vajra_id: "SYSTEM", members: [] },
+  ]);
+
+  const [activeTarget, setActiveTarget] = useState<{
+    type: "friend" | "group";
+    id: string;
+    channelId: string;
+    title: string;
+    subtitle: string;
+  } | null>(null);
+
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState("");
-  const [imagePreview, setImagePreview] = useState<string>("");
+  const [imagePreview, setImagePreview] = useState("");
 
   const [showAddFriend, setShowAddFriend] = useState(false);
-  const [friendIdInput, setFriendIdInput] = useState("");
-  const [friendNameInput, setFriendNameInput] = useState("");
+  const [targetIdInput, setTargetIdInput] = useState("");
+  const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const [showNewGroup, setShowNewGroup] = useState(false);
   const [groupNameInput, setGroupNameInput] = useState("");
+  const [groupMembersInput, setGroupMembersInput] = useState("");
   const [copiedId, setCopiedId] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
+  const showToast = (ok: boolean, msg: string) => {
+    setFeedback({ ok, msg });
+    setTimeout(() => setFeedback(null), 3000);
+  };
+
+  const loadSocial = useCallback(async (channelId?: string) => {
+    try {
+      const q = channelId ? "?channelId=" + encodeURIComponent(channelId) : "";
+      const res = await fetch("/api/social" + q, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setDbReady(Boolean(data.dbReady));
+      if (data.me) setMe({ vajraId: data.me.vajraId, name: data.me.name });
+      if (Array.isArray(data.friends)) setFriends(data.friends);
+      if (Array.isArray(data.pendingIncoming)) setIncoming(data.pendingIncoming);
+      if (Array.isArray(data.pendingOutgoing)) setOutgoing(data.pendingOutgoing);
+      const defaultRoom: SocialGroup = {
+        id: "room-jee-doubts",
+        name: "JEE Doubts & Tough Qs",
+        created_by_vajra_id: "SYSTEM",
+        members: [],
+      };
+      const serverGroups: SocialGroup[] = Array.isArray(data.groups) ? data.groups : [];
+      const hasDefault = serverGroups.some((g) => g.id === "room-jee-doubts");
+      setGroups(hasDefault ? serverGroups : [defaultRoom, ...serverGroups]);
+      if (channelId && Array.isArray(data.messages)) {
+        setMessages(data.messages);
+      }
+    } catch {
+      // ignore transient network errors
+    }
+  }, []);
+
   useEffect(() => {
-    const loaded = loadSocialState("Student", "vajra");
-    setState(loaded);
+    loadSocial(activeTarget?.channelId);
+    const timer = setInterval(() => {
+      loadSocial(activeTarget?.channelId);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [loadSocial, activeTarget?.channelId]);
+
+  useEffect(() => {
     if (discussTitle) {
-      setActiveChatId("room-jee-doubts");
+      setActiveTarget({
+        type: "group",
+        id: "room-jee-doubts",
+        channelId: "room-jee-doubts",
+        title: "JEE Doubts & Tough Qs",
+        subtitle: "Public Study Room · Live",
+      });
       setDraft("Discussing: " + discussTitle + " — ");
     }
   }, [discussTitle]);
 
   useEffect(() => {
-    const supabase = createClient();
-    const channel = supabase
-      .channel("vajra-mini-whatsapp-v1")
-      .on("broadcast", { event: "chat_msg" }, ({ payload }) => {
-        const incoming = payload as VajraChatMessage;
-        if (!incoming?.id) return;
-        setState((prev) => {
-          if (prev.messages.some((m) => m.id === incoming.id)) return prev;
-          const next = { ...prev, messages: [...prev.messages, incoming] };
-          saveSocialState(next);
-          return next;
-        });
-      })
-      .on("broadcast", { event: "delete_msg" }, ({ payload }) => {
-        const delId = (payload as { id?: string })?.id;
-        if (!delId) return;
-        setState((prev) => {
-          const next = { ...prev, messages: prev.messages.filter((m) => m.id !== delId) };
-          saveSocialState(next);
-          return next;
-        });
-      })
-      .subscribe();
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages.length, activeTarget?.channelId]);
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, []);
-
-  const persist = (next: LocalUserPrefs) => {
-    setState(next);
-    saveSocialState(next);
+  const handleSendFriendRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = targetIdInput.trim().toUpperCase();
+    if (!clean) return;
+    const res = await fetch("/api/social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "send_request", targetVajraId: clean }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showToast(false, data.error || "Could not send request.");
+      return;
+    }
+    showToast(true, "Friend request sent to " + (data.targetName || clean));
+    setTargetIdInput("");
+    setShowAddFriend(false);
+    loadSocial(activeTarget?.channelId);
   };
 
-  const activeGroup = state.groups.find((g) => g.id === activeChatId);
-  const activeFriend = state.friends.find((f) => f.vajraId === activeChatId);
-  const activeTitle = activeGroup?.name ?? activeFriend?.name ?? null;
-  const activeSubtitle = activeGroup
-    ? "Study Group · Live"
-    : activeFriend
-    ? "Friend (" + activeFriend.vajraId + ")"
-    : "";
+  const handleRespondRequest = async (requestId: string, decision: "accepted" | "declined") => {
+    await fetch("/api/social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "respond_request", requestId, decision }),
+    });
+    showToast(true, decision === "accepted" ? "Friend request accepted!" : "Request declined.");
+    loadSocial(activeTarget?.channelId);
+  };
 
-  const activeMessages = activeChatId
-    ? state.messages.filter((m) => m.channelId === activeChatId)
-    : [];
+  const handleRemoveFriend = async (friendVajraId: string) => {
+    await fetch("/api/social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "remove_friend", friendVajraId }),
+    });
+    if (activeTarget?.id === friendVajraId) setActiveTarget(null);
+    loadSocial();
+  };
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeMessages.length, activeChatId]);
+  const handleCreateGroup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!groupNameInput.trim()) return;
+    const memberIds = groupMembersInput
+      .split(",")
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean);
+    const res = await fetch("/api/social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "create_group",
+        name: groupNameInput.trim(),
+        memberIds,
+      }),
+    });
+    const data = await res.json();
+    if (res.ok && data.group) {
+      setGroupNameInput("");
+      setGroupMembersInput("");
+      setShowNewGroup(false);
+      setActiveTarget({
+        type: "group",
+        id: data.group.id,
+        channelId: data.group.id,
+        title: data.group.name,
+        subtitle: "Study Group · Live",
+      });
+      loadSocial(data.group.id);
+    } else {
+      showToast(false, data.error || "Could not create group");
+    }
+  };
+
+  const handleDeleteGroup = async (groupId: string) => {
+    await fetch("/api/social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete_group", groupId }),
+    });
+    if (activeTarget?.id === groupId) setActiveTarget(null);
+    loadSocial();
+  };
 
   const handleSelectImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setImagePreview(reader.result);
-      }
+      if (typeof reader.result === "string") setImagePreview(reader.result);
     };
     reader.readAsDataURL(file);
   };
 
-  const handleSend = async (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeChatId || (!draft.trim() && !imagePreview)) return;
-
-    const msg: VajraChatMessage = {
-      id: "msg_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-      channelId: activeChatId,
-      senderName: state.displayName,
-      senderVajraId: state.vajraId,
-      text: draft.trim(),
-      imageDataUrl: imagePreview || undefined,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    };
-
-    persist({ ...state, messages: [...state.messages, msg] });
+    if (!activeTarget || (!draft.trim() && !imagePreview)) return;
+    const textToSend = draft.trim();
+    const imgToSend = imagePreview;
     setDraft("");
     setImagePreview("");
 
-    try {
-      const supabase = createClient();
-      await supabase.channel("vajra-mini-whatsapp-v1").send({
-        type: "broadcast",
-        event: "chat_msg",
-        payload: msg,
-      });
-    } catch {
-      // local state already saved
-    }
-  };
-
-  const handleDeleteMessage = async (msgId: string) => {
-    persist({ ...state, messages: state.messages.filter((m) => m.id !== msgId) });
-    try {
-      const supabase = createClient();
-      await supabase.channel("vajra-mini-whatsapp-v1").send({
-        type: "broadcast",
-        event: "delete_msg",
-        payload: { id: msgId },
-      });
-    } catch {
-      // ignore
-    }
-  };
-
-  const handleAddFriend = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanedId = friendIdInput.trim().toUpperCase();
-    const cleanedName = friendNameInput.trim() || cleanedId;
-    if (!cleanedId) return;
-    if (!state.friends.some((f) => f.vajraId === cleanedId)) {
-      persist({
-        ...state,
-        friends: [
-          {
-            id: "fr_" + Date.now(),
-            vajraId: cleanedId,
-            name: cleanedName,
-            addedAt: new Date().toLocaleDateString(),
-          },
-          ...state.friends,
-        ],
-      });
-    }
-    setActiveChatId(cleanedId);
-    setFriendIdInput("");
-    setFriendNameInput("");
-    setShowAddFriend(false);
-  };
-
-  const handleRemoveFriend = (vajraId: string) => {
-    persist({
-      ...state,
-      friends: state.friends.filter((f) => f.vajraId !== vajraId),
-      messages: state.messages.filter((m) => m.channelId !== vajraId),
+    const res = await fetch("/api/social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "send_message",
+        channelId: activeTarget.channelId,
+        text: textToSend,
+        imageDataUrl: imgToSend || null,
+      }),
     });
-    if (activeChatId === vajraId) setActiveChatId(null);
+    const data = await res.json();
+    if (res.ok && data.message) {
+      setMessages((prev) => [...prev, data.message]);
+    } else {
+      showToast(false, data.error || "Message failed to send");
+    }
   };
 
-  const handleCreateGroup = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!groupNameInput.trim()) return;
-    const room = {
-      id: "room_" + Date.now(),
-      name: groupNameInput.trim(),
-      topic: "Study Group",
-      members: [state.displayName],
-    };
-    persist({ ...state, groups: [...state.groups, room] });
-    setActiveChatId(room.id);
-    setGroupNameInput("");
-    setShowNewGroup(false);
-  };
-
-  const handleDeleteGroup = (groupId: string) => {
-    persist({
-      ...state,
-      groups: state.groups.filter((g) => g.id !== groupId),
-      messages: state.messages.filter((m) => m.channelId !== groupId),
+  const handleDeleteMessage = async (messageId: string) => {
+    setMessages((prev) => prev.filter((m) => m.id !== messageId));
+    await fetch("/api/social", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete_message", messageId }),
     });
-    if (activeChatId === groupId) setActiveChatId(null);
   };
 
   const copyMyId = async () => {
+    if (!me?.vajraId) return;
     try {
-      await navigator.clipboard.writeText(state.vajraId);
+      await navigator.clipboard.writeText(me.vajraId);
       setCopiedId(true);
       setTimeout(() => setCopiedId(false), 1800);
     } catch {
@@ -230,339 +291,458 @@ function MiniWhatsAppConnect() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl h-[calc(100vh-105px)] flex flex-col md:flex-row overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424]">
-      <aside
-        className={
-          activeChatId
-            ? "hidden md:flex md:w-[320px] shrink-0 flex-col border-r border-slate-800 bg-[#080D1A]"
-            : "flex w-full md:w-[320px] shrink-0 flex-col border-r border-slate-800 bg-[#080D1A]"
-        }
-      >
-        <div className="border-b border-slate-800 p-3.5 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <h1 className="font-display text-lg font-bold text-white">Connect</h1>
-            <button
-              type="button"
-              onClick={copyMyId}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] font-mono text-cyan-300 hover:border-cyan-400/40"
-            >
-              {copiedId ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-              {state.vajraId}
-            </button>
-          </div>
+    <div className="mx-auto max-w-5xl space-y-3">
+      {!dbReady && (
+        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+          Run <code className="font-mono text-white">supabase/migrations/005_social_and_mock_fix.sql</code> in Supabase SQL Editor to activate cross-account friend requests &amp; live chats.
+        </div>
+      )}
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setShowAddFriend((v) => !v);
-                setShowNewGroup(false);
-              }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
-            >
-              <UserPlus className="h-3.5 w-3.5" /> Add Friend
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setShowNewGroup((v) => !v);
-                setShowAddFriend(false);
-              }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25"
-            >
-              <Plus className="h-3.5 w-3.5" /> New Group
-            </button>
-          </div>
+      {feedback && (
+        <div
+          className={
+            feedback.ok
+              ? "rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200"
+              : "rounded-xl border border-red-500/40 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-200"
+          }
+        >
+          {feedback.msg}
+        </div>
+      )}
 
-          {showAddFriend && (
-            <form onSubmit={handleAddFriend} className="space-y-2 pt-1">
-              <input
-                type="text"
-                value={friendIdInput}
-                onChange={(e) => setFriendIdInput(e.target.value)}
-                placeholder="Friend Vajra ID (VJR-XXXXXX)"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
-              />
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  value={friendNameInput}
-                  onChange={(e) => setFriendNameInput(e.target.value)}
-                  placeholder="Friend Name"
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
-                />
+      <div className="h-[calc(100vh-125px)] flex flex-col md:flex-row overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424]">
+        {/* LEFT DIRECTORY PANE */}
+        <aside
+          className={
+            activeTarget
+              ? "hidden md:flex md:w-[330px] shrink-0 flex-col border-r border-slate-800 bg-[#080D1A]"
+              : "flex w-full md:w-[330px] shrink-0 flex-col border-r border-slate-800 bg-[#080D1A]"
+          }
+        >
+          <div className="border-b border-slate-800 p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="font-display text-lg font-bold text-white">Connect</h1>
+              <div className="flex items-center gap-1.5">
                 <button
-                  type="submit"
-                  className="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                  type="button"
+                  onClick={() => loadSocial(activeTarget?.channelId)}
+                  title="Refresh"
+                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:text-white"
                 >
-                  Add
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={copyMyId}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] font-mono text-cyan-300 hover:border-cyan-400/40"
+                >
+                  {copiedId ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {me?.vajraId ?? "VJR-..."}
                 </button>
               </div>
-            </form>
-          )}
+            </div>
 
-          {showNewGroup && (
-            <form onSubmit={handleCreateGroup} className="flex gap-1.5 pt-1">
-              <input
-                type="text"
-                value={groupNameInput}
-                onChange={(e) => setGroupNameInput(e.target.value)}
-                placeholder="Group name..."
-                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
-              />
+            <div className="grid grid-cols-2 gap-2">
               <button
-                type="submit"
-                className="rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                type="button"
+                onClick={() => {
+                  setShowAddFriend((v) => !v);
+                  setShowNewGroup(false);
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
               >
-                Create
+                <UserPlus className="h-3.5 w-3.5" /> Add Friend
               </button>
-            </form>
-          )}
-        </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewGroup((v) => !v);
+                  setShowAddFriend(false);
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25"
+              >
+                <Plus className="h-3.5 w-3.5" /> New Group
+              </button>
+            </div>
 
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60">
-          <div className="p-2.5 space-y-1">
-            <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Friends ({state.friends.length})
-            </p>
-            {state.friends.length === 0 ? (
-              <p className="px-2 py-2 text-xs text-slate-500">
-                No friends yet. Tap <strong className="text-slate-300">Add Friend</strong> above with their Vajra ID.
+            {showAddFriend && (
+              <form onSubmit={handleSendFriendRequest} className="space-y-2 pt-1">
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={targetIdInput}
+                    onChange={(e) => setTargetIdInput(e.target.value)}
+                    placeholder="Enter peer Vajra ID (VJR-XXXXXX)"
+                    className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                  >
+                    Send
+                  </button>
+                </div>
+                <p className="text-[10px] text-slate-400">
+                  Peer receives your request and must click Accept to connect.
+                </p>
+              </form>
+            )}
+
+            {showNewGroup && (
+              <form onSubmit={handleCreateGroup} className="space-y-2 pt-1">
+                <input
+                  type="text"
+                  value={groupNameInput}
+                  onChange={(e) => setGroupNameInput(e.target.value)}
+                  placeholder="Group name (e.g. Physics Avengers)"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                />
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={groupMembersInput}
+                    onChange={(e) => setGroupMembersInput(e.target.value)}
+                    placeholder="Friend IDs comma-separated (optional)"
+                    className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                  >
+                    Create
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60">
+            {/* INCOMING FRIEND REQUESTS */}
+            {incoming.length > 0 && (
+              <div className="p-2.5 space-y-2 bg-amber-500/5">
+                <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1">
+                  <Bell className="h-3 w-3" /> Friend Requests ({incoming.length})
+                </p>
+                {incoming.map((req) => (
+                  <div
+                    key={req.id}
+                    className="rounded-xl border border-amber-500/30 bg-slate-950/90 p-2.5 space-y-2"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-white">{req.sender_name}</p>
+                      <p className="text-[10px] font-mono text-slate-400">{req.sender_vajra_id}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleRespondRequest(req.id, "accepted")}
+                        className="rounded-lg bg-emerald-500 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400"
+                      >
+                        Accept
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRespondRequest(req.id, "declined")}
+                        className="rounded-lg border border-slate-700 bg-slate-900 py-1 text-[11px] font-medium text-slate-300 hover:text-white"
+                      >
+                        Decline
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* OUTGOING PENDING REQUESTS */}
+            {outgoing.length > 0 && (
+              <div className="p-2.5 space-y-1">
+                <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Sent Requests ({outgoing.length})
+                </p>
+                {outgoing.map((req) => (
+                  <div
+                    key={req.id}
+                    className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-slate-400"
+                  >
+                    <span className="truncate">{req.receiver_name || req.receiver_vajra_id}</span>
+                    <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] text-amber-300">
+                      Pending
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* ACCEPTED FRIENDS LIST */}
+            <div className="p-2.5 space-y-1">
+              <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Friends ({friends.length})
               </p>
-            ) : (
-              state.friends.map((f) => {
-                const selected = activeChatId === f.vajraId;
+              {friends.length === 0 ? (
+                <p className="px-2 py-2 text-xs text-slate-500">
+                  No connected friends yet. Send a request using a friend&apos;s Vajra ID.
+                </p>
+              ) : (
+                friends.map((f) => {
+                  const chId = me ? dmChannelId(me.vajraId, f.vajraId) : f.vajraId;
+                  const selected = activeTarget?.channelId === chId;
+                  return (
+                    <div
+                      key={f.vajraId}
+                      className={
+                        selected
+                          ? "flex items-center justify-between rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2.5"
+                          : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-slate-900"
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveTarget({
+                            type: "friend",
+                            id: f.vajraId,
+                            channelId: chId,
+                            title: f.name,
+                            subtitle: "Friend · " + f.vajraId,
+                          });
+                          loadSocial(chId);
+                        }}
+                        className="flex-1 text-left min-w-0"
+                      >
+                        <p className="truncate text-xs sm:text-sm font-semibold text-white">
+                          {f.name}
+                        </p>
+                        <p className="text-[10px] font-mono text-slate-400">{f.vajraId}</p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveFriend(f.vajraId)}
+                        title="Remove friend"
+                        className="p-1 text-slate-500 hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* STUDY GROUPS */}
+            <div className="p-2.5 space-y-1">
+              <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Study Groups ({groups.length})
+              </p>
+              {groups.map((g) => {
+                const selected = activeTarget?.channelId === g.id;
                 return (
                   <div
-                    key={f.id}
+                    key={g.id}
                     className={
                       selected
-                        ? "flex items-center justify-between rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2.5"
+                        ? "flex items-center justify-between rounded-xl bg-sky-500/15 border border-sky-400/35 px-3 py-2.5"
                         : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-slate-900"
                     }
                   >
                     <button
                       type="button"
-                      onClick={() => setActiveChatId(f.vajraId)}
-                      className="flex-1 text-left min-w-0"
+                      onClick={() => {
+                        setActiveTarget({
+                          type: "group",
+                          id: g.id,
+                          channelId: g.id,
+                          title: g.name,
+                          subtitle: "Study Group · Live",
+                        });
+                        loadSocial(g.id);
+                      }}
+                      className="flex-1 text-left min-w-0 flex items-center gap-2"
                     >
-                      <p className="truncate text-xs sm:text-sm font-semibold text-white">
-                        {f.name}
-                      </p>
-                      <p className="text-[10px] font-mono text-slate-400">{f.vajraId}</p>
+                      <Hash className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                      <span className="truncate text-xs sm:text-sm font-semibold text-white">
+                        {g.name}
+                      </span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveFriend(f.vajraId)}
-                      title="Delete friend"
-                      className="p-1 text-slate-500 hover:text-red-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {g.id !== "room-jee-doubts" && g.created_by_vajra_id === me?.vajraId && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteGroup(g.id)}
+                        title="Delete group"
+                        className="p-1 text-slate-500 hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 );
-              })
-            )}
+              })}
+            </div>
           </div>
+        </aside>
 
-          <div className="p-2.5 space-y-1">
-            <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              Study Groups ({state.groups.length})
-            </p>
-            {state.groups.map((g) => {
-              const selected = activeChatId === g.id;
-              return (
-                <div
-                  key={g.id}
-                  className={
-                    selected
-                      ? "flex items-center justify-between rounded-xl bg-sky-500/15 border border-sky-400/35 px-3 py-2.5"
-                      : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-slate-900"
-                  }
-                >
+        {/* RIGHT CHAT PANE */}
+        <section
+          className={
+            activeTarget
+              ? "flex flex-1 flex-col bg-[#0D1424]"
+              : "hidden md:flex flex-1 flex-col items-center justify-center bg-[#0D1424] p-6 text-center"
+          }
+        >
+          {!activeTarget ? (
+            <div className="max-w-sm space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-400">
+                <Users className="h-6 w-6" />
+              </div>
+              <h2 className="font-display text-lg font-bold text-white">
+                Select a Friend or Study Group
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-400">
+                Send a friend request using a classmate&apos;s Vajra ID (<span className="font-mono text-slate-300">{me?.vajraId ?? "..."}</span>). Once they accept, you can chat and share question images in real time.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2 bg-[#080D1A]">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
-                    onClick={() => setActiveChatId(g.id)}
-                    className="flex-1 text-left min-w-0 flex items-center gap-2"
+                    onClick={() => setActiveTarget(null)}
+                    className="md:hidden rounded-lg border border-slate-800 p-1.5 text-slate-300"
                   >
-                    <Hash className="h-3.5 w-3.5 text-sky-400 shrink-0" />
-                    <span className="truncate text-xs sm:text-sm font-semibold text-white">
-                      {g.name}
-                    </span>
+                    <ArrowLeft className="h-4 w-4" />
                   </button>
-                  {g.id !== "room-jee-doubts" && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteGroup(g.id)}
-                      title="Delete group"
-                      className="p-1 text-slate-500 hover:text-red-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </aside>
-
-      <section
-        className={
-          activeChatId
-            ? "flex flex-1 flex-col bg-[#0D1424]"
-            : "hidden md:flex flex-1 flex-col items-center justify-center bg-[#0D1424] p-6 text-center"
-        }
-      >
-        {!activeChatId ? (
-          <div className="max-w-sm space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-400">
-              <Users className="h-6 w-6" />
-            </div>
-            <h2 className="font-display text-lg font-bold text-white">
-              Select a Friend or Study Group
-            </h2>
-            <p className="text-xs leading-relaxed text-slate-400">
-              Pick a friend or study room on the left to share text messages, question photos, and solutions—or add a peer using their Unique Vajra ID (<span className="font-mono text-slate-300">{state.vajraId}</span>).
-            </p>
-          </div>
-        ) : (
-          <>
-            <div className="border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2 bg-[#080D1A]">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveChatId(null)}
-                  className="md:hidden rounded-lg border border-slate-800 p-1.5 text-slate-300"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-                <div className="min-w-0">
-                  <p className="truncate font-display text-sm font-bold text-white">
-                    {activeTitle}
-                  </p>
-                  <p className="text-[11px] text-emerald-400">{activeSubtitle}</p>
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-sm font-bold text-white">
+                      {activeTarget.title}
+                    </p>
+                    <p className="text-[11px] text-emerald-400">{activeTarget.subtitle}</p>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {activeMessages.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-slate-500 space-y-1">
-                  <MessageSquare className="h-6 w-6 opacity-40" />
-                  <p className="text-xs">Send a message or question photo to start chatting</p>
-                </div>
-              ) : (
-                activeMessages.map((m) => {
-                  const mine = m.senderVajraId === state.vajraId;
-                  return (
-                    <div key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
-                      <div
-                        className={
-                          mine
-                            ? "group relative max-w-[82%] rounded-2xl rounded-br-sm bg-sky-500 px-3.5 py-2 text-xs sm:text-sm text-slate-950 font-medium space-y-1.5"
-                            : "group relative max-w-[82%] rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-100 space-y-1.5"
-                        }
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          {!mine && (
-                            <span className="text-[10px] font-semibold text-sky-400">
-                              {m.senderName}
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteMessage(m.id)}
-                            title="Delete message"
-                            className="opacity-60 hover:opacity-100 ml-auto"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
-
-                        {m.imageDataUrl && (
-                          <img
-                            src={m.imageDataUrl}
-                            alt="Shared attachment"
-                            className="max-h-56 rounded-xl object-contain border border-black/15"
-                          />
-                        )}
-
-                        {m.text && <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>}
-
-                        <p
+              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                {messages.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-slate-500 space-y-1">
+                    <MessageSquare className="h-6 w-6 opacity-40" />
+                    <p className="text-xs">Send a message or question photo to start chatting</p>
+                  </div>
+                ) : (
+                  messages.map((m) => {
+                    const mine = m.sender_vajra_id === me?.vajraId;
+                    const timeLabel = m.created_at
+                      ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                      : "";
+                    return (
+                      <div key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
+                        <div
                           className={
                             mine
-                              ? "text-[9px] text-slate-900/70 text-right"
-                              : "text-[9px] text-slate-500 text-right"
+                              ? "max-w-[82%] rounded-2xl rounded-br-sm bg-sky-500 px-3.5 py-2 text-xs sm:text-sm text-slate-950 font-medium space-y-1.5"
+                              : "max-w-[82%] rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-100 space-y-1.5"
                           }
                         >
-                          {m.timestamp}
-                        </p>
+                          <div className="flex items-center justify-between gap-3">
+                            {!mine && (
+                              <span className="text-[10px] font-semibold text-sky-400">
+                                {m.sender_name}
+                              </span>
+                            )}
+                            {mine && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteMessage(m.id)}
+                                title="Delete message"
+                                className="opacity-65 hover:opacity-100 ml-auto"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
+
+                          {m.image_data_url && (
+                            <img
+                              src={m.image_data_url}
+                              alt="Shared attachment"
+                              className="max-h-56 rounded-xl object-contain border border-black/15"
+                            />
+                          )}
+
+                          {m.text && <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>}
+
+                          <p
+                            className={
+                              mine
+                                ? "text-[9px] text-slate-900/75 text-right"
+                                : "text-[9px] text-slate-500 text-right"
+                            }
+                          >
+                            {timeLabel}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })
-              )}
-              <div ref={bottomRef} />
-            </div>
-
-            {imagePreview && (
-              <div className="border-t border-slate-800 bg-slate-950 px-4 py-2 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <img
-                    src={imagePreview}
-                    alt="Preview"
-                    className="h-12 w-12 rounded-lg object-cover border border-slate-700"
-                  />
-                  <span className="text-xs text-slate-300">Image attached</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setImagePreview("")}
-                  className="text-slate-400 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                    );
+                  })
+                )}
+                <div ref={bottomRef} />
               </div>
-            )}
 
-            <form
-              onSubmit={handleSend}
-              className="border-t border-slate-800 p-2.5 flex items-center gap-2 bg-[#080D1A]"
-            >
-              <label
-                title="Send image"
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:border-sky-400/40 hover:text-sky-300 transition"
+              {imagePreview && (
+                <div className="border-t border-slate-800 bg-slate-950 px-4 py-2 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={imagePreview}
+                      alt="Preview"
+                      className="h-12 w-12 rounded-lg object-cover border border-slate-700"
+                    />
+                    <span className="text-xs text-slate-300">Image attached</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setImagePreview("")}
+                    className="text-slate-400 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
+              <form
+                onSubmit={handleSendMessage}
+                className="border-t border-slate-800 p-2.5 flex items-center gap-2 bg-[#080D1A]"
               >
-                <ImagePlus className="h-4 w-4" />
+                <label
+                  title="Send image"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:border-sky-400/40 hover:text-sky-300 transition"
+                >
+                  <ImagePlus className="h-4 w-4" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleSelectImage}
+                    className="hidden"
+                  />
+                </label>
+
                 <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleSelectImage}
-                  className="hidden"
+                  type="text"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Type a message..."
+                  className="flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                 />
-              </label>
 
-              <input
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Type a message..."
-                className="flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
-              />
-
-              <button
-                type="submit"
-                aria-label="Send"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-400 transition"
-              >
-                <Send className="h-4 w-4" />
-              </button>
-            </form>
-          </>
-        )}
-      </section>
+                <button
+                  type="submit"
+                  aria-label="Send"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-400 transition"
+                >
+                  <Send className="h-4 w-4" />
+                </button>
+              </form>
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
@@ -570,7 +750,7 @@ function MiniWhatsAppConnect() {
 export default function ConnectPage() {
   return (
     <Suspense fallback={<div className="p-6 text-xs text-slate-400">Loading Connect...</div>}>
-      <MiniWhatsAppConnect />
+      <ConnectWorkspace />
     </Suspense>
   );
 }

@@ -1,6 +1,7 @@
 // ===== [SECTION: API / mock_submit] =====
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { estimatePercentile } from "@/config/mock.config";
 import type { MockQuestionItem, MockResponseEntry } from "@/types/mock.types";
 
@@ -67,7 +68,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing testId" }, { status: 400 });
     }
 
-    const { data: session, error: fetchErr } = await supabase
+    const admin = createAdminClient();
+    const { data: session, error: fetchErr } = await admin
       .from("mock_sessions")
       .select("*")
       .eq("id", testId)
@@ -111,7 +113,7 @@ export async function POST(request: Request) {
     const scorePct = maxScore > 0 ? Math.max(0, (score / maxScore) * 100) : 0;
     const percentile = estimatePercentile(scorePct);
 
-    const { error: updateErr } = await supabase
+    const { error: updateErr } = await admin
       .from("mock_sessions")
       .update({
         status: "completed",

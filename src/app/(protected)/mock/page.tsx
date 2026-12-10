@@ -1,6 +1,7 @@
 // ===== [SECTION: APP / protected / mock / page] =====
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import MockConfigurator, {
   type ExamWithCount,
   type RecentMockSummary,
@@ -38,16 +39,16 @@ export default async function MockArenaPage() {
     redirect("/auth");
   }
 
-  const [{ data: examRows }, { data: countRows }, { data: summaryRows }] =
-    await Promise.all([
-      supabase
-        .from("exams")
-        .select("id, slug, name, short_name, sort_order")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true }),
-      supabase.rpc("get_exam_question_counts"),
-      supabase.rpc("get_recent_mock_summaries", { p_limit: 8 }),
-    ]);
+  const admin = createAdminClient();
+  const [{ data: examRows }, { data: countRows }, { data: mockRows }] = await Promise.all([
+    admin.from("exams").select("id, slug, name, short_name, sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
+    admin.rpc("get_exam_question_counts"),
+    admin.from("mock_sessions").select("id, title, exam_slug, exam_name, duration_minutes, status, score, max_score, accuracy_pct, percentile, questions, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(8),
+  ]);
+  const summaryRows = (mockRows ?? []).map((r: Record<string, unknown>) => ({
+    ...r,
+    question_count: Array.isArray(r.questions) ? r.questions.length : 0,
+  }));
 
   const countMap = new Map<string, number>(
     ((countRows as ExamCountRow[] | null) ?? []).map((r) => [

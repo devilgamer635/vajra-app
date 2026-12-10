@@ -113,4 +113,25 @@ body {
 .vajra-fade-up {
   animation: vajraFadeUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+/* Vajra Dark Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #1e293b #070b16;
+}
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+*::-webkit-scrollbar-track {
+  background: #070b16;
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+  border: 1px solid #0f172a;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #38bdf8;
+}
 /* ===== [END SECTION] ===== */

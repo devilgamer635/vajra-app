@@ -9,9 +9,9 @@ interface VajraLogoProps {
 }
 
 const SIZE_MAP = {
-  sm: { icon: 22, text: "text-base tracking-tight" },
-  md: { icon: 26, text: "text-lg tracking-tight" },
-  lg: { icon: 36, text: "text-2xl tracking-tight" },
+  sm: { icon: 24, text: "text-base tracking-tight" },
+  md: { icon: 28, text: "text-lg tracking-tight" },
+  lg: { icon: 38, text: "text-2xl tracking-tight" },
 };
 
 export function VajraLogo({
@@ -23,34 +23,29 @@ export function VajraLogo({
   const cfg = SIZE_MAP[size];
 
   return (
-    <span className={cn("inline-flex items-center gap-2 select-none", className)}>
+    <span className={cn("inline-flex items-center gap-2.5 select-none group", className)}>
       <svg
         width={cfg.icon}
         height={cfg.icon}
-        viewBox="0 0 32 32"
+        viewBox="0 0 36 36"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="shrink-0"
+        className="shrink-0 transition-transform duration-200 group-hover:scale-105"
       >
         <defs>
-          <linearGradient
-            id={gradId}
-            x1="27.5"
-            y1="5.5"
-            x2="14"
-            y2="27.5"
-            gradientUnits="userSpaceOnUse"
-          >
+          <linearGradient id={gradId} x1="6" y1="6" x2="30" y2="30" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="100%" stopColor="#818CF8" />
+            <stop offset="55%" stopColor="#818CF8" />
+            <stop offset="100%" stopColor="#22D3EE" />
           </linearGradient>
         </defs>
-        <path d="M4.5 6H10.6L15.4 16.8L12.2 23.2L4.5 6Z" fill="#F8FAFC" />
+        <rect x="2" y="2" width="32" height="32" rx="10" fill="#0D1424" stroke="url(#{gradId})" strokeWidth="1.5" />
         <path
-          d="M21.4 6H27.5L16.7 27.4L14.4 22.8L21.4 6Z"
-          fill={`url(#${gradId})`}
+          d="M10.5 10.5L18 26.5L25.5 10.5H20.8L18 17.2L15.2 10.5H10.5Z"
+          fill="url(#{gradId})"
         />
+        <circle cx="18" cy="10.2" r="1.6" fill="#F8FAFC" />
       </svg>
 
       {showText && (

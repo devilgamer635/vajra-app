@@ -119,12 +119,24 @@ export function HomeDashboard({
   const [prefs, setPrefs] = useState<LocalUserPrefs>(() =>
     loadSocialState(profile.full_name || profile.username, profile.id)
   );
+  const [liveSocialCounts, setLiveSocialCounts] = useState<{ friends: number; groups: number } | null>(null);
 
   useEffect(() => {
     const sync = () =>
       setPrefs(loadSocialState(profile.full_name || profile.username, profile.id));
     sync();
     window.addEventListener("vajra-social-updated", sync);
+    fetch("/api/social", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.dbReady) {
+          setLiveSocialCounts({
+            friends: Array.isArray(d.friends) ? d.friends.length : 0,
+            groups: Math.max(1, Array.isArray(d.groups) ? d.groups.length : 1),
+          });
+        }
+      })
+      .catch(() => {});
     return () => window.removeEventListener("vajra-social-updated", sync);
   }, [profile]);
 
@@ -149,13 +161,13 @@ export function HomeDashboard({
 
   const rank = computeRankTier(profile.lifetime_gems ?? diamondsCount, accuracyPct);
   const totalFocusedMinutes = (stats.time_spent_minutes ?? 0) + (prefs.extraFocusMinutes ?? 0);
-  const friendsKnownCount = Math.max(stats.competitors_known ?? 0, prefs.friends.length);
-  const groupsJoinedCount = Math.max(stats.groups_joined ?? 0, prefs.groups.length);
+  const friendsKnownCount = liveSocialCounts ? liveSocialCounts.friends : Math.max(stats.competitors_known ?? 0, prefs.friends.length);
+  const groupsJoinedCount = liveSocialCounts ? liveSocialCounts.groups : Math.max(stats.groups_joined ?? 0, prefs.groups.length);
 
-  const displayName = prefs.displayName || profile.full_name || profile.username;
+  const displayName = profile.full_name || prefs.displayName || profile.username;
   const firstName = displayName.trim().split(" ")[0] || "Student";
-  const coachingLabel = prefs.coachingName || profile.coaching_institute || "Self-Study / Vajra";
-  const classLabel = prefs.studentClass || profile.student_class || "12th";
+  const coachingLabel = profile.coaching_institute || prefs.coachingName || "Other / Self-study";
+  const classLabel = profile.student_class || prefs.studentClass || "12th";
 
   const goalTarget = Math.max(1, profile.daily_goal_questions || 20);
   const goalPct = Math.min(100, Math.round((todaySolvedCount / goalTarget) * 100));

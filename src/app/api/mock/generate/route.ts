@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { MOCK_EXAM_PATTERNS } from "@/config/mock.config";
 import type {
   MockDifficulty,
@@ -350,7 +351,8 @@ export async function POST(request: Request) {
       body.title?.trim() ||
       `${exam.name} ${includePyqs ? "PYQ" : "Practice"} Mock (${formattedQuestions.length} Qs)`;
 
-    const { data: session, error: insertErr } = await supabase
+    const admin = createAdminClient();
+    const { data: session, error: insertErr } = await admin
       .from("mock_sessions")
       .insert({
         user_id: user.id,
