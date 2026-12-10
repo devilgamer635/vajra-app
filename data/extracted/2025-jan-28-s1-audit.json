@@ -1,0 +1,74 @@
+[
+  {
+    "qNum": 26,
+    "subject": "physics",
+    "errors": [],
+    "warnings": [
+      "Question flagged has_diagram=true but diagram image failed to crop/upload."
+    ]
+  },
+  {
+    "qNum": 29,
+    "subject": "physics",
+    "errors": [],
+    "warnings": [
+      "Question flagged has_diagram=true but diagram image failed to crop/upload."
+    ]
+  },
+  {
+    "qNum": 31,
+    "subject": "physics",
+    "errors": [],
+    "warnings": [
+      "Question flagged has_diagram=true but diagram image failed to crop/upload."
+    ]
+  },
+  {
+    "qNum": 38,
+    "subject": "physics",
+    "errors": [
+      "Option A has neither text nor image_url.",
+      "Option B has neither text nor image_url.",
+      "Option C has neither text nor image_url.",
+      "Option D has neither text nor image_url."
+    ],
+    "warnings": []
+  },
+  {
+    "qNum": 39,
+    "subject": "physics",
+    "errors": [],
+    "warnings": [
+      "Question flagged has_diagram=true but diagram image failed to crop/upload."
+    ]
+  },
+  {
+    "qNum": 40,
+    "subject": "physics",
+    "errors": [],
+    "warnings": [
+      "Question flagged has_diagram=true but diagram image failed to crop/upload."
+    ]
+  },
+  {
+    "qNum": 42,
+    "subject": "physics",
+    "errors": [
+      "Option A has neither text nor image_url.",
+      "Option B has neither text nor image_url.",
+      "Option C has neither text nor image_url.",
+      "Option D has neither text nor image_url."
+    ],
+    "warnings": [
+      "Question flagged has_diagram=true but diagram image failed to crop/upload."
+    ]
+  },
+  {
+    "qNum": 43,
+    "subject": "physics",
+    "errors": [],
+    "warnings": [
+      "Question flagged has_diagram=true but diagram image failed to crop/upload."
+    ]
+  }
+]
