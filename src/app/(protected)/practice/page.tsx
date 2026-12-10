@@ -23,6 +23,7 @@ export default function ToughQuestionsNetworkPage() {
   const [loading, setLoading] = useState(true);
   const [dbReady, setDbReady] = useState(true);
   const [subjectFilter, setSubjectFilter] = useState<"All" | "Physics" | "Chemistry" | "Mathematics">("All");
+const [searchQuery, setSearchQuery] = useState("");
   const [showComposer, setShowComposer] = useState(false);
 
   // Composer fields
@@ -283,7 +284,17 @@ export default function ToughQuestionsNetworkPage() {
       )}
 
       {/* Subject Filter Pills */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+  <div className="flex flex-wrap gap-2">
+    {(["All", "Physics", "Chemistry", "Mathematics"] as const).map((sub) => (
+      <button key={sub} type="button" onClick={() => setSubjectFilter(sub)} className={subjectFilter === sub ? "rounded-xl bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950" : "rounded-xl border border-slate-800 bg-[#0D1424] px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white"}>{sub}</button>
+    ))}
+  </div>
+  <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search chapter, title, or Vajra ID..." className="w-full sm:w-64 rounded-xl border border-slate-800 bg-[#0D1424] px-3.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none" />
+</div>
+      {/* filtered list below */}
+      <div className="hidden">
+        <div className="flex flex-wrap items-center gap-2">
         {(["All", "Physics", "Chemistry", "Mathematics"] as const).map((sub) => (
           <button
             key={sub}

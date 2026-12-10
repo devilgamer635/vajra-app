@@ -184,6 +184,35 @@ export default function MockResultView({ session }: MockResultViewProps) {
     return Array.from(map.values());
   }, [evaluated, session.negative_marks, session.positive_marks]);
 
+  const chapterBreakdown = useMemo(() => {
+    const map = new Map<
+      string,
+      { chapter: string; subject: string; total: number; correct: number; incorrect: number; marks: number }
+    >();
+    for (const item of evaluated) {
+      const chap = item.question.chapter_name || 'General';
+      const key = item.question.subject_slug + '::' + chap;
+      const cur = map.get(key) ?? {
+        chapter: chap,
+        subject: item.question.subject_name,
+        total: 0,
+        correct: 0,
+        incorrect: 0,
+        marks: 0,
+      };
+      cur.total++;
+      if (item.outcome === 'correct') {
+        cur.correct++;
+        cur.marks += session.positive_marks;
+      } else if (item.outcome === 'incorrect') {
+        cur.incorrect++;
+        cur.marks -= session.negative_marks;
+      }
+      map.set(key, cur);
+    }
+    return Array.from(map.values()).sort((a, b) => a.marks - b.marks);
+  }, [evaluated, session.negative_marks, session.positive_marks]);
+
   const filteredItems = evaluated.filter((item) =>
     filter === "all" ? true : item.outcome === filter
   );
@@ -307,6 +336,38 @@ export default function MockResultView({ session }: MockResultViewProps) {
                   <td className="px-6 py-3.5 font-bold text-white dark:text-white">
                     {row.marks} / {row.total * session.positive_marks}
                   </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Chapter-Wise Breakdown */}
+      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424] shadow-sm">
+        <div className="border-b border-slate-800/80 px-6 py-4 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-white">Chapter-Wise Accuracy &amp; Net Marks</h2>
+          <span className="text-[11px] text-slate-400">Sorted lowest-to-highest net marks</span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-950 text-slate-400">
+              <tr>
+                <th className="px-6 py-3 font-semibold">Chapter</th>
+                <th className="px-6 py-3 font-semibold">Subject</th>
+                <th className="px-6 py-3 font-semibold">Correct / Total</th>
+                <th className="px-6 py-3 font-semibold">Incorrect</th>
+                <th className="px-6 py-3 font-semibold">Net Marks</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/80">
+              {chapterBreakdown.map((row) => (
+                <tr key={row.subject + "-" + row.chapter}>
+                  <td className="px-6 py-3 font-semibold text-white">{row.chapter}</td>
+                  <td className="px-6 py-3 text-slate-300">{row.subject}</td>
+                  <td className="px-6 py-3 font-mono text-emerald-400">{row.correct} / {row.total}</td>
+                  <td className="px-6 py-3 font-mono text-rose-400">{row.incorrect}</td>
+                  <td className="px-6 py-3 font-mono font-bold text-white">{row.marks}</td>
                 </tr>
               ))}
             </tbody>

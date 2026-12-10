@@ -136,6 +136,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
         return;
       }
 
+      try { localStorage.removeItem(draftStorageKey); } catch {}
       router.refresh();
     } catch (err) {
       setSubmitError((err as Error).message || "Network error during submission.");
@@ -302,6 +303,38 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
       </div>
     );
   }
+
+  // Keyboard shortcuts: 1-4 / A-D select MCQ option, Enter saves & moves next
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (confirmSubmit || isSubmitting || !activeQuestion) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const key = e.key.toUpperCase();
+      if (activeQuestion.question_type !== 'numerical') {
+        const indexMap: Record<string, number> = { '1': 0, 'A': 0, '2': 1, 'B': 1, '3': 2, 'C': 2, '4': 3, 'D': 3 };
+        if (key in indexMap) {
+          const opt = activeQuestion.options[indexMap[key]];
+          if (opt) {
+            e.preventDefault();
+            if (activeQuestion.question_type === 'multi_correct') {
+              const curArr = Array.isArray(currentAnswer) ? currentAnswer : typeof currentAnswer === 'string' && currentAnswer ? [currentAnswer] : [];
+              const next = curArr.includes(opt.key) ? curArr.filter((k) => k !== opt.key) : [...curArr, opt.key];
+              updateAnswerDraft(next);
+            } else {
+              updateAnswerDraft(opt.key);
+            }
+          }
+        }
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleSaveAndNext();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   const currentEntry = responses[activeQuestion.id];
   const currentAnswer = currentEntry?.answer ?? null;
