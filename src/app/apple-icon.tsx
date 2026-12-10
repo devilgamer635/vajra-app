@@ -14,18 +14,13 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #070B19 0%, #0F172A 100%)",
-          borderRadius: 36,
+          background: "#090D16",
+          borderRadius: 38,
         }}
       >
-        <svg width="132" height="132" viewBox="0 0 64 64" fill="none">
-          <polygon
-            points="32,4 58,24 32,60 6,24"
-            fill="#0E1530"
-            stroke="#38BDF8"
-            strokeWidth="3"
-          />
-          <polygon points="35,14 22,34 31,34 27,50 42,29 33,29" fill="#E0F2FE" />
+        <svg width="128" height="128" viewBox="0 0 32 32" fill="none">
+          <path d="M4.5 6H10.8L15.5 16.8L12.3 23.2L4.5 6Z" fill="#F8FAFC" />
+          <path d="M21.2 6H27.5L16.8 27.4L14.5 22.8L21.2 6Z" fill="#38BDF8" />
         </svg>
       </div>
     ),

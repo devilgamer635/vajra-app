@@ -2,7 +2,10 @@
 import React from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { SubjectAnalysis, type SubjectQuestionMeta } from "@/components/pyq/SubjectAnalysis";
+import {
+  SubjectAnalysis,
+  type SubjectQuestionMeta,
+} from "@/components/pyq/SubjectAnalysis";
 
 export default async function PyqSubjectAnalysisPage({
   params,
@@ -30,30 +33,18 @@ export default async function PyqSubjectAnalysisPage({
     .single();
   if (!subject) notFound();
 
-  const [{ data: chapters }, { data: rawQuestions }] = await Promise.all([
+  const [{ data: chapters }, { data: metaJson }] = await Promise.all([
     supabase
       .from("chapters")
       .select("*")
       .eq("subject_id", subject.id)
       .order("sort_order", { ascending: true }),
-    supabase
-      .from("questions")
-      .select("id, chapter_id, topic_id, year, difficulty, is_repeated, topics(name)")
-      .eq("subject_id", subject.id),
+    supabase.rpc("get_subject_pyq_meta", { p_subject_id: subject.id }),
   ]);
 
-  const questionsMeta: SubjectQuestionMeta[] = (rawQuestions ?? []).map((q) => {
-    const topicObj = q.topics as { name?: string } | null;
-    return {
-      id: q.id,
-      chapter_id: q.chapter_id,
-      topic_id: q.topic_id,
-      topicName: topicObj?.name ?? null,
-      year: q.year,
-      difficulty: q.difficulty,
-      is_repeated: q.is_repeated,
-    };
-  });
+  const questionsMeta: SubjectQuestionMeta[] = Array.isArray(metaJson)
+    ? (metaJson as SubjectQuestionMeta[])
+    : [];
 
   return (
     <SubjectAnalysis

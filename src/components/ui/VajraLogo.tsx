@@ -1,7 +1,5 @@
-// ===== [SECTION: UI / VajraLogo] =====
-"use client";
-
-import React from "react";
+// ===== [SECTION: COMPONENTS / ui / VajraLogo] =====
+import React, { useId } from "react";
 import { cn } from "@/lib/utils";
 
 interface VajraLogoProps {
@@ -10,60 +8,58 @@ interface VajraLogoProps {
   className?: string;
 }
 
-export function VajraLogo({ size = "md", showText = true, className }: VajraLogoProps) {
-  const iconDim = size === "sm" ? 26 : size === "lg" ? 42 : 30;
-  const textClass =
-    size === "sm" ? "text-base" : size === "lg" ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl";
+const SIZE_MAP = {
+  sm: { icon: 22, text: "text-sm tracking-[0.22em]" },
+  md: { icon: 26, text: "text-[15px] tracking-[0.24em]" },
+  lg: { icon: 36, text: "text-xl tracking-[0.26em]" },
+};
+
+export function VajraLogo({
+  size = "md",
+  showText = true,
+  className,
+}: VajraLogoProps) {
+  const gradId = useId();
+  const cfg = SIZE_MAP[size];
 
   return (
-    <div className={cn("inline-flex items-center gap-2.5 select-none", className)}>
+    <span className={cn("inline-flex items-center gap-2.5 select-none", className)}>
       <svg
-        width={iconDim}
-        height={iconDim}
-        viewBox="0 0 64 64"
+        width={cfg.icon}
+        height={cfg.icon}
+        viewBox="0 0 32 32"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
-        className="shrink-0"
         aria-hidden="true"
+        className="shrink-0"
       >
         <defs>
-          <linearGradient id="vajraAcademic" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+          <linearGradient
+            id={gradId}
+            x1="27.5"
+            y1="5.5"
+            x2="14"
+            y2="27.5"
+            gradientUnits="userSpaceOnUse"
+          >
             <stop offset="0%" stopColor="#38BDF8" />
-            <stop offset="100%" stopColor="#6366F1" />
+            <stop offset="100%" stopColor="#818CF8" />
           </linearGradient>
         </defs>
-
-        <rect
-          x="4"
-          y="4"
-          width="56"
-          height="56"
-          rx="14"
-          fill="#0F172A"
-          stroke="url(#vajraAcademic)"
-          strokeWidth="2.5"
+        {/* Crisp split-prism V mark */}
+        <path d="M4.5 6H10.6L15.4 16.8L12.2 23.2L4.5 6Z" fill="#F8FAFC" />
+        <path
+          d="M21.4 6H27.5L16.7 27.4L14.4 22.8L21.4 6Z"
+          fill={`url(#${gradId})`}
         />
-        <polygon
-          points="32,12 50,26 32,52 14,26"
-          fill="rgba(56, 189, 248, 0.1)"
-          stroke="#38BDF8"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        <polygon points="34,19 24,33 31,33 28,45 40,30 33,30" fill="#F8FAFC" />
       </svg>
 
       {showText && (
-        <span
-          className={cn(
-            "font-display font-bold tracking-[0.18em] text-white",
-            textClass
-          )}
-        >
+        <span className={cn("font-display font-semibold text-white", cfg.text)}>
           VAJRA
         </span>
       )}
-    </div>
+    </span>
   );
 }
 // ===== [END SECTION] =====

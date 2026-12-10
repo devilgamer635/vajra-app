@@ -8,6 +8,26 @@ import MockConfigurator, {
 
 export const dynamic = "force-dynamic";
 
+interface ExamCountRow {
+  exam_id: string;
+  question_count: number;
+}
+
+interface MockSummaryRow {
+  id: string;
+  title: string;
+  exam_slug: string;
+  exam_name: string;
+  duration_minutes: number;
+  status: string;
+  score: number | null;
+  max_score: number | null;
+  accuracy_pct: number | null;
+  percentile: number | null;
+  question_count: number;
+  created_at: string;
+}
+
 export default async function MockArenaPage() {
   const supabase = await createClient();
   const {
@@ -15,42 +35,38 @@ export default async function MockArenaPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect("/auth");
   }
 
-  const { data: examRows } = await supabase
-    .from("exams")
-    .select("id, slug, name, short_name, sort_order")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
+  const [{ data: examRows }, { data: countRows }, { data: summaryRows }] =
+    await Promise.all([
+      supabase
+        .from("exams")
+        .select("id, slug, name, short_name, sort_order")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
+      supabase.rpc("get_exam_question_counts"),
+      supabase.rpc("get_recent_mock_summaries", { p_limit: 8 }),
+    ]);
 
-  const examsWithCounts: ExamWithCount[] = await Promise.all(
-    (examRows ?? []).map(async (ex) => {
-      const { count } = await supabase
-        .from("questions")
-        .select("id", { count: "exact", head: true })
-        .eq("exam_id", ex.id);
-
-      return {
-        id: ex.id,
-        slug: ex.slug,
-        name: ex.name,
-        short_name: ex.short_name,
-        questionCount: count ?? 0,
-      };
-    })
+  const countMap = new Map<string, number>(
+    ((countRows as ExamCountRow[] | null) ?? []).map((r) => [
+      r.exam_id,
+      Number(r.question_count) || 0,
+    ])
   );
 
-  const { data: sessionRows } = await supabase
-    .from("mock_sessions")
-    .select(
-      "id, title, exam_slug, exam_name, duration_minutes, status, score, max_score, accuracy_pct, percentile, questions, created_at"
-    )
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(10);
+  const examsWithCounts: ExamWithCount[] = (examRows ?? []).map((ex) => ({
+    id: ex.id,
+    slug: ex.slug,
+    name: ex.name,
+    short_name: ex.short_name,
+    questionCount: countMap.get(ex.id) ?? 0,
+  }));
 
-  const recentSessions: RecentMockSummary[] = (sessionRows ?? []).map((row) => ({
+  const recentSessions: RecentMockSummary[] = (
+    (summaryRows as MockSummaryRow[] | null) ?? []
+  ).map((row) => ({
     id: row.id,
     title: row.title,
     exam_slug: row.exam_slug,
@@ -61,7 +77,7 @@ export default async function MockArenaPage() {
     max_score: row.max_score,
     accuracy_pct: row.accuracy_pct,
     percentile: row.percentile,
-    questionCount: Array.isArray(row.questions) ? row.questions.length : 0,
+    questionCount: Number(row.question_count) || 0,
     created_at: row.created_at,
   }));
 
