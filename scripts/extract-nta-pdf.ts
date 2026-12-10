@@ -265,30 +265,40 @@ async function extractSubject(
   subjectSlug: SubjectSlug,
   year: number,
   shift: string,
-  modelName: string
+  _modelName: string
 ): Promise<ExtractedQuestion[]> {
   const prompt =
     buildSubjectPrompt(subjectSlug, year, shift) +
-    "\n\nCOMPACTNESS RULE: Omit has_image, page_number, and image_box on text-only options. Omit page_number and diagram_box when has_diagram is false. You MUST return ALL questions for this subject.";
+    "\n\nCOMPACTNESS RULE: Omit has_image, page_number, and image_box on text-only options. Omit page_number and diagram_box when has_diagram is false. Keep solution_latex concise (2-3 steps). Return ALL questions for this subject.";
 
-  const fallbackChain = Array.from(
-    new Set([...["gemini-3.5-flash-lite"], modelName])
-  );
+  const rawKeys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || "")
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean);
+
+  // Spread Physics -> Key 0, Chemistry -> Key 1, Mathematics -> Key 2 simultaneously
+  const subjectOffset = subjectSlug === "physics" ? 0 : subjectSlug === "chemistry" ? 1 : 2;
+  const orderedKeys = rawKeys.map((_, idx) => rawKeys[(idx + subjectOffset) % rawKeys.length]);
+
+  const models = ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
 
   let bestResult: ExtractedQuestion[] = [];
   let lastErr: unknown;
 
-  for (const activeModel of fallbackChain) {
-    for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let kIdx = 0; kIdx < orderedKeys.length; kIdx++) {
+    const client = new GoogleGenAI({ apiKey: orderedKeys[kIdx] });
+
+    for (const activeModel of models) {
       try {
-        const useTemp = !activeModel.startsWith("gemini-3.6") && !activeModel.startsWith("gemini-3.8");
-        const response = await ai.models.generateContent({
+        const isG36Plus = activeModel.startsWith("gemini-3.6") || activeModel.startsWith("gemini-3.8");
+        const response = await client.models.generateContent({
           model: activeModel,
           contents: [pdfPart, prompt],
           config: {
             responseMimeType: "application/json",
-            ...(useTemp ? { temperature: 0.1 } : {}),
-            maxOutputTokens: 65536,
+            ...(isG36Plus ? {} : { temperature: 0.1 }),
+            thinkingConfig: { thinkingBudget: 0 },
+            maxOutputTokens: 24576,
           },
         });
 
@@ -306,16 +316,12 @@ async function extractSubject(
         if (list.length > bestResult.length) bestResult = list;
 
         if (list.length >= 22) {
-          console.log(`   [${activeModel}] Extracted ${list.length} ${subjectSlug} questions.`);
+          console.log(`   [${subjectSlug.toUpperCase()} | ${activeModel}] Extracted ${list.length} Qs.`);
           return list;
         }
-
-        console.log(`   [${activeModel}] Partial ${list.length} Qs for ${subjectSlug} — trying next...`);
-        await new Promise((r) => setTimeout(r, 1500));
       } catch (err) {
         lastErr = err;
-        console.log(`   [${activeModel}] Busy/error on ${subjectSlug} (attempt ${attempt}/2) — rotating...`);
-        await new Promise((r) => setTimeout(r, 2500 * attempt));
+        console.log(`   [${subjectSlug.toUpperCase()} | ${activeModel}] Switching endpoint...`);
       }
     }
   }

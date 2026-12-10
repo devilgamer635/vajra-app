@@ -7,21 +7,24 @@ interface ChatTurn {
 }
 
 const SYSTEM_PROMPT = [
-  "You are Strike AI, a high-precision JEE Main and JEE Advanced tutor inside the VAJRA study platform.",
-  "Explain Physics, Chemistry, and Mathematics concepts, formulas, and problem-solving steps clearly and concisely.",
-  "Use clean LaTeX math where helpful ($...$ for inline and $$...$$ for display equations).",
-  "Highlight key traps, edge cases, and exam shortcuts used by top JEE scorers.",
+  "You are Strike AI, a friendly, sharp, and encouraging JEE Main & JEE Advanced study partner inside Vajra.",
+  "Respond naturally to the student intent: if they greet you or ask a general study question, reply warmly and conversationally like a supportive senior mentor; if they paste or ask a Physics, Chemistry, or Mathematics question, identify the chapter/concept accurately, solve it step-by-step with crystal-clear logic, verify units/signs, and highlight the final answer and any exam traps.",
+  "Use clean LaTeX math ($...$ inline, $$...$$ block) for equations, and keep explanations easy to read without robotic templates.",
 ].join(" ");
 
 async function callGeminiModel(model: string, apiKey: string, turns: ChatTurn[]): Promise<string | null> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-    model
-  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const endpoint =
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(model) +
+    ":generateContent?key=" +
+    encodeURIComponent(apiKey);
 
   const contents = turns.map((t) => ({
     role: t.role === "assistant" ? "model" : "user",
     parts: [{ text: t.content }],
   }));
+
+  const useTemp = !model.startsWith("gemini-3.6") && !model.startsWith("gemini-3.8");
 
   const res = await fetch(endpoint, {
     method: "POST",
@@ -30,8 +33,8 @@ async function callGeminiModel(model: string, apiKey: string, turns: ChatTurn[])
       system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
       contents,
       generationConfig: {
-        temperature: 0.35,
-        maxOutputTokens: 1200,
+        ...(useTemp ? { temperature: 0.45 } : {}),
+        maxOutputTokens: 1600,
       },
     }),
   });
@@ -53,35 +56,38 @@ export async function POST(req: NextRequest) {
           typeof m?.content === "string" &&
           m.content.trim().length > 0
       )
-      .slice(-12);
+      .slice(-14);
 
     if (cleaned.length === 0) {
       return NextResponse.json({ error: "Message is required." }, { status: 400 });
     }
 
-    const apiKey = process.env.GEMINI_API_KEY?.trim();
-    const primaryModel = process.env.GEMINI_PRIMARY_MODEL?.trim() || "gemini-2.5-flash";
-    const fallbackModel = process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-2.0-flash";
+    const rawKeys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || "")
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean);
 
-    if (apiKey) {
-      const reply =
-        (await callGeminiModel(primaryModel, apiKey, cleaned)) ??
-        (await callGeminiModel(fallbackModel, apiKey, cleaned));
+    const modelCandidates = Array.from(
+      new Set([
+        process.env.GEMINI_PRIMARY_MODEL?.trim() || "gemini-3.6-flash",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+      ])
+    );
 
-      if (reply) {
-        return NextResponse.json({ reply });
+    for (const apiKey of rawKeys) {
+      for (const model of modelCandidates) {
+        const reply = await callGeminiModel(model, apiKey, cleaned);
+        if (reply) {
+          return NextResponse.json({ reply });
+        }
       }
     }
 
-    const lastUser = cleaned[cleaned.length - 1].content;
     return NextResponse.json({
-      reply: [
-        `Strike AI is ready to break down: **${lastUser}**`,
-        "",
-        "1. **Identify the core law / principle** and write down known quantities with consistent SI units.",
-        "2. **Set up governing equations** (conservation laws, kinematics/dynamics relations, equilibrium, or calculus rules).",
-        "3. **Check boundary conditions & units** before substituting numerical values.",
-      ].join("\n"),
+      reply:
+        "I hit a quick connection delay reaching Gemini—please try sending your question again in a few seconds!",
     });
   } catch {
     return NextResponse.json({ error: "Failed to process Strike AI request." }, { status: 500 });
