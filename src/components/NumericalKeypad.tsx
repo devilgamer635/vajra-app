@@ -1,7 +1,9 @@
+// ===== [SECTION: UI / NumericalKeypad] =====
 "use client";
 
 import React from "react";
 import { Delete } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface NumericalKeypadProps {
   value: string;
@@ -21,7 +23,7 @@ export function NumericalKeypad({
   value,
   onChange,
   disabled = false,
-  placeholder = "Enter integer or decimal value",
+  placeholder = "Enter value",
 }: NumericalKeypadProps) {
   const handleKey = (key: string) => {
     if (disabled) return;
@@ -45,7 +47,7 @@ export function NumericalKeypad({
   };
 
   return (
-    <div className="w-full max-w-xs space-y-3">
+    <div className="mx-auto w-full max-w-xs space-y-2">
       <div className="relative">
         <input
           type="text"
@@ -57,27 +59,29 @@ export function NumericalKeypad({
             const cleaned = e.target.value.replace(/[^0-9.\-]/g, "");
             onChange(cleaned);
           }}
-          className="w-full rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-lg font-mono font-semibold tracking-wider text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-60"
+          className="w-full rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-2 text-center text-base font-mono font-semibold tracking-wider text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none disabled:opacity-60"
         />
         {value && !disabled && (
           <button
             type="button"
             onClick={handleClear}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-medium text-slate-400 hover:text-white transition"
           >
             Clear
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 p-3">
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-slate-950/75 p-2">
         {KEYS.flat().map((k) => (
           <button
             key={k}
             type="button"
             disabled={disabled}
             onClick={() => handleKey(k)}
-            className="h-11 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-base font-semibold text-zinc-900 dark:text-zinc-100 shadow-sm hover:bg-amber-50 dark:hover:bg-zinc-700 active:scale-95 transition disabled:opacity-50"
+            className={cn(
+              "h-9 rounded-lg border border-slate-800 bg-slate-900 text-sm font-mono font-semibold text-white hover:border-sky-400/50 hover:bg-slate-800 active:scale-95 transition disabled:opacity-40"
+            )}
           >
             {k}
           </button>
@@ -87,9 +91,9 @@ export function NumericalKeypad({
           type="button"
           disabled={disabled}
           onClick={handleBackspace}
-          className="col-span-2 h-11 flex items-center justify-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800/90 text-sm font-medium text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:scale-95 transition disabled:opacity-50"
+          className="col-span-2 h-9 flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 text-xs font-medium text-slate-200 hover:border-slate-700 hover:bg-slate-800 active:scale-95 transition disabled:opacity-40"
         >
-          <Delete className="w-4 h-4" />
+          <Delete className="w-3.5 h-3.5" />
           Backspace
         </button>
 
@@ -97,7 +101,7 @@ export function NumericalKeypad({
           type="button"
           disabled={disabled}
           onClick={handleClear}
-          className="h-11 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 active:scale-95 transition disabled:opacity-50"
+          className="h-9 rounded-lg border border-red-500/30 bg-red-500/10 text-xs font-semibold text-red-300 hover:bg-red-500/20 active:scale-95 transition disabled:opacity-40"
         >
           Clear
         </button>
@@ -105,3 +109,4 @@ export function NumericalKeypad({
     </div>
   );
 }
+// ===== [END SECTION] =====

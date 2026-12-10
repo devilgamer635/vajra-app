@@ -45,10 +45,10 @@ export default function AboutVajraPage() {
             <BookOpenCheck className="h-5 w-5" />
           </div>
           <h2 className="font-display text-lg font-bold text-white">
-            Structured PYQ Archive (Physics, Chemistry & Mathematics)
+            Structured PYQ Archive (Physics, Chemistry &amp; Mathematics)
           </h2>
           <p className="text-sm leading-relaxed text-slate-400">
-            Browse chapter-wise weightage, filter by year, shift, difficulty, topic, or attempt status, bookmark key questions, mark items for review later, and step through solutions with instant keyboard and button navigation.
+            Explore chapter weightage, topics, and difficulty modes, bookmark key questions, mark items for review later, and step through solutions with instant keyboard and button navigation.
           </p>
         </div>
 
@@ -60,7 +60,7 @@ export default function AboutVajraPage() {
             Customizable NTA CBT Mock Arena
           </h2>
           <p className="text-sm leading-relaxed text-slate-400">
-            Configure custom mocks by exam, subjects, chapters, question count, duration, and difficulty—with an option to include real PYQs, a clear pre-test briefing screen, countdown timer, question palette, and NTA numerical keypad.
+            Configure custom mocks by exam, subjects, chapters, question count, duration, and difficulty—with a clear pre-test briefing screen, countdown timer, question palette, and centered numerical keypad.
           </p>
         </div>
 
@@ -69,7 +69,7 @@ export default function AboutVajraPage() {
             <ImageIcon className="h-5 w-5" />
           </div>
           <h2 className="font-display text-lg font-bold text-white">
-            KaTeX Equations, Tables & Zoomable Diagrams
+            KaTeX Equations, Tables &amp; Zoomable Diagrams
           </h2>
           <p className="text-sm leading-relaxed text-slate-400">
             Complex formulas, reaction tables, circuit/geometry/fluid figures, and option diagrams are preserved cleanly and can be clicked to zoom in on a crisp canvas so fine labels never get lost.
@@ -81,7 +81,7 @@ export default function AboutVajraPage() {
             <Gem className="h-5 w-5" />
           </div>
           <h2 className="font-display text-lg font-bold text-white">
-            Live Progress Tracking & +1 Diamond Rewards
+            Live Progress Tracking &amp; +1 Diamond Rewards
           </h2>
           <p className="text-sm leading-relaxed text-slate-400">
             Every solved PYQ and completed mock updates your personal dashboard—tracking PYQs solved, tests given, chapters mastered, streaks, and +1 Diamond rewards persisted to your profile.
@@ -127,24 +127,10 @@ export default function AboutVajraPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-5">
-          <p className="text-xs text-slate-400">
+        <div className="border-t border-slate-800 pt-5">
+          <p className="text-center text-xs text-slate-400">
             Built with dedication for JEE aspirants — Made in India ♥
           </p>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/pyq"
-              className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 transition"
-            >
-              Open PYQ Archive
-            </Link>
-            <Link
-              href="/mock"
-              className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:border-slate-600 transition"
-            >
-              Open Mock Arena
-            </Link>
-          </div>
         </div>
       </section>
     </div>

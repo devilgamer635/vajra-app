@@ -1,9 +1,6 @@
 // ===== [SECTION: PYQ / ChapterWorkspace] =====
 "use client";
 
-import { DiagramImage } from "@/components/DiagramImage";
-import { NumericalKeypad } from "@/components/NumericalKeypad";
-
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -15,22 +12,26 @@ import {
   Bookmark,
   Star,
   Flag,
-  Clock,
   Play,
   Pause,
   RotateCcw,
   CheckCircle2,
   XCircle,
   Eye,
-  Filter,
   Loader2,
   X,
   Gem,
+  Layers,
+  Sparkles,
+  Target,
+  Flame,
+  BookOpen,
 } from "lucide-react";
+import { DiagramImage } from "@/components/DiagramImage";
+import { NumericalKeypad } from "@/components/NumericalKeypad";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
 import { SkeletonCrystal } from "@/components/ui/SkeletonCrystal";
 import { emitGemCredit } from "@/components/layout/GemBurstOverlay";
-
 import {
   buildYearRangeOptions,
   type PyqFilterState,
@@ -42,6 +43,9 @@ import type { Chapter, Exam, Subject, Topic } from "@/types/database.types";
 interface QuestionIndexItem {
   id: string;
   status: "correct" | "incorrect" | "unattempted";
+  topic_id?: string | null;
+  difficulty?: "easy" | "medium" | "hard";
+  is_beginner?: boolean;
 }
 
 interface ChapterWorkspaceProps {
@@ -56,6 +60,8 @@ interface ChapterWorkspaceProps {
   initialTopicId?: string;
 }
 
+type LaunchMode = "all" | "beginner" | "jee_main" | "hard" | "topic";
+
 const PAGE_SIZE = 20;
 
 export function ChapterWorkspace({
@@ -63,13 +69,26 @@ export function ChapterWorkspace({
   subject,
   chapter,
   topics,
-  availableYears,
-  availableShifts,
   initialRange,
   initialFilter,
   initialTopicId,
 }: ChapterWorkspaceProps) {
-  const rangeOptions = useMemo(() => buildYearRangeOptions(exam.started_year), [exam.started_year]);
+  const rangeOptions = useMemo(
+    () => buildYearRangeOptions(exam.started_year),
+    [exam.started_year]
+  );
+
+  const hasInitialPracticeTrigger = Boolean(initialFilter || initialTopicId);
+  const [viewMode, setViewMode] = useState<"dashboard" | "practice">(
+    hasInitialPracticeTrigger ? "practice" : "dashboard"
+  );
+  const [launchMode, setLaunchMode] = useState<LaunchMode>(() => {
+    if (initialTopicId) return "topic";
+    if (initialFilter === "beginner") return "beginner";
+    if (initialFilter === "hardest") return "hard";
+    return "all";
+  });
+  const [selectedTopicId, setSelectedTopicId] = useState<string>(initialTopicId || "");
 
   const [filters, setFilters] = useState<PyqFilterState>({
     range: initialRange || "all",
@@ -129,11 +148,13 @@ export function ChapterWorkspace({
   const [reportDetails, setReportDetails] = useState("");
   const [reportSubmitted, setReportSubmitted] = useState(false);
 
+  const activeRange = useMemo(
+    () => rangeOptions.find((o) => o.value === filters.range) ?? rangeOptions[rangeOptions.length - 1],
+    [rangeOptions, filters.range]
+  );
+
   const buildQueryParams = useCallback(
     (page: number) => {
-      const activeRange =
-        rangeOptions.find((o) => o.value === filters.range) ?? rangeOptions[rangeOptions.length - 1];
-
       const params = new URLSearchParams({
         chapterId: chapter.id,
         minYear: String(activeRange.minYear),
@@ -151,12 +172,15 @@ export function ChapterWorkspace({
       if (filters.status) params.set("status", filters.status);
       return params;
     },
-    [chapter.id, filters, rangeOptions]
+    [chapter.id, filters, activeRange.minYear]
   );
 
   const fetchPage = useCallback(
     async (page: number, isInitialReset = false) => {
-      if (!isInitialReset && (loadedPagesRef.current.has(page) || inFlightPagesRef.current.has(page))) {
+      if (
+        !isInitialReset &&
+        (loadedPagesRef.current.has(page) || inFlightPagesRef.current.has(page))
+      ) {
         return;
       }
       inFlightPagesRef.current.add(page);
@@ -207,7 +231,7 @@ export function ChapterWorkspace({
   }, [fetchPage]);
 
   useEffect(() => {
-    if (indexList.length === 0) return;
+    if (viewMode !== "practice" || indexList.length === 0) return;
     const neededPage = Math.floor(currentIndex / PAGE_SIZE) + 1;
     if (!loadedPagesRef.current.has(neededPage)) {
       fetchPage(neededPage, false);
@@ -219,7 +243,7 @@ export function ChapterWorkspace({
     if (posInBatch >= 12 && hasNextPage && !loadedPagesRef.current.has(nextPage)) {
       fetchPage(nextPage, false);
     }
-  }, [currentIndex, indexList.length, fetchPage]);
+  }, [viewMode, currentIndex, indexList.length, fetchPage]);
 
   const currentMeta = indexList[currentIndex] ?? null;
   const currentQ = currentMeta ? questionCache[currentMeta.id] ?? null : null;
@@ -250,6 +274,7 @@ export function ChapterWorkspace({
   }, [indexList.length]);
 
   useEffect(() => {
+    if (viewMode !== "practice") return;
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || reportOpen) return;
@@ -260,10 +285,18 @@ export function ChapterWorkspace({
         goNext();
       } else if (currentQ && currentQ.question_type === "mcq") {
         const keyMap: Record<string, string> = {
-          "1": "A", a: "A", A: "A",
-          "2": "B", b: "B", B: "B",
-          "3": "C", c: "C", C: "C",
-          "4": "D", d: "D", D: "D",
+          "1": "A",
+          a: "A",
+          A: "A",
+          "2": "B",
+          b: "B",
+          B: "B",
+          "3": "C",
+          c: "C",
+          C: "C",
+          "4": "D",
+          d: "D",
+          D: "D",
         };
         const chosen = keyMap[e.key];
         if (chosen && currentQ.options.some((o) => o.key === chosen)) {
@@ -274,26 +307,36 @@ export function ChapterWorkspace({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [goPrev, goNext, currentQ, reportOpen]);
+  }, [viewMode, goPrev, goNext, currentQ, reportOpen]);
 
-  const toggleFilterBool = (key: "important" | "selected" | "repeated" | "beginner") => {
-    setFilters((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
-  const resetAllFilters = () => {
-    setFilters({
-      range: initialRange || "all",
+  const launchPracticeMode = (mode: LaunchMode, topicId = "") => {
+    setLaunchMode(mode);
+    setSelectedTopicId(topicId);
+    setFilters((prev) => ({
+      ...prev,
       important: false,
       selected: false,
       repeated: false,
-      topicId: "",
-      beginner: false,
-      difficulty: "",
+      status: "",
       year: "",
       shift: "",
-      status: "",
-    });
+      beginner: mode === "beginner",
+      difficulty: mode === "hard" ? "hard" : mode === "jee_main" ? "medium" : "",
+      topicId: mode === "topic" ? topicId : "",
+    }));
+    setCurrentIndex(0);
+    setViewMode("practice");
   };
+
+  const topicCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of indexList) {
+      if (item.topic_id) {
+        map.set(item.topic_id, (map.get(item.topic_id) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [indexList]);
 
   const handleToggleReviewLater = () => {
     if (!currentQ) return;
@@ -329,30 +372,24 @@ export function ChapterWorkspace({
       return;
     }
 
-    // Instant client-side evaluation so answer & solution appear in <10ms
     const expected = (q.correct_answer ?? {}) as Record<string, unknown>;
-
     let instantCorrect = false;
     if (q.question_type === "mcq" && typeof answerPayload === "string") {
       const targetVal = typeof expected.value === "string" ? expected.value : "";
-      instantCorrect =
-        answerPayload.trim().toUpperCase() === targetVal.trim().toUpperCase();
+      instantCorrect = answerPayload.trim().toUpperCase() === targetVal.trim().toUpperCase();
     } else if (q.question_type === "multi_correct" && Array.isArray(answerPayload)) {
       const rawVals = Array.isArray(expected.values)
         ? expected.values.map((v) => String(v).toUpperCase())
         : [];
       const expSet = new Set(rawVals);
       const gotSet = new Set(answerPayload.map((v) => v.toUpperCase()));
-      instantCorrect =
-        expSet.size === gotSet.size && [...expSet].every((v) => gotSet.has(v));
+      instantCorrect = expSet.size === gotSet.size && [...expSet].every((v) => gotSet.has(v));
     } else if (q.question_type === "numerical") {
       const numVal = Number(answerPayload);
       const target = Number(expected.numeric ?? expected.value ?? 0);
       const tol = Number(expected.tolerance ?? 0.01);
       instantCorrect =
-        !Number.isNaN(numVal) &&
-        !Number.isNaN(target) &&
-        Math.abs(numVal - target) <= tol;
+        !Number.isNaN(numVal) && !Number.isNaN(target) && Math.abs(numVal - target) <= tol;
     }
 
     setTimerRunning(false);
@@ -376,13 +413,10 @@ export function ChapterWorkspace({
 
     setIndexList((prev) =>
       prev.map((item, i) =>
-        i === currentIndex
-          ? { ...item, status: instantCorrect ? "correct" : "incorrect" }
-          : item
+        i === currentIndex ? { ...item, status: instantCorrect ? "correct" : "incorrect" } : item
       )
     );
 
-    // Sync attempt & diamond reward to database in the background
     setSubmitting(true);
     try {
       const res = await fetch("/api/pyq/attempt", {
@@ -450,8 +484,7 @@ export function ChapterWorkspace({
             ...cached,
             isBookmarkedSelected:
               listType === "selected" ? active : cached.isBookmarkedSelected,
-            isMarkedImportant:
-              listType === "important" ? active : cached.isMarkedImportant,
+            isMarkedImportant: listType === "important" ? active : cached.isMarkedImportant,
           },
         };
       });
@@ -485,31 +518,208 @@ export function ChapterWorkspace({
     indexList.length > 0 ? Math.round((solvedInSet / indexList.length) * 100) : 0;
   const isReviewLater = currentQ ? reviewLaterIds.has(currentQ.id) : false;
 
+  const activeModeLabel =
+    launchMode === "beginner"
+      ? "Easy / Beginner"
+      : launchMode === "jee_main"
+      ? "JEE Main Level"
+      : launchMode === "hard"
+      ? "Hard"
+      : launchMode === "topic"
+      ? topics.find((t) => t.id === selectedTopicId)?.name || "Topic-wise"
+      : "All Chapter PYQs";
+
+  // ============================================================================
+  // 1. CHAPTER DASHBOARD (DEFAULT FIRST VIEW WHEN CLICKING A CHAPTER)
+  // ============================================================================
+  if (viewMode === "dashboard") {
+    return (
+      <div className="space-y-6 pb-10">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Link
+              href={`/pyq/${exam.slug}/${subject.slug}?range=${filters.range}`}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 transition mb-1.5"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to {subject.name} Chapters
+            </Link>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
+              {chapter.name}
+            </h1>
+            <p className="mt-1 text-xs sm:text-sm text-slate-400">
+              {exam.name} · Class {chapter.class_level} · Weightage{" "}
+              <span className="font-mono font-semibold text-cyan-300">
+                ~{chapter.weightage_pct}%
+              </span>{" "}
+              · Window: <span className="text-slate-200">{activeRange.label}</span>
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => launchPracticeMode("all")}
+            className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-950 hover:bg-sky-400 transition active:scale-95"
+          >
+            <BookOpen className="h-4 w-4" /> Start All Chapter PYQs
+          </button>
+        </div>
+
+        {/* Chapter Analysis Summary Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-4">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Available PYQs</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-white">
+              {loadingInitial ? "…" : indexList.length}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-4">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Exam Weightage</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-cyan-300">
+              ~{chapter.weightage_pct}%
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-4">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Topics Covered</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-violet-300">{topics.length}</p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-4">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">Solved in Window</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-emerald-300">
+              {solvedInSet} <span className="text-xs text-slate-400">({setProgressPct}%)</span>
+            </p>
+          </div>
+        </div>
+
+        {/* Level & Mode Launchers */}
+        <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-display text-sm sm:text-base font-semibold text-white">
+              <Sparkles className="h-4 w-4 text-sky-400" /> Choose Practice Mode
+            </h2>
+            <span className="text-xs text-slate-400">Opens clean distraction-free practice</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button
+              type="button"
+              onClick={() => launchPracticeMode("beginner")}
+              className="group rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-left hover:border-emerald-400 transition"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-display text-sm font-bold text-emerald-300">
+                  Easy / Beginner
+                </span>
+                <Target className="h-4 w-4 text-emerald-300" />
+              </div>
+              <p className="mt-1 text-xs text-slate-300">
+                Build fundamentals and confidence with starter &amp; beginner-tagged PYQs.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => launchPracticeMode("jee_main")}
+              className="group rounded-xl border border-sky-500/30 bg-sky-500/10 p-4 text-left hover:border-sky-400 transition"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-display text-sm font-bold text-sky-300">
+                  JEE Main Level
+                </span>
+                <Layers className="h-4 w-4 text-sky-300" />
+              </div>
+              <p className="mt-1 text-xs text-slate-300">
+                Standard JEE Main core difficulty &amp; exam-pace problem solving.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => launchPracticeMode("hard")}
+              className="group rounded-xl border border-pink-500/30 bg-pink-500/10 p-4 text-left hover:border-pink-400 transition"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-display text-sm font-bold text-pink-300">Hard</span>
+                <Flame className="h-4 w-4 text-pink-300" />
+              </div>
+              <p className="mt-1 text-xs text-slate-300">
+                High-challenge multi-concept &amp; tough PYQs for rank push.
+              </p>
+            </button>
+          </div>
+        </div>
+
+        {/* Topics in This Chapter & Topic-Wise Launch */}
+        <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-sm sm:text-base font-semibold text-white">
+              Topics in {chapter.name} ({topics.length})
+            </h2>
+            <span className="text-xs text-slate-400">Select a topic to practice topic-wise</span>
+          </div>
+
+          {topics.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4">
+              No sub-topics mapped yet for this chapter. Use &ldquo;Start All Chapter PYQs&rdquo; or a
+              difficulty mode above.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {topics.map((topic) => {
+                const count = topicCounts.get(topic.id) ?? 0;
+                return (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => launchPracticeMode("topic", topic.id)}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-4 py-3 text-left hover:border-sky-400/50 transition"
+                  >
+                    <span className="text-xs sm:text-sm font-medium text-slate-100 truncate">
+                      {topic.name}
+                    </span>
+                    <span className="shrink-0 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 font-mono text-xs font-semibold text-sky-300">
+                      {count} Qs
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // 2. CLEAN PYQ PRACTICE SCREEN (NO COMBINABLE FILTER BARS)
+  // ============================================================================
   return (
-    <div className="space-y-5 pb-10">
-      {/* Top Breadcrumb & Chapter Mastery Progress */}
+    <div className="space-y-4 pb-10">
+      {/* Clean Practice Header: Back to Chapter Dashboard + Mode + Progress */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <Link
-            href={`/pyq/${exam.slug}/${subject.slug}?range=${filters.range}`}
-            prefetch
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 transition mb-1.5"
+          <button
+            type="button"
+            onClick={() => setViewMode("dashboard")}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 transition mb-1"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to {subject.name} Chapters
-          </Link>
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-white">
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to {chapter.name} Dashboard
+          </button>
+          <h1 className="font-display text-lg sm:text-xl font-bold text-white">
             {chapter.name}{" "}
-            <span className="text-xs font-normal text-slate-400">
-              ({exam.short_name} · Class {chapter.class_level})
+            <span className="ml-1.5 rounded-md border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-300">
+              {activeModeLabel}
             </span>
           </h1>
         </div>
 
         <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-[#0F172A]/90 px-3.5 py-2">
           <div className="text-right">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Chapter Progress</p>
+            <p className="text-[10px] uppercase tracking-wider text-slate-400">Progress</p>
             <p className="font-mono text-xs font-semibold text-white">
-              {solvedInSet} / {indexList.length} Solved ({setProgressPct}%)
+              {solvedInSet} / {indexList.length} ({setProgressPct}%)
             </p>
           </div>
           <div className="h-2 w-16 overflow-hidden rounded-full bg-slate-800">
@@ -518,161 +728,6 @@ export function ChapterWorkspace({
               className="h-full rounded-full bg-emerald-400 transition-all duration-200"
             />
           </div>
-        </div>
-      </div>
-
-      {/* Combinable Filter Bar */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-300">
-            <Filter className="h-3.5 w-3.5 text-sky-400" /> Combinable PYQ Filters
-          </span>
-          <button
-            type="button"
-            onClick={resetAllFilters}
-            className="text-xs text-slate-400 hover:text-sky-400 transition"
-          >
-            Reset All
-          </button>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={resetAllFilters}
-            className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-medium border transition",
-              !filters.important &&
-                !filters.selected &&
-                !filters.repeated &&
-                !filters.beginner &&
-                !filters.difficulty &&
-                !filters.status &&
-                !filters.topicId &&
-                !filters.year &&
-                !filters.shift
-                ? "border-sky-400 bg-sky-500/15 text-white"
-                : "border-slate-800 bg-slate-950 text-slate-400 hover:text-white"
-            )}
-          >
-            All PYQs
-          </button>
-
-          {[
-            { key: "important" as const, label: "Important" },
-            { key: "selected" as const, label: "Selected (Bookmarked)" },
-            { key: "repeated" as const, label: "Repeated PYQs" },
-            { key: "beginner" as const, label: "Beginner Level" },
-          ].map((pill) => (
-            <button
-              key={pill.key}
-              type="button"
-              onClick={() => toggleFilterBool(pill.key)}
-              className={cn(
-                "rounded-lg px-3 py-1.5 text-xs font-medium border transition",
-                filters[pill.key]
-                  ? "border-sky-400 bg-sky-500/15 text-white"
-                  : "border-slate-800 bg-slate-950 text-slate-400 hover:text-white"
-              )}
-            >
-              {pill.label}
-            </button>
-          ))}
-
-          <button
-            type="button"
-            onClick={() =>
-              setFilters((p) => ({ ...p, difficulty: p.difficulty === "hard" ? "" : "hard" }))
-            }
-            className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-medium border transition",
-              filters.difficulty === "hard"
-                ? "border-pink-400 bg-pink-500/15 text-pink-200"
-                : "border-slate-800 bg-slate-950 text-slate-400 hover:text-white"
-            )}
-          >
-            Hardest
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setFilters((p) => ({
-                ...p,
-                status: p.status === "unattempted" ? "" : "unattempted",
-              }))
-            }
-            className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-medium border transition",
-              filters.status === "unattempted"
-                ? "border-sky-400 bg-sky-500/15 text-sky-200"
-                : "border-slate-800 bg-slate-950 text-slate-400 hover:text-white"
-            )}
-          >
-            Unattempted
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              setFilters((p) => ({
-                ...p,
-                status: p.status === "incorrect" ? "" : "incorrect",
-              }))
-            }
-            className={cn(
-              "rounded-lg px-3 py-1.5 text-xs font-medium border transition",
-              filters.status === "incorrect"
-                ? "border-amber-400 bg-amber-500/15 text-amber-200"
-                : "border-slate-800 bg-slate-950 text-slate-400 hover:text-white"
-            )}
-          >
-            Incorrect
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-          <select
-            aria-label="Filter by Topic"
-            value={filters.topicId}
-            onChange={(e) => setFilters((p) => ({ ...p, topicId: e.target.value }))}
-            className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
-          >
-            <option value="">Topic-wise: All Topics</option>
-            {topics.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by Year"
-            value={filters.year}
-            onChange={(e) => setFilters((p) => ({ ...p, year: e.target.value }))}
-            className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
-          >
-            <option value="">Year-wise: All Years in Range</option>
-            {availableYears.map((yr) => (
-              <option key={yr} value={String(yr)}>
-                {yr}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by Shift"
-            value={filters.shift}
-            onChange={(e) => setFilters((p) => ({ ...p, shift: e.target.value }))}
-            className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
-          >
-            <option value="">Shift-wise: All Shifts</option>
-            {availableShifts.map((sh) => (
-              <option key={sh} value={sh}>
-                {sh}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
 
@@ -694,17 +749,14 @@ export function ChapterWorkspace({
       {!loadingInitial && !fetchError && indexList.length === 0 && (
         <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-8 text-center space-y-3">
           <p className="font-display text-base font-semibold text-white">
-            No PYQs matched your combined filter selection.
-          </p>
-          <p className="text-xs text-slate-400">
-            Clear one or more filters to view all available questions in this chapter.
+            No PYQs available for this mode yet.
           </p>
           <button
             type="button"
-            onClick={resetAllFilters}
+            onClick={() => setViewMode("dashboard")}
             className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:border-sky-400/50 transition"
           >
-            Show All Chapter PYQs
+            Back to Chapter Dashboard
           </button>
         </div>
       )}
@@ -755,10 +807,10 @@ export function ChapterWorkspace({
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.08, ease: "easeOut" }}
-              className="rounded-2xl border border-slate-800 bg-[#0F172A]/95 p-5 sm:p-6 space-y-5 shadow-xl"
+              className="rounded-2xl border border-slate-800 bg-[#0F172A]/95 p-5 sm:p-6 space-y-4 shadow-xl"
             >
               {/* Top Metadata & Action Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 font-mono font-semibold text-sky-300">
                     {exam.short_name} {currentQ.year}
@@ -795,7 +847,11 @@ export function ChapterWorkspace({
                       title={timerRunning ? "Pause stopwatch" : "Tap to start stopwatch"}
                       className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-sky-400 hover:text-white"
                     >
-                      {timerRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                      {timerRunning ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5" />
+                      )}
                       {formatStopwatch(elapsedSec)}
                     </button>
                     <button
@@ -824,8 +880,9 @@ export function ChapterWorkspace({
                         : "border-slate-700 bg-slate-900 text-slate-300 hover:border-purple-400/50 hover:text-purple-200"
                     )}
                   >
-                    <Clock className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">{isReviewLater ? "Reviewing" : "Review Later"}</span>
+                    <span className="hidden sm:inline">
+                      {isReviewLater ? "Reviewing" : "Review Later"}
+                    </span>
                   </button>
 
                   <button
@@ -886,7 +943,7 @@ export function ChapterWorkspace({
               </div>
 
               {showHint && (
-                <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3.5 text-xs sm:text-sm text-amber-100">
+                <div className="rounded-xl border border-amber-400/35 bg-amber-400/10 p-3 text-xs sm:text-sm text-amber-100">
                   <p className="font-semibold text-amber-300 mb-1 flex items-center gap-1.5">
                     <Lightbulb className="h-4 w-4" /> Key Formula / Concept Hint
                   </p>
@@ -898,7 +955,7 @@ export function ChapterWorkspace({
               <div className="text-sm sm:text-base text-white">
                 <KaTeXRenderer text={currentQ.question_latex} />
                 {(currentQ as { question_image_url?: string | null }).question_image_url && (
-                  <div className="mt-3">
+                  <div className="mt-2.5">
                     <DiagramImage
                       src={(currentQ as { question_image_url?: string | null }).question_image_url!}
                       alt="Question diagram"
@@ -907,12 +964,9 @@ export function ChapterWorkspace({
                 )}
               </div>
 
-              {/* Options or Numerical Input */}
+              {/* Options or Centered Numerical Keypad */}
               {currentQ.question_type === "numerical" ? (
-                <div className="pt-1">
-                  <label className="block text-xs font-medium text-slate-400 mb-2">
-                    Enter Numerical Value
-                  </label>
+                <div className="py-1 flex flex-col items-center">
                   <NumericalKeypad
                     value={numericalInput}
                     onChange={setNumericalInput}
@@ -1006,7 +1060,8 @@ export function ChapterWorkspace({
                       <>
                         <XCircle className="h-5 w-5 text-red-400 shrink-0" />
                         <span>
-                          Incorrect — added to your Error Notebook for revision. Review the solution below.
+                          Incorrect — added to your Error Notebook for revision. Review the solution
+                          below.
                         </span>
                       </>
                     )}

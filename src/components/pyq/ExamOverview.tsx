@@ -132,6 +132,7 @@ export function ExamOverview({ exam, subjects, questionStubs }: ExamOverviewProp
               <Link
                 key={sub.id}
                 href={`/pyq/${exam.slug}/${sub.slug}?range=${selectedRange}`}
+                prefetch={false}
                 className="block focus-visible:outline-none"
               >
                 <GlassCard

@@ -125,7 +125,7 @@ export function HomeDashboard({
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Link
           href="/pyq"
-          prefetch
+          prefetch={false}
           className="group relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424] p-6 transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-400/50 hover:shadow-xl hover:shadow-sky-950/30 active:scale-[0.99]"
         >
           <div className="flex items-center justify-between">
@@ -150,7 +150,7 @@ export function HomeDashboard({
 
         <Link
           href="/mock"
-          prefetch
+          prefetch={false}
           className="group relative overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424] p-6 transition-all duration-150 hover:-translate-y-0.5 hover:border-indigo-400/50 hover:shadow-xl hover:shadow-indigo-950/30 active:scale-[0.99]"
         >
           <div className="flex items-center justify-between">
@@ -185,7 +185,7 @@ export function HomeDashboard({
             <Link
               key={item.href}
               href={item.href}
-              prefetch
+          prefetch={false}
               className="group flex items-center justify-between rounded-xl border border-slate-800/90 bg-[#0D1424]/70 px-4 py-3 text-sm font-medium text-slate-200 transition-all duration-150 hover:border-slate-700 hover:bg-slate-900 hover:text-white active:scale-[0.98]"
             >
               <span className="truncate flex items-center gap-2">

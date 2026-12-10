@@ -234,7 +234,7 @@ export function SubjectAnalysis({
                       item?.payload?.name ?? "Chapter",
                     ]}
                   />
-                  <Bar dataKey="pyqCount" fill="#00E5FF" radius={[0, 6, 6, 0]} barSize={14} />
+                  <Bar dataKey="pyqCount" fill="#00E5FF" radius={[0, 6, 6, 0]} barSize={14} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -389,6 +389,7 @@ export function SubjectAnalysis({
               <Link
                 key={ch.id}
                 href={`/pyq/${exam.slug}/${subject.slug}/${ch.slug}?range=${selectedRange}`}
+                prefetch={false}
                 className="block focus-visible:outline-none group"
               >
                 <GlassCard

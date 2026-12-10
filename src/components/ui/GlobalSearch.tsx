@@ -42,10 +42,14 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     topics: [],
   });
 
-  // Keyboard shortcut Ctrl+K / Cmd+K and Esc
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && open) onClose();
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (open) onClose();
+      } else if (e.key === "Escape" && open) {
+        onClose();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -68,7 +72,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       } finally {
         setLoading(false);
       }
-    }, 250);
+    }, 200);
 
     return () => clearTimeout(timer);
   }, [query, open]);
@@ -107,6 +111,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                 className="w-full bg-transparent text-sm sm:text-base text-white placeholder:text-slate-400 focus:outline-none"
               />
               <button
+                type="button"
                 onClick={onClose}
                 aria-label="Close search"
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
@@ -118,15 +123,18 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             <div className="max-h-80 overflow-y-auto p-3 space-y-3">
               {loading && (
                 <p className="py-6 text-center text-xs text-vajra-cyan animate-pulse">
-                  Scanning crystal index...
+                  Scanning index...
                 </p>
               )}
 
-              {!loading && query.trim().length >= 2 && results.chapters.length === 0 && results.topics.length === 0 && (
-                <p className="py-6 text-center text-sm text-slate-400">
-                  No chapters or topics matched &ldquo;{query}&rdquo;.
-                </p>
-              )}
+              {!loading &&
+                query.trim().length >= 2 &&
+                results.chapters.length === 0 &&
+                results.topics.length === 0 && (
+                  <p className="py-6 text-center text-sm text-slate-400">
+                    No chapters or topics matched &ldquo;{query}&rdquo;.
+                  </p>
+                )}
 
               {results.chapters.length > 0 && (
                 <div>
@@ -140,6 +148,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                       return (
                         <button
                           key={ch.id}
+                          type="button"
                           onClick={() => handleNavigate(`/pyq/${examSlug}/${subSlug}/${ch.slug}`)}
                           className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left hover:bg-white/10 transition"
                         >
@@ -170,8 +179,11 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                       return (
                         <button
                           key={tp.id}
+                          type="button"
                           onClick={() =>
-                            handleNavigate(`/pyq/${examSlug}/${subSlug}/${chap?.slug}?topic=${tp.id}`)
+                            handleNavigate(
+                              `/pyq/${examSlug}/${subSlug}/${chap?.slug}?topic=${tp.id}`
+                            )
                           }
                           className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left hover:bg-white/10 transition"
                         >
