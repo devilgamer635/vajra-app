@@ -311,11 +311,14 @@ export function ChapterWorkspace({
   };
 
   const handleSubmitAnswer = async () => {
-    if (!currentQ || submitting) return;
+    if (!currentQ) return;
+    const q = currentQ;
+    const qId = q.id;
+
     const answerPayload =
-      currentQ.question_type === "mcq"
+      q.question_type === "mcq"
         ? selectedMcq
-        : currentQ.question_type === "multi_correct"
+        : q.question_type === "multi_correct"
         ? selectedMulti
         : numericalInput.trim();
 
@@ -326,14 +329,67 @@ export function ChapterWorkspace({
       return;
     }
 
+    // Instant client-side evaluation so answer & solution appear in <10ms
+    const expected = (q.correct_answer ?? {}) as Record<string, unknown>;
+
+    let instantCorrect = false;
+    if (q.question_type === "mcq" && typeof answerPayload === "string") {
+      const targetVal = typeof expected.value === "string" ? expected.value : "";
+      instantCorrect =
+        answerPayload.trim().toUpperCase() === targetVal.trim().toUpperCase();
+    } else if (q.question_type === "multi_correct" && Array.isArray(answerPayload)) {
+      const rawVals = Array.isArray(expected.values)
+        ? expected.values.map((v) => String(v).toUpperCase())
+        : [];
+      const expSet = new Set(rawVals);
+      const gotSet = new Set(answerPayload.map((v) => v.toUpperCase()));
+      instantCorrect =
+        expSet.size === gotSet.size && [...expSet].every((v) => gotSet.has(v));
+    } else if (q.question_type === "numerical") {
+      const numVal = Number(answerPayload);
+      const target = Number(expected.numeric ?? expected.value ?? 0);
+      const tol = Number(expected.tolerance ?? 0.01);
+      instantCorrect =
+        !Number.isNaN(numVal) &&
+        !Number.isNaN(target) &&
+        Math.abs(numVal - target) <= tol;
+    }
+
     setTimerRunning(false);
+    setFeedback({
+      isCorrect: instantCorrect,
+      correctAnswer: q.correct_answer,
+      gemsAwarded: instantCorrect ? 1 : 0,
+    });
+    setShowSolution(true);
+
+    setQuestionCache((prev) => {
+      const cached = prev[qId] ?? q;
+      return {
+        ...prev,
+        [qId]: {
+          ...cached,
+          userAttempt: { is_correct: instantCorrect, selected_answer: answerPayload },
+        } as PyqQuestionWithUserState,
+      };
+    });
+
+    setIndexList((prev) =>
+      prev.map((item, i) =>
+        i === currentIndex
+          ? { ...item, status: instantCorrect ? "correct" : "incorrect" }
+          : item
+      )
+    );
+
+    // Sync attempt & diamond reward to database in the background
     setSubmitting(true);
     try {
       const res = await fetch("/api/pyq/attempt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          questionId: currentQ.id,
+          questionId: qId,
           answer: answerPayload,
           timeSpentSec: elapsedSec,
         }),
@@ -341,30 +397,35 @@ export function ChapterWorkspace({
       const data = await res.json();
       if (res.ok) {
         const awarded = Number(data.gemResult?.awarded ?? 0);
+        const serverCorrect = Boolean(data.isCorrect);
         setFeedback({
-          isCorrect: data.isCorrect,
-          correctAnswer: data.correctAnswer,
+          isCorrect: serverCorrect,
+          correctAnswer: data.correctAnswer ?? q.correct_answer,
           gemsAwarded: awarded,
         });
-        setShowSolution(true);
         if (awarded > 0 && data.gemResult) {
           emitGemCredit(data.gemResult);
         }
-        setQuestionCache((prev) => ({
-          ...prev,
-          [currentQ.id]: {
-            ...currentQ,
-            userAttempt: { is_correct: data.isCorrect, selected_answer: answerPayload },
-          },
-        }));
+        setQuestionCache((prev) => {
+          const cached = prev[qId] ?? q;
+          return {
+            ...prev,
+            [qId]: {
+              ...cached,
+              userAttempt: { is_correct: serverCorrect, selected_answer: answerPayload },
+            } as PyqQuestionWithUserState,
+          };
+        });
         setIndexList((prev) =>
           prev.map((item, i) =>
             i === currentIndex
-              ? { ...item, status: data.isCorrect ? "correct" : "incorrect" }
+              ? { ...item, status: serverCorrect ? "correct" : "incorrect" }
               : item
           )
         );
       }
+    } catch {
+      // keep instant local feedback if request is delayed
     } finally {
       setSubmitting(false);
     }
@@ -372,21 +433,28 @@ export function ChapterWorkspace({
 
   const handleToggleBookmark = async (listType: "selected" | "important") => {
     if (!currentQ) return;
+    const q = currentQ;
+    const qId = q.id;
     const res = await fetch("/api/pyq/bookmark", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ questionId: currentQ.id, listType }),
+      body: JSON.stringify({ questionId: qId, listType }),
     });
     if (res.ok) {
       const { active } = await res.json();
-      setQuestionCache((prev) => ({
-        ...prev,
-        [currentQ.id]: {
-          ...currentQ,
-          isBookmarkedSelected: listType === "selected" ? active : currentQ.isBookmarkedSelected,
-          isMarkedImportant: listType === "important" ? active : currentQ.isMarkedImportant,
-        },
-      }));
+      setQuestionCache((prev) => {
+        const cached = prev[qId] ?? q;
+        return {
+          ...prev,
+          [qId]: {
+            ...cached,
+            isBookmarkedSelected:
+              listType === "selected" ? active : cached.isBookmarkedSelected,
+            isMarkedImportant:
+              listType === "important" ? active : cached.isMarkedImportant,
+          },
+        };
+      });
     }
   };
 

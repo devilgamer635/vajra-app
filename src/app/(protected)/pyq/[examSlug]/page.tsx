@@ -1,4 +1,5 @@
 // ===== [SECTION: APP / pyq_exam_overview_page] =====
+import { fetchAllRowsInChunks } from "@/lib/supabase/paginate";
 import React from "react";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -20,24 +21,26 @@ export default async function PyqExamOverviewPage({
 
   if (!exam) notFound();
 
-  const [{ data: subjects }, { data: questionStubs }] = await Promise.all([
+  const [{ data: subjects }, questionStubs] = await Promise.all([
     supabase
       .from("subjects")
       .select("*")
       .eq("exam_id", exam.id)
       .order("sort_order", { ascending: true }),
-    supabase
-      .from("questions")
-      .select("subject_id, year")
-      .eq("exam_id", exam.id)
-      .limit(10000),
+    fetchAllRowsInChunks<{ subject_id: string; year: number }>((from, to) =>
+      supabase
+        .from("questions")
+        .select("subject_id, year")
+        .eq("exam_id", exam.id)
+        .range(from, to)
+    ),
   ]);
 
   return (
     <ExamOverview
       exam={exam}
       subjects={subjects ?? []}
-      questionStubs={questionStubs ?? []}
+      questionStubs={questionStubs}
     />
   );
 }

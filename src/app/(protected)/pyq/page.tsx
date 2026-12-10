@@ -1,4 +1,5 @@
 // ===== [SECTION: APP / pyq_exams_page] =====
+import { fetchAllRowsInChunks } from "@/lib/supabase/paginate";
 import React from "react";
 import { createClient } from "@/lib/supabase/server";
 import { ExamSelector, type ExamWithCount } from "@/components/pyq/ExamSelector";
