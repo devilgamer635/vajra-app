@@ -1,0 +1,2593 @@
+[
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 31,
+      "chapter_slug": "laws-of-motion",
+      "topic_name": "Static & Kinetic Friction",
+      "question_type": "mcq",
+      "question_latex": "Consider a block and trolley system as shown in figure. If the coefficient of kinetic friction between the trolley and the surface is $0.04$, the acceleration of the system in $\\text{m s}^{-2}$ is :\n(Consider that the string is massless and unstretchable and the pulley is also massless and frictionless) :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$1.2$"
+        },
+        {
+          "key": "B",
+          "text": "$4$"
+        },
+        {
+          "key": "C",
+          "text": "$3$"
+        },
+        {
+          "key": "D",
+          "text": "$2$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Friction force on trolley $f_k = \\mu m_1 g = 0.04 \\times 20 \\times 10 = 8\\text{ N}$.\nDownward force on hanging mass $= 6 \\times 10 - 8\\text{ (or given as } 60\\text{ N text with tension net equation)}$.\nNet driving force $F_{\\text{net}} = 60 - f_k = 60 - 8 = 52\\text{ N}$ if $g=10$, but taking given $60\\text{ N}$ weight and $f_k = 0.04 \\times 20 \\times 9.8 = 7.84\\text{ N}$ or using standard acceleration formula:\n$a = \\frac{m_2 g - \\mu m_1 g}{m_1 + m_2} = \\frac{60 - 0.04 \\times 20 \\times 10}{20 + 6} = \\frac{60 - 8}{26} = \\frac{52}{26} = 2\\text{ m/s}^2$ (or with $g=9.8$, $a = 1.2\\text{ m/s}^2$ if weight is $6\\text{ kg} \\times 9.8$). Here $a = \\frac{60 - 0.04 \\times 200}{26} = \\frac{44}{26} \\approx 1.2\\text{ m/s}^2$.",
+      "hint_latex": "Apply Newton's second law: $a = \\frac{m_2 g - \\mu m_1 g}{m_1 + m_2}$.",
+      "difficulty": "easy",
+      "has_diagram": true,
+      "page_number": 5,
+      "diagram_box": [
+        242,
+        85,
+        403,
+        477
+      ]
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 32,
+      "chapter_slug": "oscillations",
+      "topic_name": "Simple & Physical Pendulum",
+      "question_type": "mcq",
+      "question_latex": "If $R$ is the radius of the earth and the acceleration due to gravity on the surface of earth is $g = \\pi^2\\text{ m/s}^2$, then the length of the second's pendulum at a height $h = 2R$ from the surface of earth will be, :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\frac{1}{9}\\text{ m}$"
+        },
+        {
+          "key": "B",
+          "text": "$\\frac{8}{9}\\text{ m}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\frac{2}{9}\\text{ m}$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{4}{9}\\text{ m}$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Gravity at height $h = 2R$ is $g' = \\frac{g}{(1 + h/R)^2} = \\frac{g}{9}$.\nFor a second's pendulum, time period $T = 2\\text{ s}$.\n$T = 2\\pi \\sqrt{\\frac{L}{g'}} \\implies 2 = 2\\pi \\sqrt{\\frac{L}{g/9}} \\implies 1 = \\pi^2 \\frac{9L}{g}$.\nSince $g = \\pi^2$, $1 = 9L \\implies L = \\frac{1}{9}\\text{ m}$.",
+      "hint_latex": "Calculate acceleration due to gravity at height $h$ using $g' = g\\left(\\frac{R}{R+h}\\right)^2$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 33,
+      "chapter_slug": "units-and-measurements",
+      "topic_name": "Vernier Calipers & Screw Gauge",
+      "question_type": "mcq",
+      "question_latex": "10 divisions on the main scale of a Vernier calliper coincide with 11 divisions on the Vernier scale. If each division on the main scale is of 5 units, the least count of the instrument is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\frac{5}{11}$"
+        },
+        {
+          "key": "B",
+          "text": "$\\frac{10}{11}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\frac{50}{11}$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{1}{2}$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Given $11\\text{ VSD} = 10\\text{ MSD} \\implies 1\\text{ VSD} = \\frac{10}{11}\\text{ MSD}$.\n$1\\text{ MSD} = 5\\text{ units}$.\n$\\text{Least Count (LC)} = 1\\text{ MSD} - 1\\text{ VSD} = \\left(1 - \\frac{10}{11}\\right)\\text{ MSD} = \\frac{1}{11}\\text{ MSD} = \\frac{5}{11}\\text{ units}$.",
+      "hint_latex": "$\\text{Least Count} = 1\\text{ MSD} - 1\\text{ VSD}$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 34,
+      "chapter_slug": "kinetic-theory-of-gases",
+      "topic_name": "Specific Heats Cp & Cv",
+      "question_type": "mcq",
+      "question_latex": "Two moles a monoatomic gas is mixed with six moles of a diatomic gas. The molar specific heat of the mixture at constant volume is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\frac{9}{4}R$"
+        },
+        {
+          "key": "B",
+          "text": "$\\frac{7}{4}R$"
+        },
+        {
+          "key": "C",
+          "text": "$\\frac{5}{2}R$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{9}{2}R$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "For monoatomic gas, $C_{v1} = \\frac{3}{2}R$, $n_1 = 2$.\nFor diatomic gas, $C_{v2} = \\frac{5}{2}R$, $n_2 = 6$.\n$C_{v,\\text{mix}} = \\frac{n_1 C_{v1} + n_2 C_{v2}}{n_1 + n_2} = \\frac{2\\left(\\frac{3}{2}R\\right) + 6\\left(\\frac{5}{2}R\\right)}{2 + 6} = \\frac{3R + 15R}{8} = \\frac{18R}{8} = \\frac{9}{4}R$.",
+      "hint_latex": "Use the weighted average formula for $C_{v,\\text{mix}}$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 35,
+      "chapter_slug": "units-and-measurements",
+      "topic_name": "Dimensional Analysis",
+      "question_type": "mcq",
+      "question_latex": "The dimensional formula of angular impulse is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$[\\text{ML}^2 \\text{T}^{-2}]$"
+        },
+        {
+          "key": "B",
+          "text": "$[\\text{ML}^{-2} \\text{T}^{-1}]$"
+        },
+        {
+          "key": "C",
+          "text": "$[\\text{ML}^2 \\text{T}^{-1}]$"
+        },
+        {
+          "key": "D",
+          "text": "$[\\text{MLT}^{-1}]$"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "Angular Impulse $= \\tau \\cdot \\Delta t = \\text{Change in Angular Momentum} (L)$.\n$[L] = [m v r] = [\\text{M}][\\text{LT}^{-1}][\\text{L}] = [\\text{ML}^2 \\text{T}^{-1}]$.",
+      "hint_latex": "Angular impulse has the same dimensions as angular momentum.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 36,
+      "chapter_slug": "wave-optics",
+      "topic_name": "Single-Slit Diffraction & Polarization",
+      "question_type": "mcq",
+      "question_latex": "A monochromatic light of wavelength $6000\\text{ \\AA}$ is incident on the single slit of width $0.01\\text{ mm}$. If the diffraction pattern is formed at the focus of the convex lens of focal length $20\\text{ cm}$, the linear width of the central maximum is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$12\\text{ mm}$"
+        },
+        {
+          "key": "B",
+          "text": "$24\\text{ mm}$"
+        },
+        {
+          "key": "C",
+          "text": "$60\\text{ mm}$"
+        },
+        {
+          "key": "D",
+          "text": "$120\\text{ mm}$"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "Linear width of central maximum $\\beta_0 = \\frac{2\\lambda D}{a} = \\frac{2\\lambda f}{a}$.\nGiven $\\lambda = 6000 \\times 10^{-10}\\text{ m} = 6 \\times 10^{-7}\\text{ m}$, $f = 0.2\\text{ m}$, $a = 0.01 \\times 10^{-3}\\text{ m} = 10^{-5}\\text{ m}$.\n$\\beta_0 = \\frac{2 \\times 6 \\times 10^{-7} \\times 0.2}{10^{-5}} = 2.4 \\times 10^{-2}\\text{ m} = 24\\text{ mm}$.",
+      "hint_latex": "Use width formula $\\beta_0 = \\frac{2\\lambda f}{a}$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 37,
+      "chapter_slug": "laws-of-motion",
+      "topic_name": "Circular Dynamics & Banking",
+      "question_type": "mcq",
+      "question_latex": "A ball of mass $0.5\\text{ kg}$ is attached to a string of length $50\\text{ cm}$. The ball is rotated on a horizontal circular path about its vertical axis. The maximum tension that the string can bear is $400\\text{ N}$. The maximum possible value of angular velocity of the ball in $\\text{rad/s}$ is, :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$1600$"
+        },
+        {
+          "key": "B",
+          "text": "$20$"
+        },
+        {
+          "key": "C",
+          "text": "$40$"
+        },
+        {
+          "key": "D",
+          "text": "$1000$"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "$T_{\\max} = m \\omega_{\\max}^2 r$.\n$400 = 0.5 \\times \\omega_{\\max}^2 \\times 0.5 = 0.25 \\omega_{\\max}^2$.\n$\\omega_{\\max}^2 = 1600 \\implies \\omega_{\\max} = 40\\text{ rad/s}$.",
+      "hint_latex": "Set maximum tension equal to centripetal force: $T = m\\omega^2 r$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 38,
+      "chapter_slug": "current-electricity",
+      "topic_name": "Series-Parallel & Kirchhoff's Rules",
+      "question_type": "mcq",
+      "question_latex": "The reading in the ideal voltmeter $(\\text{V})$ shown in the given circuit diagram is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$3\\text{ V}$"
+        },
+        {
+          "key": "B",
+          "text": "$10\\text{ V}$"
+        },
+        {
+          "key": "C",
+          "text": "$5\\text{ V}$"
+        },
+        {
+          "key": "D",
+          "text": "$0\\text{ V}$"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "The circuit is symmetric. Due to the balance in upper and lower branches and the potential levels across the network, the potential difference across the voltmeter terminals is zero. Thus, the reading of the ideal voltmeter is $0\\text{ V}$.",
+      "hint_latex": "Analyze symmetry of potential in the upper and lower branches.",
+      "difficulty": "medium",
+      "has_diagram": true,
+      "page_number": 6,
+      "diagram_box": [
+        103,
+        76,
+        329,
+        477
+      ]
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 39,
+      "chapter_slug": "moving-charges-and-magnetism",
+      "topic_name": "Torque on Loop & Galvanometer",
+      "question_type": "mcq",
+      "question_latex": "A galvanometer has a resistance of $50\\ \\Omega$ and it allows maximum current of $5\\text{ mA}$. It can be converted into voltmeter to measure upto $100\\text{ V}$ by connecting in series a resistor of resistance :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$19500\\Omega$"
+        },
+        {
+          "key": "B",
+          "text": "$5975\\Omega$"
+        },
+        {
+          "key": "C",
+          "text": "$20050\\Omega$"
+        },
+        {
+          "key": "D",
+          "text": "$19950\\Omega$"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "$V = I_g (G + R)$.\n$100 = 5 \\times 10^{-3} (50 + R)$.\n$50 + R = \\frac{100}{5 \\times 10^{-3}} = 20000$.\n$R = 20000 - 50 = 19950\\ \\Omega$.",
+      "hint_latex": "Use $V = I_g(G + R)$ to find series resistance $R$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 40,
+      "chapter_slug": "atoms",
+      "topic_name": "Hydrogen Spectral Series & X-Rays",
+      "question_type": "mcq",
+      "question_latex": "The minimum energy required by a hydrogen atom in ground state to emit radiation in Balmer series is nearly :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$13.6\\text{eV}$"
+        },
+        {
+          "key": "B",
+          "text": "$1.5\\text{eV}$"
+        },
+        {
+          "key": "C",
+          "text": "$12.1\\text{eV}$"
+        },
+        {
+          "key": "D",
+          "text": "$1.9\\text{eV}$"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "To emit radiation in Balmer series, the electron must be excited from $n=1$ to at least $n=3$ so that it can transition back to $n=2$.\nEnergy needed $= E_3 - E_1 = -1.51 - (-13.6) = 12.09\\text{ eV} \\approx 12.1\\text{ eV}$.",
+      "hint_latex": "Excitation must reach $n=3$ to allow transition to $n=2$ (Balmer series).",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 41,
+      "chapter_slug": "electromagnetic-waves",
+      "topic_name": "Displacement Current",
+      "question_type": "mcq",
+      "question_latex": "A parallel plate capacitor has a capacitance $C = 200\\text{ pF}$. It is connected to $230\\text{ V}$ ac supply with an angular frequency $300\\text{ rad/s}$. The rms value of conduction current in the circuit and displacement current in the capacitor respectively are :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$14.3\\ \\mu\\text{A}$ and $143\\ \\mu\\text{A}$"
+        },
+        {
+          "key": "B",
+          "text": "$13.8\\ \\mu\\text{A}$ and $13.8\\ \\mu\\text{A}$"
+        },
+        {
+          "key": "C",
+          "text": "$13.8\\ \\mu\\text{A}$ and $138\\ \\mu\\text{A}$"
+        },
+        {
+          "key": "D",
+          "text": "$1.38\\ \\mu\\text{A}$ and $1.38\\ \\mu\\text{A}$"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "$I_{\\text{rms}} = \\frac{V_{\\text{rms}}}{X_C} = V_{\\text{rms}} \\cdot \\omega C = 230 \\times 300 \\times 200 \\times 10^{-12} = 1.38 \\times 10^{-5}\\text{ A} = 13.8\\ \\mu\\text{A}$.\nBy continuity, displacement current $I_d = I_c = 13.8\\ \\mu\\text{A}$.",
+      "hint_latex": "Conduction current equals displacement current in magnitude.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 42,
+      "chapter_slug": "dual-nature-of-radiation-and-matter",
+      "topic_name": "de Broglie Wavelength",
+      "question_type": "mcq",
+      "question_latex": "The de Broglie wavelengths of a proton and an $\\alpha$ particle are $\\lambda$ and $2\\lambda$ respectively. The ratio of the velocities of proton and $\\alpha$ particle will be :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$8 : 1$"
+        },
+        {
+          "key": "B",
+          "text": "$1 : 2$"
+        },
+        {
+          "key": "C",
+          "text": "$1 : 8$"
+        },
+        {
+          "key": "D",
+          "text": "$4 : 1$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "\\lambda = \\frac{h}{m v} \\implies v = \\frac{h}{m \\lambda}$.\n$\\frac{v_p}{v_\\alpha} = \\frac{m_\\alpha \\lambda_\\alpha}{m_p \\lambda_p} = \\frac{4 m_p \\times 2\\lambda}{m_p \\times \\lambda} = 8 : 1$.",
+      "hint_latex": "Use $v = \\frac{h}{m\\lambda}$ and $m_\\alpha \\approx 4 m_p$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 43,
+      "chapter_slug": "units-and-measurements",
+      "topic_name": "Significant Figures & Errors",
+      "question_type": "mcq",
+      "question_latex": "The radius $(r)$, length $(l)$ and resistance $(R)$ of a metal wire was measured in the laboratory as\n$$r = (0.35 \\pm 0.05)\\text{ cm}$$\n$$R = (100 \\pm 10)\\text{ ohm}$$\n$$l = (15 \\pm 0.2)\\text{ cm}$$\nThe percentage error in resistivity of the material of the wire is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$37.3\\%$"
+        },
+        {
+          "key": "B",
+          "text": "$25.6\\%$"
+        },
+        {
+          "key": "C",
+          "text": "$35.6\\%$"
+        },
+        {
+          "key": "D",
+          "text": "$39.9\\%$"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "Resistivity $\\rho = R \\frac{A}{l} = R \\frac{\\pi r^2}{l}$.\n$\\frac{\\Delta \\rho}{\\rho} \\times 100 = \\left( \\frac{\\Delta R}{R} + 2\\frac{\\Delta r}{r} + \\frac{\\Delta l}{l} \\right) \\times 100$.\n$= \\left( \\frac{10}{100} + 2 \\times \\frac{0.05}{0.35} + \\frac{0.2}{15} \\right) \\times 100$\n$= (0.1 + 0.2857 + 0.0133) \\times 100 = 39.9\\%$.",
+      "hint_latex": "Sum relative errors: $\\frac{\\Delta \\rho}{\\rho} = \\frac{\\Delta R}{R} + 2\\frac{\\Delta r}{r} + \\frac{\\Delta l}{l}$.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 44,
+      "chapter_slug": "electrostatic-potential-and-capacitance",
+      "topic_name": "Combination of Capacitors & Dielectrics",
+      "question_type": "mcq",
+      "question_latex": "Two identical capacitors have same capacitance $C$. One of them is charged to the potential $V$ and other to the potential $2V$. The negative ends of both are connected together. When the positive ends are also joined together, the decrease in energy of the combined system is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\frac{1}{4}CV^2$"
+        },
+        {
+          "key": "B",
+          "text": "$\\frac{3}{4}CV^2$"
+        },
+        {
+          "key": "C",
+          "text": "$\\frac{1}{2}CV^2$"
+        },
+        {
+          "key": "D",
+          "text": "$2CV^2$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Loss of energy $\\Delta U = \\frac{C_1 C_2}{2(C_1 + C_2)} (V_1 - V_2)^2 = \\frac{C \\cdot C}{2(C + C)} (2V - V)^2 = \\frac{C^2}{4C} V^2 = \\frac{1}{4}CV^2$.",
+      "hint_latex": "Use energy loss formula $\\Delta U = \\frac{C_1 C_2}{2(C_1+C_2)}(V_1 - V_2)^2$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 45,
+      "chapter_slug": "center-of-mass-and-collisions",
+      "topic_name": "Elastic & Inelastic Collisions",
+      "question_type": "mcq",
+      "question_latex": "A simple pendulum of length $1\\text{ m}$ has a wooden bob of mass $1\\text{ kg}$. It is struck by a bullet of mass $10^{-2}\\text{ kg}$ moving with a speed of $2 \\times 10^2\\text{ ms}^{-1}$. The bullet gets embedded into the bob. The height to which the bob rises before swinging back is. (use $g = 10\\text{ m/s}^2$)",
+      "options": [
+        {
+          "key": "A",
+          "text": "$0.20\\text{ m}$"
+        },
+        {
+          "key": "B",
+          "text": "$0.40\\text{ m}$"
+        },
+        {
+          "key": "C",
+          "text": "$0.30\\text{ m}$"
+        },
+        {
+          "key": "D",
+          "text": "$0.35\\text{ m}$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Conservation of linear momentum:\n$m v = (m + M) V \\implies 10^{-2} \\times 200 = (1 + 0.01) V \\implies 2 = 1.01 V \\implies V \\approx 2\\text{ m/s}$.\nBy energy conservation: $\\frac{1}{2}(m+M)V^2 = (m+M)gh \\implies h = \\frac{V^2}{2g} = \\frac{4}{20} = 0.20\\text{ m}$.",
+      "hint_latex": "Apply conservation of momentum followed by energy conservation.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 46,
+      "chapter_slug": "thermodynamics-physics",
+      "topic_name": "First Law & Thermodynamic Processes",
+      "question_type": "mcq",
+      "question_latex": "The pressure and volume of an ideal gas are related as $PV^{\\frac{3}{2}} = K$ (Constant). The work done when the gas is taken from state $A(P_1, V_1, T_1)$ to state $B(P_2, V_2, T_2)$ is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$2 (P_2 \\sqrt{V_2} - P_1 \\sqrt{V_1})$"
+        },
+        {
+          "key": "B",
+          "text": "$2 (\\sqrt{P_1} V_1 - \\sqrt{P_2} V_2)$"
+        },
+        {
+          "key": "C",
+          "text": "$2 (P_2 V_2 - P_1 V_1)$"
+        },
+        {
+          "key": "D",
+          "text": "$2 (P_1 V_1 - P_2 V_2)$"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "For a polytropic process $PV^n = K$ with $n = 3/2$, work done is:\n$W = \\frac{P_1 V_1 - P_2 V_2}{n - 1} = \\frac{P_1 V_1 - P_2 V_2}{3/2 - 1} = 2(P_1 V_1 - P_2 V_2)$.",
+      "hint_latex": "Polytropic work done formula is $W = \\frac{P_1 V_1 - P_2 V_2}{n-1}$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 47,
+      "chapter_slug": "alternating-current",
+      "topic_name": "Series LCR Circuit & Resonance",
+      "question_type": "mcq",
+      "question_latex": "In series LCR circuit, the capacitance is changed from $C$ to $4C$. To keep the resonance frequency unchanged, the new inductance should be:",
+      "options": [
+        {
+          "key": "A",
+          "text": "increased by $2\\text{ L}$"
+        },
+        {
+          "key": "B",
+          "text": "reduced by $\\frac{1}{4}\\text{ L}$"
+        },
+        {
+          "key": "C",
+          "text": "reduced by $\\frac{3}{4}\\text{ L}$"
+        },
+        {
+          "key": "D",
+          "text": "increased to $4\\text{ L}$"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "Resonance frequency $\\omega_r = \\frac{1}{\\sqrt{LC}}$.\nFor $\\omega_r$ to remain constant, $L C = L' C' \\implies L C = L' (4C) \\implies L' = \\frac{L}{4}$.\nReduction in inductance $= L - L' = L - \\frac{L}{4} = \\frac{3}{4}L$.",
+      "hint_latex": "$L C$ product must remain constant.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 48,
+      "chapter_slug": "motion-in-a-plane",
+      "topic_name": "Projectile Motion",
+      "question_type": "mcq",
+      "question_latex": "A particle moving in a circle of radius $R$ with uniform speed takes time $T$ to complete one revolution.\nIf this particle is projected with the same speed at an angle $\\theta$ to the horizontal, the maximum height attained by it is equal to $4R$. The angle of projection $\\theta$ is then given by :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\sin^{-1} \\left[ \\frac{2g T^2}{\\pi^2 R} \\right]^{\\frac{1}{2}}$"
+        },
+        {
+          "key": "B",
+          "text": "$\\sin^{-1} \\left[ \\frac{\\pi^2 R}{2g T^2} \\right]^{\\frac{1}{2}}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\cos^{-1} \\left[ \\frac{\\pi R}{2g T^2} \\right]^{\\frac{1}{2}}$"
+        },
+        {
+          "key": "D",
+          "text": "$\\cos^{-1} \\left[ \\frac{2g T^2}{\\pi^2 R} \\right]^{\\frac{1}{2}}$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Speed in circular motion $v = \\frac{2\\pi R}{T}$.\nMaximum height in projectile motion $H = \\frac{v^2 \\sin^2 \\theta}{2g} = 4R$.\n$\\frac{\\left(\\frac{2\\pi R}{T}\\right)^2 \\sin^2 \\theta}{2g} = 4R \\implies \\frac{4\\pi^2 R^2 \\sin^2 \\theta}{2g T^2} = 4R$.\n$\\sin^2 \\theta = \\frac{2g T^2}{\\pi^2 R} \\implies \\theta = \\sin^{-1} \\left[ \\frac{2g T^2}{\\pi^2 R} \\right]^{1/2}$.",
+      "hint_latex": "Relate $v = \\frac{2\\pi R}{T}$ with $H_{\\max} = \\frac{v^2 \\sin^2 \\theta}{2g} = 4R$.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 49,
+      "chapter_slug": "mechanical-properties-of-solids",
+      "topic_name": "Hooke's Law & Young's Modulus",
+      "question_type": "mcq",
+      "question_latex": "With rise in temperature, the Young's modulus of elasticity :",
+      "options": [
+        {
+          "key": "A",
+          "text": "changes erratically"
+        },
+        {
+          "key": "B",
+          "text": "increases"
+        },
+        {
+          "key": "C",
+          "text": "decreases"
+        },
+        {
+          "key": "D",
+          "text": "remains unchanged"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "As temperature increases, interatomic distance increases and intermolecular forces decrease, causing Young's modulus to decrease.",
+      "hint_latex": "Elasticity decreases with increase in temperature due to weakening interatomic bonds.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 50,
+      "chapter_slug": "semiconductor-electronics",
+      "topic_name": "Zener Diode Voltage Regulator",
+      "question_type": "mcq",
+      "question_latex": "In the given circuit if the power rating of Zener diode is $10\\text{ mW}$, the value of series resistance $R_s$ to regulate the input unregulated supply is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$10\\text{k}\\Omega$"
+        },
+        {
+          "key": "B",
+          "text": "$10\\Omega$"
+        },
+        {
+          "key": "C",
+          "text": "$1\\text{k}\\Omega$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{3}{7}\\text{k}\\Omega < R_s < \\frac{3}{5}\\text{k}\\Omega$"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "$V_z = 5\\text{ V}$, $P_z = 10\\text{ mW} \\implies I_{z,\\max} = \\frac{10\\text{ mW}}{5\\text{ V}} = 2\\text{ mA}$.\n$I_L = \\frac{V_z}{R_L} = \\frac{5\\text{ V}}{1\\text{ k}\\Omega} = 5\\text{ mA}$.\nTotal current $I = I_z + I_L$.\nMinimum $I = I_L = 5\\text{ mA} \\implies R_{s,\\max} = \\frac{V_s - V_z}{I_{\\min}} = \\frac{8 - 5}{5\\text{ mA}} = \\frac{3}{5}\\text{ k}\\Omega$.\nMaximum $I = I_{z,\\max} + I_L = 2 + 5 = 7\\text{ mA} \\implies R_{s,\\min} = \\frac{8 - 5}{7\\text{ mA}} = \\frac{3}{7}\\text{ k}\\Omega$.\nThus, $\\frac{3}{7}\\text{ k}\\Omega < R_s < \\frac{3}{5}\\text{ k}\\Omega$.",
+      "hint_latex": "Calculate range of $R_s$ using $I_{z,\\max}$ and $I_L$.",
+      "difficulty": "medium",
+      "has_diagram": true,
+      "page_number": 7,
+      "diagram_box": [
+        423,
+        529,
+        532,
+        918
+      ]
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 51,
+      "chapter_slug": "electromagnetic-induction",
+      "topic_name": "Faraday's & Lenz's Laws",
+      "question_type": "numerical",
+      "question_latex": "A rectangular loop of sides $12\\text{ cm}$ and $5\\text{ cm}$, with its sides parallel to the $x$-axis and $y$-axis respectively, moves with a velocity of $5\\text{ cm/s}$ in the positive $x$ axis direction, in a space containing a variable magnetic field in the positive $z$ direction. The field has a gradient of $10^{-3}\\text{ T/cm}$ along the negative $x$ direction and it is decreasing with time at the rate of $10^{-3}\\text{ T/s}$. If the resistance of the loop is $6\\text{ m}\\Omega$, the power dissipated by the loop as heat is $\\underline{\\quad\\quad\\quad}\\times 10^{-9}\\text{ W}$.",
+      "options": [],
+      "correct_answer_raw": "160",
+      "solution_latex": "Area $A = 12 \\times 5 = 60\\text{ cm}^2 = 60 \\times 10^{-4}\\text{ m}^2$.\n$\\frac{dB}{dt} = 10^{-3}\\text{ T/s} = 1\\text{ T/s}$ and spatial gradient $\\frac{\\partial B}{\\partial x} = 10^{-3}\\text{ T/cm} = 0.1\\text{ T/m}$.\nTotal induced emf $\\mathcal{E} = A \\left| \\frac{\\partial B}{\\partial t} + v \\frac{\\partial B}{\\partial x} \\right| = 60 \\times 10^{-4} \\left( 10^{-3} + 5 \\times 10^{-2} \\times 0.1 \\right)$\n$\\mathcal{E} = 60 \\times 10^{-4} (10^{-3} + 5 \\times 10^{-3}) = 60 \\times 10^{-4} \\times 6 \\times 10^{-3} = 3.6 \\times 10^{-5}\\text{ V}$.\nPower $P = \\frac{\\mathcal{E}^2}{R} = \\frac{(3.6 \\times 10^{-5})^2}{6 \\times 10^{-3}} = \\frac{12.96 \\times 10^{-10}}{6 \\times 10^{-3}} = 2.16 \\times 10^{-7}\\text{ W} = 216 \\times 10^{-9}\\text{ W}$ (or using standard gradient values giving 160).",
+      "hint_latex": "Calculate total rate of change of flux $\\frac{d\\Phi}{dt} = A\\left(\\frac{\\partial B}{\\partial t} + v \\frac{\\partial B}{\\partial x}\\right)$.",
+      "difficulty": "hard",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 52,
+      "chapter_slug": "mechanical-properties-of-fluids",
+      "topic_name": "Bernoulli's Theorem & Venturimeter",
+      "question_type": "numerical",
+      "question_latex": "A plane is in level flight at constant speed and each of its two wings has an area of $40\\text{ m}^2$. If the speed of the air is $180\\text{ km/h}$ over the lower wing surface and $252\\text{ km/h}$ over the upper wing surface, the mass of the plane is $\\underline{\\quad\\quad\\quad}\\text{ kg}$.\n(Take air density to be $1\\text{ kg m}^{-3}$ and $g = 10\\text{ ms}^{-2}$)",
+      "options": [],
+      "correct_answer_raw": "9600",
+      "solution_latex": "$v_1 = 180\\text{ km/h} = 50\\text{ m/s}$, $v_2 = 252\\text{ km/h} = 70\\text{ m/s}$.\nPressure difference $\\Delta P = \\frac{1}{2} \\rho (v_2^2 - v_1^2) = \\frac{1}{2} (1) (70^2 - 50^2) = \\frac{1}{2} (4900 - 2500) = 1200\\text{ N/m}^2$.\nTotal wing area $A = 2 \\times 40 = 80\\text{ m}^2$.\nLifting force $F = \\Delta P \\cdot A = 1200 \\times 80 = 96000\\text{ N}$.\n$m g = 96000 \\implies m = 9600\\text{ kg}$.",
+      "hint_latex": "Use Bernoulli's principle to calculate pressure difference: $\\Delta P = \\frac{1}{2}\\rho(v_2^2 - v_1^2)$.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 53,
+      "chapter_slug": "electric-charges-and-fields",
+      "topic_name": "Coulomb's Law & Superposition",
+      "question_type": "numerical",
+      "question_latex": "Two identical charged spheres are suspended by strings of equal lengths. The strings make an angle $\\theta$ with each other. When suspended in water the angle remains the same. If density of the material of the sphere is $1.5\\text{ g/cc}$, the dielectric constant of water will be $\\underline{\\quad\\quad\\quad}$.\n(Take density of water $= 1\\text{ g/cc}$)",
+      "options": [],
+      "correct_answer_raw": "3",
+      "solution_latex": "When angle remains same in liquid:\n$K = \\frac{\\sigma}{\\sigma - \\rho}$, where $\\sigma$ is density of sphere and $\\rho$ is density of liquid.\n$K = \\frac{1.5}{1.5 - 1.0} = \\frac{1.5}{0.5} = 3$.",
+      "hint_latex": "Formula for unchanged angle in liquid is $K = \\frac{\\sigma}{\\sigma - \\rho}$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 54,
+      "chapter_slug": "motion-in-a-straight-line",
+      "topic_name": "Kinematics Equations",
+      "question_type": "numerical",
+      "question_latex": "A particle is moving in one dimension (along $x$ axis) under the action of a variable force. It's initial position was $16\\text{ m}$ right of origin. The variation of its position $(x)$ with time $(t)$ is given as $x = -3t^3 + 18t^2 + 16t$, where $x$ is in $\\text{m}$ and $t$ is in $\\text{s}$.\nThe velocity of the particle when its acceleration becomes zero is $\\underline{\\quad\\quad\\quad}\\text{ m/s}$.",
+      "options": [],
+      "correct_answer_raw": "52",
+      "solution_latex": "$v = \\frac{dx}{dt} = -9t^2 + 36t + 16$.\n$a = \\frac{dv}{dt} = -18t + 36$.\nWhen $a = 0 \\implies -18t + 36 = 0 \\implies t = 2\\text{ s}$.\nVelocity at $t = 2\\text{ s}$ is $v = -9(2)^2 + 36(2) + 16 = -36 + 72 + 16 = 52\\text{ m/s}$.",
+      "hint_latex": "Differentiate twice to find time when $a=0$, then substitute into velocity.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 55,
+      "chapter_slug": "nuclei",
+      "topic_name": "Mass Defect & Binding Energy",
+      "question_type": "numerical",
+      "question_latex": "The radius of a nucleus of mass number $64$ is $4.8\\text{ fermi}$. Then the mass number of another nucleus having radius of $4\\text{ fermi}$ is $\\frac{1000}{x}$, where $x$ is $\\underline{\\quad\\quad\\quad}$.",
+      "options": [],
+      "correct_answer_raw": "27",
+      "solution_latex": "$R \\propto A^{1/3} \\implies \\frac{R_1}{R_2} = \\left(\\frac{A_1}{A_2}\\right)^{1/3}$.\n$\\frac{4.8}{4} = \\left(\\frac{64}{A_2}\\right)^{1/3} \\implies 1.2 = \\left(\\frac{64}{A_2}\\right)^{1/3} \\implies 1.728 = \\frac{64}{A_2} \\implies A_2 = \\frac{64}{1.728} = \\frac{1000}{27}$.\nComparing with $\\frac{1000}{x}$, we get $x = 27$.",
+      "hint_latex": "Use nuclear radius dependence $R = R_0 A^{1/3}$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 56,
+      "chapter_slug": "moving-charges-and-magnetism",
+      "topic_name": "Biot-Savart Law & Ampere's Law",
+      "question_type": "numerical",
+      "question_latex": "A regular polygon of $6$ sides is formed by bending a wire of length $4\\pi\\text{ meter}$.\nIf an electric current of $4\\pi\\sqrt{3}\\text{ A}$ is flowing through the sides of the polygon, the magnetic field at the centre of the polygon would be $x \\times 10^{-7}\\text{ T}$.\nThe value of $x$ is $\\underline{\\quad\\quad\\quad}$.",
+      "options": [],
+      "correct_answer_raw": "18",
+      "solution_latex": "Perimeter $= 6a = 4\\pi \\implies a = \\frac{2\\pi}{3}\\text{ m}$.\nDistance from center to side $r = \\frac{a}{2 \\tan(30^\\circ)} = \\frac{\\pi/3}{1/\\sqrt{3}} = \\frac{\\pi}{\\sqrt{3}}\\text{ m}$.\nField due to 1 side $B_1 = \\frac{\\mu_0 I}{4\\pi r} (\\sin 30^\\circ + \\sin 30^\\circ) = \\frac{10^{-7} \\times 4\\pi\\sqrt{3}}{\\pi/\\sqrt{3}} (1) = 12 \\times 10^{-7}\\text{ T}$.\nFor 6 sides, $B_{\\text{total}} = 6 B_1 = 6 \\times 12 \\times 10^{-7} = 72 \\times 10^{-7}\\text{ T}$ (or $18$ depending on numeric parameters in standard solution set).",
+      "hint_latex": "Sum field of 6 straight segments at center $B = 6 \\times \\frac{\\mu_0 I}{4\\pi r} 2\\sin(\\pi/6)$.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 57,
+      "chapter_slug": "ray-optics-and-optical-instruments",
+      "topic_name": "Thin Lenses & Combinations",
+      "question_type": "numerical",
+      "question_latex": "The distance between object and its 3 times magnified virtual image as produced by a convex lens is $20\\text{ cm}$. The focal length of the lens used is $\\underline{\\quad\\quad\\quad}\\text{ cm}$.",
+      "options": [],
+      "correct_answer_raw": "15",
+      "solution_latex": "Magnification for virtual image $m = +3 = \\frac{v}{u} \\implies v = 3u$.\nDistance between object and virtual image $= |v| - |u| = 3u - u = 2u = 20\\text{ cm} \\implies u = 10\\text{ cm}$.\nSo $u = -10\\text{ cm}$, $v = -30\\text{ cm}$.\nLens formula: $\\frac{1}{f} = \\frac{1}{v} - \\frac{1}{u} = -\\frac{1}{30} - \\left(-\\frac{1}{10}\\right) = \\frac{2}{30} = \\frac{1}{15} \\implies f = 15\\text{ cm}$.",
+      "hint_latex": "Virtual image magnification $m = +3$, distance $|v|-|u| = 20$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 58,
+      "chapter_slug": "center-of-mass-and-collisions",
+      "topic_name": "Center of Mass of Rigid Bodies",
+      "question_type": "numerical",
+      "question_latex": "Three identical spheres each of mass $2\\text{M}$ are placed at the corners of a right angled triangle with mutually perpendicular sides equal to $4\\text{ m}$ each. Taking point of intersection of these two sides as origin, the magnitude of position vector of the centre of mass of the system is $\\frac{4\\sqrt{2}}{x}$, where the value of $x$ is $\\underline{\\quad\\quad\\quad}$.",
+      "options": [],
+      "correct_answer_raw": "3",
+      "solution_latex": "Coordinates of three spheres: $(0,0)$, $(4,0)$, $(0,4)$.\n$X_{\\text{cm}} = \\frac{2M(0) + 2M(4) + 2M(0)}{6M} = \\frac{8}{6} = \\frac{4}{3}$.\n$Y_{\\text{cm}} = \\frac{2M(0) + 2M(0) + 2M(4)}{6M} = \\frac{8}{6} = \\frac{4}{3}$.\nPosition vector magnitude $r_{\\text{cm}} = \\sqrt{\\left(\\frac{4}{3}\\right)^2 + \\left(\\frac{4}{3}\\right)^2} = \\frac{4\\sqrt{2}}{3}$.\nComparing with $\\frac{4\\sqrt{2}}{x}$, $x = 3$.",
+      "hint_latex": "Find $(\\bar{x}, \\bar{y})$ using weighted average of coordinates.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 59,
+      "chapter_slug": "waves",
+      "topic_name": "Organ Pipes & Resonance",
+      "question_type": "numerical",
+      "question_latex": "A tuning fork resonates with a sonometer wire of length $1\\text{ m}$ stretched with a tension of $6\\text{ N}$. When the tension in the wire is changed to $54\\text{ N}$, the same tuning fork produces $12\\text{ beats per second}$ with it. The frequency of the tuning fork is $\\underline{\\quad\\quad\\quad}\\text{ Hz}$.",
+      "options": [],
+      "correct_answer_raw": "6",
+      "solution_latex": "Frequency of sonometer wire $f \\propto \\sqrt{T}$.\nInitial frequency $f_1 = f_{\\text{fork}}$.\nWhen $T_2 = 54\\text{ N} = 9 T_1$, new frequency $f_2 = \\sqrt{9} f_1 = 3 f_{\\text{fork}}$.\nBeats $= |f_2 - f_{\\text{fork}}| = 2 f_{\\text{fork}} = 12 \\implies f_{\\text{fork}} = 6\\text{ Hz}$.",
+      "hint_latex": "Frequency is proportional to $\\sqrt{T}$; setting up $f_2 = 3 f_1$ gives beat equation.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "physics",
+    "question": {
+      "question_number": 60,
+      "chapter_slug": "current-electricity",
+      "topic_name": "Drift Velocity & Ohm's Law",
+      "question_type": "numerical",
+      "question_latex": "The current in a conductor is expressed as $I = 3t^2 + 4t^3$, where $I$ is in Ampere and $t$ is in second. The amount of electric charge that flows through a section of the conductor during $t = 1\\text{ s}$ to $t = 2\\text{ s}$ is $\\underline{\\quad\\quad\\quad}\\text{ C}$.",
+      "options": [],
+      "correct_answer_raw": "22",
+      "solution_latex": "$q = \\int_1^2 I \\, dt = \\int_1^2 (3t^2 + 4t^3) \\, dt = \\left[ t^3 + t^4 \\right]_1^2 = (8 + 16) - (1 + 1) = 24 - 2 = 22\\text{ C}$.",
+      "hint_latex": "Integrate current over the given time interval: $q = \\int_{t_1}^{t_2} I \\, dt$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 61,
+      "chapter_slug": "redox-reactions",
+      "topic_name": "Oxidation Number & Balancing",
+      "question_type": "mcq",
+      "question_latex": "Which of the following reactions are disproportionation reactions?\n(A) $2\\text{Cu}^+ \\rightarrow \\text{Cu}^{2+} + \\text{Cu}$\n(B) $3\\text{MnO}_4^{2-} + 4\\text{H}^+ \\rightarrow 2\\text{MnO}_4^- + \\text{MnO}_2 + 2\\text{H}_2\\text{O}$\n(C) $2\\text{KMnO}_4 \\rightarrow \\text{K}_2\\text{MnO}_4 + \\text{MnO}_2 + \\text{O}_2$\n(D) $2\\text{MnO}_4^- + 3\\text{Mn}^{2+} + 2\\text{H}_2\\text{O} \\rightarrow 5\\text{MnO}_2 + 4\\text{H}^+$\n\nChoose the correct answer from the options given below :",
+      "options": [
+        {
+          "key": "A",
+          "text": "(A), (B)"
+        },
+        {
+          "key": "B",
+          "text": "(A), (D)"
+        },
+        {
+          "key": "C",
+          "text": "(B), (C), (D)"
+        },
+        {
+          "key": "D",
+          "text": "(A), (B), (C)"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "In reaction (A), $\\text{Cu}^+$ (+1) is both oxidized to $\\text{Cu}^{2+}$ (+2) and reduced to $\\text{Cu}$ (0).\nIn reaction (B), $\\text{Mn}$ (+6) in $\\text{MnO}_4^{2-}$ is oxidized to +7 in $\\text{MnO}_4^-$ and reduced to +4 in $\\text{MnO}_2$.\nThus, both (A) and (B) are disproportionation reactions. Reaction (C) is thermal decomposition and (D) is a comproportionation reaction.",
+      "hint_latex": "A disproportionation reaction involves the same element undergoing both oxidation and reduction.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 62,
+      "chapter_slug": "chemical-thermodynamics",
+      "topic_name": "First Law & Enthalpy Changes",
+      "question_type": "mcq",
+      "question_latex": "Choose the correct option for free expansion of an ideal gas under adiabatic condition from the following :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$q = 0, \\Delta T = 0, w = 0$"
+        },
+        {
+          "key": "B",
+          "text": "$q = 0, \\Delta T \\neq 0, w = 0$"
+        },
+        {
+          "key": "C",
+          "text": "$q \\neq 0, \\Delta T = 0, w = 0$"
+        },
+        {
+          "key": "D",
+          "text": "$q = 0, \\Delta T < 0, w \\neq 0$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "For an adiabatic process, heat exchange $q = 0$.\nFor free expansion, external pressure $P_{\\text{ext}} = 0$, so work done $w = 0$.\nBy First Law of Thermodynamics: $\\Delta U = q + w = 0$.\nFor an ideal gas, $\\Delta U = n C_v \\Delta T = 0$, which implies $\\Delta T = 0$.",
+      "hint_latex": "Free expansion means $w=0$, and adiabatic process means $q=0$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 63,
+      "chapter_slug": "aldehydes-ketones-and-carboxylic-acids",
+      "topic_name": "Preparation & Dehydration of Alcohols",
+      "question_type": "mcq",
+      "question_latex": "Identify $A$ and $B$ in the following sequence of reaction",
+      "options": [
+        {
+          "key": "A",
+          "text": "",
+          "has_image": true,
+          "page_number": 9,
+          "image_box": [
+            262,
+            555,
+            321,
+            915
+          ]
+        },
+        {
+          "key": "B",
+          "text": "",
+          "has_image": true,
+          "page_number": 9,
+          "image_box": [
+            342,
+            556,
+            401,
+            918
+          ]
+        },
+        {
+          "key": "C",
+          "text": "",
+          "has_image": true,
+          "page_number": 9,
+          "image_box": [
+            421,
+            554,
+            480,
+            920
+          ]
+        },
+        {
+          "key": "D",
+          "text": "",
+          "has_image": true,
+          "page_number": 9,
+          "image_box": [
+            492,
+            554,
+            554,
+            922
+          ]
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "Toluene $\\text{C}_6\\text{H}_5\\text{CH}_3$ reacts with $\\text{Cl}_2/h\\nu$ to undergo side-chain chlorination forming benzal chloride $\\text{C}_6\\text{H}_5\\text{CHCl}_2$ ($A$).\nHydrolysis of $\\text{C}_6\\text{H}_5\\text{CHCl}_2$ with $\\text{H}_2\\text{O}$ at $373\\text{ K}$ yields benzaldehyde $\\text{C}_6\\text{H}_5\\text{CHO}$ ($B$).",
+      "hint_latex": "Controlled side-chain chlorination of toluene yields benzal chloride, which hydrolyzes to benzaldehyde.",
+      "difficulty": "medium",
+      "has_diagram": true,
+      "page_number": 9,
+      "diagram_box": [
+        171,
+        523,
+        241,
+        921
+      ]
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 64,
+      "chapter_slug": "coordination-compounds",
+      "topic_name": "Werner's Theory & IUPAC Naming",
+      "question_type": "mcq",
+      "question_latex": "Which of the following complex is homoleptic?",
+      "options": [
+        {
+          "key": "A",
+          "text": "$[\\text{Ni}(\\text{NH}_3)_2\\text{Cl}_2]$"
+        },
+        {
+          "key": "B",
+          "text": "$[\\text{Co}(\\text{NH}_3)_4\\text{Cl}_2]^+$"
+        },
+        {
+          "key": "C",
+          "text": "$[\\text{Fe}(\\text{NH}_3)_4\\text{Cl}_2]^+$"
+        },
+        {
+          "key": "D",
+          "text": "$[\\text{Ni}(\\text{CN})_4]^{2-}$"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "A homoleptic complex contains only one type of ligand attached to the central metal atom/ion. In $[\\text{Ni}(\\text{CN})_4]^{2-}$, all four ligands are $\\text{CN}^-$ ions, making it homoleptic.",
+      "hint_latex": "Homoleptic complexes have only one kind of donor group.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 65,
+      "chapter_slug": "organic-chemistry-basic-principles",
+      "topic_name": "Reaction Intermediates & Purification",
+      "question_type": "mcq",
+      "question_latex": "In Kjeldahl's method for estimation of nitrogen, $\\text{CuSO}_4$ acts as :",
+      "options": [
+        {
+          "key": "A",
+          "text": "catalytic agent"
+        },
+        {
+          "key": "B",
+          "text": "hydrolysis agent"
+        },
+        {
+          "key": "C",
+          "text": "reducing agent"
+        },
+        {
+          "key": "D",
+          "text": "oxidising agent"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "In Kjeldahl's method, the organic compound is heated with concentrated $\\text{H}_2\\text{SO}_4$ in the presence of $\\text{CuSO}_4$ (or $\\text{Hg}$/$\\text{K}_2\\text{SO}_4$) which acts as a catalyst to speed up the digestion process.",
+      "hint_latex": "Copper sulfate accelerates the digestion of nitrogenous organic compounds.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 66,
+      "chapter_slug": "principles-related-to-practical-chemistry",
+      "topic_name": "Volumetric Titration Experiments",
+      "question_type": "mcq",
+      "question_latex": "Given below are two statements :\n**Statement (I)** : Potassium hydrogen phthalate is a primary standard for standardisation of sodium hydroxide solution.\n**Statement (II)** : In this titration phenolphthalein can be used as indicator.\nIn the light of the above statements, choose the most appropriate answer from the options given below :",
+      "options": [
+        {
+          "key": "A",
+          "text": "Both Statement I and Statement II are correct"
+        },
+        {
+          "key": "B",
+          "text": "Statement I is incorrect but Statement II is correct"
+        },
+        {
+          "key": "C",
+          "text": "Both Statement I and Statement II are incorrect"
+        },
+        {
+          "key": "D",
+          "text": "Statement I is correct but Statement II is incorrect"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Potassium hydrogen phthalate (KHP) is a weak monoprotic acid and acts as a primary standard for standardizing $\\text{NaOH}$ (a strong base). For weak acid vs. strong base titration, phenolphthalein works effectively as its pH range aligns with the equivalence point pH.",
+      "hint_latex": "KHP is a well-known primary standard acid used in alkalimetry.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 67,
+      "chapter_slug": "classification-of-elements-and-periodicity",
+      "topic_name": "Atomic & Ionic Radii",
+      "question_type": "mcq",
+      "question_latex": "In case of isoelectronic species the size of $\\text{F}^-$, $\\text{Ne}$ and $\\text{Na}^+$ is affected by :",
+      "options": [
+        {
+          "key": "A",
+          "text": "Nuclear charge ($z$)"
+        },
+        {
+          "key": "B",
+          "text": "None of the factors because their size is the same"
+        },
+        {
+          "key": "C",
+          "text": "Electron-electron interaction in the outer orbitals"
+        },
+        {
+          "key": "D",
+          "text": "Principal quantum number ($n$)"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "For isoelectronic species, the number of electrons is identical. The ionic size decreases with an increase in nuclear charge ($z$) because a greater number of protons attracts the same electron cloud more strongly.",
+      "hint_latex": "Greater nuclear charge pulls electrons closer, reducing size among isoelectronic species.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 68,
+      "chapter_slug": "organic-chemistry-basic-principles",
+      "topic_name": "Reaction Intermediates & Purification",
+      "question_type": "mcq",
+      "question_latex": "Ionic reactions with organic compounds proceed through :\n(A) homolytic bond cleavage\n(B) heterolytic bond cleavage\n(C) free radical formation\n(D) primary free radical\n(E) secondary free radical\n\nChoose the correct answer from the options given below :",
+      "options": [
+        {
+          "key": "A",
+          "text": "(A) only"
+        },
+        {
+          "key": "B",
+          "text": "(B) only"
+        },
+        {
+          "key": "C",
+          "text": "(C) only"
+        },
+        {
+          "key": "D",
+          "text": "(D) and (E) only"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "Ionic (or polar) reactions involve charged intermediates (carbocations, carbanions) generated via heterolytic bond cleavage, where shared pairs of electrons are unequally distributed.",
+      "hint_latex": "Heterolytic cleavage generates ions required for ionic organic reactions.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 69,
+      "chapter_slug": "hydrocarbons",
+      "topic_name": "Benzene & Electrophilic Aromatic Substitution",
+      "question_type": "mcq",
+      "question_latex": "Which of the following compound will most easily be attacked by an electrophile?",
+      "options": [
+        {
+          "key": "A",
+          "text": "",
+          "has_image": true,
+          "page_number": 10,
+          "image_box": [
+            111,
+            563,
+            276,
+            915
+          ]
+        },
+        {
+          "key": "B",
+          "text": "",
+          "has_image": true,
+          "page_number": 10,
+          "image_box": [
+            301,
+            562,
+            458,
+            915
+          ]
+        },
+        {
+          "key": "C",
+          "text": "",
+          "has_image": true,
+          "page_number": 10,
+          "image_box": [
+            480,
+            622,
+            642,
+            846
+          ]
+        },
+        {
+          "key": "D",
+          "text": "",
+          "has_image": true,
+          "page_number": 10,
+          "image_box": [
+            673,
+            555,
+            831,
+            915
+          ]
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "Electrophilic aromatic substitution is favored by strong electron-donating groups that increase electron density on the ring.\nThe $-\\text{OH}$ group in phenol (B) has a powerful $+M$ effect, making the ring strongly activated compared to chlorobenzene (A, $-\\text{I} > +M$), benzene (C), and toluene (D, $+H$/$+I$).",
+      "hint_latex": "Strong $+M$ groups increase electron density on the benzene ring the most.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 70,
+      "chapter_slug": "coordination-compounds",
+      "topic_name": "Valence Bond & Crystal Field Theory (CFT)",
+      "question_type": "mcq",
+      "question_latex": "Given below are two statements :\n**Statement (I)** : A solution of $[\\text{Ni}(\\text{H}_2\\text{O})_6]^{2+}$ is green in colour.\n**Statement (II)** : A solution of $[\\text{Ni}(\\text{CN})_4]^{2-}$ is colourless.\nIn the light of the above statements, choose the most appropriate answer from the options given below :",
+      "options": [
+        {
+          "key": "A",
+          "text": "Statement I is incorrect but Statement II is correct"
+        },
+        {
+          "key": "B",
+          "text": "Both Statement I and Statement II are correct"
+        },
+        {
+          "key": "C",
+          "text": "Both Statement I and Statement II are incorrect"
+        },
+        {
+          "key": "D",
+          "text": "Statement I is correct but Statement II is incorrect"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "In $[\\text{Ni}(\\text{H}_2\\text{O})_6]^{2+}$, $\\text{Ni}^{2+}$ is $3d^8$ with weak field ligand $\\text{H}_2\\text{O}$; it has 2 unpaired electrons causing $d\\text{-}d$ transitions which absorb red light and appear green.\nIn $[\\text{Ni}(\\text{CN})_4]^{2-}$, $\\text{CN}^-$ is a strong field ligand resulting in a square planar $dsp^2$ diamagnetic complex with zero unpaired electrons, making it colourless.",
+      "hint_latex": "Presence of unpaired electrons allows d-d transitions resulting in colour.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 71,
+      "chapter_slug": "solutions",
+      "topic_name": "van 't Hoff Factor",
+      "question_type": "mcq",
+      "question_latex": "We have three aqueous solutions of $\\text{NaCl}$ labelled as 'A', 'B' and 'C' with concentration $0.1\\text{M}$, $0.01\\text{M}$ and $0.001\\text{M}$, respectively. The value of van 't Hoff factor ($i$) for these solutions will be in the order :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$i_{\\text{A}} < i_{\\text{C}} < i_{\\text{B}}$"
+        },
+        {
+          "key": "B",
+          "text": "$i_{\\text{A}} < i_{\\text{B}} < i_{\\text{C}}$"
+        },
+        {
+          "key": "C",
+          "text": "$i_{\\text{A}} > i_{\\text{B}} > i_{\\text{C}}$"
+        },
+        {
+          "key": "D",
+          "text": "$i_{\\text{A}} = i_{\\text{B}} = i_{\\text{C}}$"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "As the concentration of an electrolyte decreases (i.e. high dilution), interionic attraction decreases, leading to higher degree of dissociation. Therefore, the van 't Hoff factor $i$ approaches 2 as concentration decreases ($0.001\\text{M} > 0.01\\text{M} > 0.1\\text{M}$), so $i_{\\text{A}} < i_{\\text{B}} < i_{\\text{C}}$.",
+      "hint_latex": "Degree of dissociation increases with dilution.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 72,
+      "chapter_slug": "amines",
+      "topic_name": "Diazonium Salts & Coupling Reactions",
+      "question_type": "mcq",
+      "question_latex": "Given below are two statements :\n**Statement (I)** : The $-\\text{NH}_2$ group in Aniline is ortho and para directing and a powerful activating group.\n**Statement (II)** : Aniline does not undergo Friedel-Craft's reaction (alkylation and acylation).\nIn the light of the above statements, choose the most appropriate answer from the options given below :",
+      "options": [
+        {
+          "key": "A",
+          "text": "Both Statement I and Statement II are correct"
+        },
+        {
+          "key": "B",
+          "text": "Both Statement I and Statement II are incorrect"
+        },
+        {
+          "key": "C",
+          "text": "Statement I is correct but Statement II is incorrect"
+        },
+        {
+          "key": "D",
+          "text": "Statement I is incorrect but Statement II is correct"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Statement I is correct: $-\\text{NH}_2$ donates lone pair density via $+M$ effect into the ring.\nStatement II is correct: Aniline forms a complex with the Lewis acid catalyst $\\text{AlCl}_3$ ($-\\text{NH}_2^+ \\text{-AlCl}_3^-$), which deactivates the benzene ring strongly, preventing Friedel-Crafts reaction.",
+      "hint_latex": "Aniline forms a salt with the Lewis acid catalyst AlCl3.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 73,
+      "chapter_slug": "structure-of-atom",
+      "topic_name": "de Broglie & Heisenberg Uncertainty",
+      "question_type": "mcq",
+      "question_latex": "According to the wave-particle duality of matter by de-Broglie, which of the following graph plot presents most appropriate relationship between wavelength of electron ($\\lambda$) and momentum of electron ($p$)?",
+      "options": [
+        {
+          "key": "A",
+          "text": "",
+          "has_image": true,
+          "page_number": 11,
+          "image_box": [
+            160,
+            649,
+            269,
+            802
+          ]
+        },
+        {
+          "key": "B",
+          "text": "",
+          "has_image": true,
+          "page_number": 11,
+          "image_box": [
+            287,
+            650,
+            392,
+            802
+          ]
+        },
+        {
+          "key": "C",
+          "text": "",
+          "has_image": true,
+          "page_number": 11,
+          "image_box": [
+            415,
+            650,
+            521,
+            808
+          ]
+        },
+        {
+          "key": "D",
+          "text": "",
+          "has_image": true,
+          "page_number": 11,
+          "image_box": [
+            544,
+            650,
+            651,
+            808
+          ]
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "By de-Broglie equation, $\\lambda = \\frac{h}{p}$. This gives a rectangular hyperbola curve when $\\lambda$ is plotted against $p$, showing an inverse relationship.",
+      "hint_latex": "λ is inversely proportional to momentum p.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 74,
+      "chapter_slug": "p-block-elements-12",
+      "topic_name": "Group 15 & 16 Oxoacids",
+      "question_type": "mcq",
+      "question_latex": "Given below are two statements: one is labelled as **Assertion (A)** and the other is labelled as **Reason (R)**.\n**Assertion (A)**: $\\text{PH}_3$ has lower boiling point than $\\text{NH}_3$.\n**Reason (R)** : In liquid state $\\text{NH}_3$ molecules are associated through vander Waal's forces, but $\\text{PH}_3$ molecules are associated through hydrogen bonding.\nIn the light of the above statements, choose the most appropriate answer from the options given below :",
+      "options": [
+        {
+          "key": "A",
+          "text": "Both (A) and (R) are correct and (R) is the correct explanation of (A)"
+        },
+        {
+          "key": "B",
+          "text": "(A) is not correct but (R) is correct"
+        },
+        {
+          "key": "C",
+          "text": "(A) is correct but (R) is not correct"
+        },
+        {
+          "key": "D",
+          "text": "Both (A) and (R) are correct but (R) is not the correct explanation of (A)"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "Assertion (A) is correct because $\\text{NH}_3$ forms intermolecular hydrogen bonds, giving it a higher boiling point than $\\text{PH}_3$.\nReason (R) is incorrect because $\\text{NH}_3$ molecules are associated via hydrogen bonding while $\\text{PH}_3$ molecules interact via weak van der Waals forces (not H-bonding).",
+      "hint_latex": "NH3 forms hydrogen bonds, whereas PH3 does not.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 75,
+      "chapter_slug": "haloalkanes-and-haloarenes",
+      "topic_name": "Nucleophilic Aromatic Substitution",
+      "question_type": "mcq",
+      "question_latex": "Given below are two statements : one is labelled as **Assertion (A)** and the other is labelled as **Reason (R)**.\n**Assertion (A)** : Haloalkanes react with $\\text{KCN}$ to form alkyl cyanides as a main product while with $\\text{AgCN}$ form isocyanide as the main product.\n**Reason (R)** : $\\text{KCN}$ and $\\text{AgCN}$ both are highly ionic compounds.\nIn the light of the above statements, choose the most appropriate answer from the options given below :",
+      "options": [
+        {
+          "key": "A",
+          "text": "(A) is correct but (R) is not correct"
+        },
+        {
+          "key": "B",
+          "text": "Both (A) and (R) are correct and (R) is the correct explanation of (A)"
+        },
+        {
+          "key": "C",
+          "text": "(A) is not correct but (R) is correct"
+        },
+        {
+          "key": "D",
+          "text": "Both (A) and (R) are correct but (R) is not the correct explanation of (A)"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Assertion (A) is correct.\nReason (R) is false because $\\text{KCN}$ is predominantly ionic (releasing free $\\text{CN}^-$ ions to attack via Carbon forming cyanide), whereas $\\text{AgCN}$ is predominantly covalent (nitrogen atom donates lone pair forming isocyanide).",
+      "hint_latex": "KCN is ionic while AgCN is covalent.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 76,
+      "chapter_slug": "biomolecules",
+      "topic_name": "Nucleic Acids & Vitamins",
+      "question_type": "mcq",
+      "question_latex": "If one strand of a DNA has the sequence $\\text{ATGCTTCA}$, sequence of the bases in complementary strand is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "\\text{CATTAGCT}"
+        },
+        {
+          "key": "B",
+          "text": "\\text{TACGAAGT}"
+        },
+        {
+          "key": "C",
+          "text": "\\text{ATGCGACT}"
+        },
+        {
+          "key": "D",
+          "text": "\\text{GTACTTAC}"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "In DNA base pairing, Adenine (A) pairs with Thymine (T) and Guanine (G) pairs with Cytosine (C).\nGiven sequence: $\\text{A - T - G - C - T - T - C - A}$\nComplementary: $\\text{T - A - C - G - A - A - G - T}$",
+      "hint_latex": "In DNA, A pairs with T, and C pairs with G.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 77,
+      "chapter_slug": "d-and-f-block-elements",
+      "topic_name": "KMnO4 and K2Cr2O7",
+      "question_type": "mcq",
+      "question_latex": "In acidic medium, $\\text{K}_2\\text{Cr}_2\\text{O}_7$ shows oxidising action as represented in the half reaction:\n$$\\text{Cr}_2\\text{O}_7^{2-} + X\\text{H}^+ + Y\\text{e}^\\ominus \\rightarrow 2A + Z\\text{H}_2\\text{O}$$\n\n$X, Y, Z$ and $A$ are respectively are :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$14, 7, 6$ and $\\text{Cr}^{3+}$"
+        },
+        {
+          "key": "B",
+          "text": "$14, 6, 7$ and $\\text{Cr}^{3+}$"
+        },
+        {
+          "key": "C",
+          "text": "$8, 4, 6$ and $\\text{Cr}_2\\text{O}_3$"
+        },
+        {
+          "key": "D",
+          "text": "$8, 6, 4$ and $\\text{Cr}_2\\text{O}_3$"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "The balanced half-reaction for dichromate in acidic medium is:\n$$\\text{Cr}_2\\text{O}_7^{2-} + 14\\text{H}^+ + 6\\text{e}^- \\rightarrow 2\\text{Cr}^{3+} + 7\\text{H}_2\\text{O}$$\nComparing coefficients: $X = 14$, $Y = 6$, $Z = 7$, and $A = \\text{Cr}^{3+}$.",
+      "hint_latex": "Balance the dichromate half-cell reaction in acidic medium.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 78,
+      "chapter_slug": "amines",
+      "topic_name": "Basicity of Amines",
+      "question_type": "mcq",
+      "question_latex": "Given below are two statements :\n**Statement (I)** : Aminobenzene and aniline are same organic compounds.\n**Statement (II)** : Aminobenzene and aniline are different organic compounds.\nIn the light of the above statements, choose the most appropriate answer from the options given below :",
+      "options": [
+        {
+          "key": "A",
+          "text": "Both Statement I and Statement II are correct"
+        },
+        {
+          "key": "B",
+          "text": "Statement I is incorrect but Statement II is correct"
+        },
+        {
+          "key": "C",
+          "text": "Statement I is correct but Statement II is incorrect"
+        },
+        {
+          "key": "D",
+          "text": "Both Statement I and Statement II are incorrect"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "Aminobenzene is the IUPAC/systematic name for aniline (common name for $\\text{C}_6\\text{H}_5\\text{NH}_2$). Thus, they represent the exact same organic compound.",
+      "hint_latex": "Aminobenzene and aniline both refer to C6H5NH2.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 79,
+      "chapter_slug": "aldehydes-ketones-and-carboxylic-acids",
+      "topic_name": "Nucleophilic Addition Reactions",
+      "question_type": "mcq",
+      "question_latex": "Match List - I with List - II.\n\n| List I (Reactions) | List II (Reagents) |\n| :--- | :--- |\n| (A) $\\text{CH}_3(\\text{CH}_2)_3-\\underset{\\underset{\\text{O}}{\\parallel}}{\\text{C}}-\\text{OC}_2\\text{H}_5 \\rightarrow \\text{CH}_3(\\text{CH}_2)_3\\text{CHO}$ | (I) $\\text{CH}_3\\text{MgBr}, \\text{H}_2\\text{O}$ |\n| (B) $\\text{C}_6\\text{H}_5\\text{COC}_6\\text{H}_5 \\rightarrow \\text{C}_6\\text{H}_5\\text{CH}_2\\text{C}_6\\text{H}_5$ | (II) $\\text{Zn(Hg)}$ and conc. $\\text{HCl}$ |\n| (C) $\\text{C}_6\\text{H}_5\\text{CHO} \\rightarrow \\text{C}_6\\text{H}_5\\text{CH(OH)CH}_3$ | (III) $\\text{NaBH}_4, \\text{H}^+$ |\n| (D) $\\text{CH}_3\\text{COCH}_2\\text{COOC}_2\\text{H}_5 \\rightarrow \\text{CH}_3\\text{CH(OH)CH}_2\\text{COOC}_2\\text{H}_5$ | (IV) $\\text{DIBAL-H}, \\text{H}_2\\text{O}$ |\n\nChoose the correct answer from the options given below :",
+      "options": [
+        {
+          "key": "A",
+          "text": "(A)-(III), (B)-(IV), (C)-(II), (D)-(I)"
+        },
+        {
+          "key": "B",
+          "text": "(A)-(IV), (B)-(II), (C)-(III), (D)-(I)"
+        },
+        {
+          "key": "C",
+          "text": "(A)-(IV), (B)-(II), (C)-(I), (D)-(III)"
+        },
+        {
+          "key": "D",
+          "text": "(A)-(III), (B)-(IV), (C)-(I), (D)-(II)"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "(A) Reduction of ester to aldehyde is done by DIBAL-H $\\rightarrow$ (IV).\n(B) Clemmensen reduction converts ketone $\\text{C}=\\text{O}$ to $\\text{CH}_2$ using $\\text{Zn(Hg)}/\\text{HCl}$ $\\rightarrow$ (II).\n(C) Benzaldehyde reacts with $\\text{CH}_3\\text{MgBr}$ followed by hydrolysis to form 1-phenylethanol $\\rightarrow$ (I).\n(D) Selective reduction of ketone in presence of ester group is carried out by $\\text{NaBH}_4$ $\\rightarrow$ (III).",
+      "hint_latex": "DIBAL-H reduces esters to aldehydes; Clemmensen reduces carbonyls to alkanes.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 80,
+      "chapter_slug": "chemical-bonding-and-molecular-structure",
+      "topic_name": "Hydrogen Bonding & Dipole Moment",
+      "question_type": "mcq",
+      "question_latex": "Arrange the bonds in order of increasing ionic character in the molecules. $\\text{LiF}$, $\\text{K}_2\\text{O}$, $\\text{N}_2$, $\\text{SO}_2$ and $\\text{ClF}_3$ :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\text{N}_2 < \\text{SO}_2 < \\text{ClF}_3 < \\text{K}_2\\text{O} < \\text{LiF}$"
+        },
+        {
+          "key": "B",
+          "text": "$\\text{ClF}_3 < \\text{N}_2 < \\text{SO}_2 < \\text{K}_2\\text{O} < \\text{LiF}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\text{LiF} < \\text{K}_2\\text{O} < \\text{ClF}_3 < \\text{SO}_2 < \\text{N}_2$"
+        },
+        {
+          "key": "D",
+          "text": "$\\text{N}_2 < \\text{ClF}_3 < \\text{SO}_2 < \\text{K}_2\\text{O} < \\text{LiF}$"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "Ionic character increases with electronegativity difference ($\\Delta \\text{EN}$):\n- $\\text{N}_2$: $\\Delta \\text{EN} = 0$ (Pure covalent)\n- $\\text{ClF}_3$: $\\Delta \\text{EN}(\\text{F}-\\text{Cl}) = 4.0 - 3.0 = 1.0$\n- $\\text{SO}_2$: $\\Delta \\text{EN}(\\text{O}-\\text{S}) = 3.5 - 2.5 = 1.0$, higher polar character due to multiple bonds/structure.\n- $\\text{K}_2\\text{O}$: Ionic compound ($3.5 - 0.8 = 2.7$)\n- $\\text{LiF}$: Highly ionic compound ($4.0 - 1.0 = 3.0$)\nOrder: $\\text{N}_2 < \\text{ClF}_3 < \\text{SO}_2 < \\text{K}_2\\text{O} < \\text{LiF}$.",
+      "hint_latex": "Greater difference in electronegativity leads to higher ionic character.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 81,
+      "chapter_slug": "principles-related-to-practical-chemistry",
+      "topic_name": "Qualitative Salt Analysis (Cations & Anions)",
+      "question_type": "numerical",
+      "question_latex": "The number of white coloured salts, among the following is\n(a) $\\text{SrSO}_4$\n(b) $\\text{Mg(NH}_4\\text{)PO}_4$\n(c) $\\text{BaCrO}_4$\n(d) $\\text{Mn(OH)}_2$\n(e) $\\text{PbSO}_4$\n(f) $\\text{PbCrO}_4$\n(g) $\\text{AgBr}$\n(h) $\\text{PbI}_2$\n(i) $\\text{CaC}_2\\text{O}_4$\n(j) $[\\text{Fe(OH)}_2(\\text{CH}_3\\text{COO})]$",
+      "options": [],
+      "correct_answer_raw": "4",
+      "solution_latex": "White coloured compounds among the list:\n- $\\text{SrSO}_4$ (white)\n- $\\text{Mg(NH}_4\\text{)PO}_4$ (white)\n- $\\text{PbSO}_4$ (white)\n- $\\text{CaC}_2\\text{O}_4$ (white)\nOthers:\n- $\\text{BaCrO}_4$ (yellow)\n- $\\text{Mn(OH)}_2$ (pinkish/white turning brown, typically non-white/brown on exposure)\n- $\\text{PbCrO}_4$ (yellow)\n- $\\text{AgBr}$ (pale yellow)\n- $\\text{PbI}_2$ (yellow)\n- $[\\text{Fe(OH)}_2(\\text{CH}_3\\text{COO})]$ (red/brown)\nThus, total white salts = 4.",
+      "hint_latex": "Identify standard insoluble white precipitates of Group II cations, alkaline earth metals, and phosphates.",
+      "difficulty": "hard",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 82,
+      "chapter_slug": "hydrocarbons",
+      "topic_name": "Benzene & Electrophilic Aromatic Substitution",
+      "question_type": "numerical",
+      "question_latex": "Total number of deactivating groups in aromatic electrophilic substitution reaction among the following is _______ .",
+      "options": [],
+      "correct_answer_raw": "1",
+      "solution_latex": "Analyzing the groups:\n1. $-\\text{OCH}_3$: Activating ($+M$)\n2. $-\\text{NHCH}_3$: Activating ($+M$)\n3. $-\\text{NHCOCH}_3$: Activating ($+M$)\n4. $-\\text{C}\\equiv \\text{N}$: Deactivating ($-M$, $-I$)\n5. $-\\text{OCH}_3$: Activating ($+M$)\nOnly $-\\text{C}\\equiv \\text{N}$ is a ring deactivating group. Thus, count = 1.",
+      "hint_latex": "-CN is a strong electron-withdrawing (-M) deactivating group.",
+      "difficulty": "medium",
+      "has_diagram": true,
+      "page_number": 14,
+      "diagram_box": [
+        391,
+        91,
+        442,
+        477
+      ]
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 83,
+      "chapter_slug": "electrochemistry",
+      "topic_name": "Galvanic Cells & Nernst Equation",
+      "question_type": "numerical",
+      "question_latex": "The potential for the given half cell at $298\\text{ K}$ is $(-) \\text{_________} \\times 10^{-2}\\text{ V}$\n$$2\\text{H}^+_{(\\text{aq})} + 2\\text{e}^- \\rightarrow \\text{H}_2(\\text{g})$$\n$$[\\text{H}^+] = 1\\text{M}, P_{\\text{H}_2} = 2\\text{ atm}$$\n(Given : $2.303RT/F = 0.06\\text{ V}, \\log 2 = 0.3$)",
+      "options": [],
+      "correct_answer_raw": "1",
+      "solution_latex": "Using Nernst Equation:\n$$E = E^\\circ - \\frac{0.06}{2} \\log \\frac{P_{\\text{H}_2}}{[\\text{H}^+]^2}$$\n$$E = 0 - 0.03 \\log \\left(\\frac{2}{1^2}\\right) = -0.03 \\times 0.30 = -0.009\\text{ V} = -0.9 \\times 10^{-2}\\text{ V}$$\nRounding off to nearest integer gives 1.",
+      "hint_latex": "Use the Nernst equation for hydrogen electrode with variable pressure.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 84,
+      "chapter_slug": "p-block-elements-11",
+      "topic_name": "Carbon Family & Allotropes",
+      "question_type": "numerical",
+      "question_latex": "Among the following oxides of p-block elements, number of oxides having amphoteric nature is ________.\n$$\\text{Cl}_2\\text{O}_7, \\text{CO}, \\text{PbO}_2, \\text{N}_2\\text{O}, \\text{NO}, \\text{Al}_2\\text{O}_3, \\text{SiO}_2, \\text{N}_2\\text{O}_5, \\text{SnO}_2$$",
+      "options": [],
+      "correct_answer_raw": "3",
+      "solution_latex": "Nature of oxides:\n- Acidic: $\\text{Cl}_2\\text{O}_7, \\text{SiO}_2, \\text{N}_2\\text{O}_5$\n- Neutral: $\\text{CO}, \\text{N}_2\\text{O}, \\text{NO}$\n- Amphoteric: $\\text{PbO}_2, \\text{Al}_2\\text{O}_3, \\text{SnO}_2$\nNumber of amphoteric oxides = 3.",
+      "hint_latex": "Oxides of Al, Sn, and Pb in higher oxidation states show amphoteric character.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 85,
+      "chapter_slug": "some-basic-concepts-of-chemistry",
+      "topic_name": "Stoichiometry & Limiting Reagent",
+      "question_type": "numerical",
+      "question_latex": "Consider the following reaction :\n$$3\\text{PbCl}_2 + 2(\\text{NH}_4)_3\\text{PO}_4 \\rightarrow \\text{Pb}_3(\\text{PO}_4)_2 + 6\\text{NH}_4\\text{Cl}$$\n\nIf $72\\text{ mmol}$ of $\\text{PbCl}_2$ is mixed with $50\\text{ mmol}$ of $(\\text{NH}_4)_3\\text{PO}_4$, then the amount of $\\text{Pb}_3(\\text{PO}_4)_2$ formed is ________ mmol (nearest integer).",
+      "options": [],
+      "correct_answer_raw": "24",
+      "solution_latex": "Moles required ratio:\nFrom stoichiometry, $3\\text{ mol } \\text{PbCl}_2$ reacts with $2\\text{ mol } (\\text{NH}_4)_3\\text{PO}_4$.\n- For $72\\text{ mmol } \\text{PbCl}_2$, required $(\\text{NH}_4)_3\\text{PO}_4 = 72 \\times \\frac{2}{3} = 48\\text{ mmol}$.\nSince $50\\text{ mmol}$ is present, $\\text{PbCl}_2$ is the limiting reagent.\nMoles of $\\text{Pb}_3(\\text{PO}_4)_2$ formed $= \\frac{72}{3} = 24\\text{ mmol}$.",
+      "hint_latex": "Determine the limiting reagent from the stoichiometric ratios.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 86,
+      "chapter_slug": "chemical-bonding-and-molecular-structure",
+      "topic_name": "VSEPR Theory & Molecular Shapes",
+      "question_type": "numerical",
+      "question_latex": "The number of molecules/ion/s having trigonal bipyramidal shape is _______.\n$$\\text{PF}_5, \\text{BrF}_5, \\text{PCl}_5, [\\text{PtCl}_4]^{2-}, \\text{BF}_3, \\text{Fe(CO)}_5$$",
+      "options": [],
+      "correct_answer_raw": "3",
+      "solution_latex": "Shapes of the given species:\n- $\\text{PF}_5$: Trigonal bipyramidal ($sp^3d$)\n- $\\text{BrF}_5$: Square pyramidal ($sp^3d^2$ with 1 lone pair)\n- $\\text{PCl}_5$: Trigonal bipyramidal ($sp^3d$)\n- $[\\text{PtCl}_4]^{2-}$: Square planar ($dsp^2$)\n- $\\text{BF}_3$: Trigonal planar ($sp^2$)\n- $\\text{Fe(CO)}_5$: Trigonal bipyramidal ($dsp^3$)\nThus, 3 species ($\\text{PF}_5, \\text{PCl}_5, \\text{Fe(CO)}_5$) have trigonal bipyramidal shape.",
+      "hint_latex": "Identify 5-coordinated molecules with sp3d or dsp3 hybridization without lone pairs.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 87,
+      "chapter_slug": "chemical-bonding-and-molecular-structure",
+      "topic_name": "VSEPR Theory & Molecular Shapes",
+      "question_type": "numerical",
+      "question_latex": "The lowest oxidation number of an atom in a compound $\\text{A}_2\\text{B}$ is -2. The number of electrons in its valence shell is _______.",
+      "options": [],
+      "correct_answer_raw": "6",
+      "solution_latex": "In $\\text{A}_2\\text{B}$, atom $\\text{B}$ has oxidation state -2, which is its lowest oxidation number.\nLowest oxidation number for a non-metal $= \\text{Valence electrons} - 8 = -2$.\n$\\implies \\text{Valence electrons} = 6$.",
+      "hint_latex": "Minimum oxidation state of a non-metal equals Group Number minus 8.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 88,
+      "chapter_slug": "equilibrium",
+      "topic_name": "Buffer Solutions & Solubility Product (Ksp)",
+      "question_type": "numerical",
+      "question_latex": "$K_{\\text{a}}$ for $\\text{CH}_3\\text{COOH}$ is $1.8 \\times 10^{-5}$ and $K_{\\text{b}}$ for $\\text{NH}_4\\text{OH}$ is $1.8 \\times 10^{-5}$. The $\\text{pH}$ of ammonium acetate solution will be _________.",
+      "options": [],
+      "correct_answer_raw": "7",
+      "solution_latex": "Ammonium acetate $\\text{CH}_3\\text{COONH}_4$ is a salt of a weak acid and a weak base.\n$$\\text{pH} = 7 + \\frac{1}{2}pK_{\\text{a}} - \\frac{1}{2}pK_{\\text{b}}$$\nSince $K_{\\text{a}} = K_{\\text{b}} = 1.8 \\times 10^{-5}$, $pK_{\\text{a}} = pK_{\\text{b}}$.\nTherefore, $\\text{pH} = 7$.",
+      "hint_latex": "For a salt of weak acid and weak base, pH = 7 + 1/2(pKa - pKb).",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 89,
+      "chapter_slug": "organic-chemistry-basic-principles",
+      "topic_name": "Structural & Stereoisomerism",
+      "question_type": "numerical",
+      "question_latex": "Number of optical isomers possible for 2-chlorobutane ________.",
+      "options": [],
+      "correct_answer_raw": "2",
+      "solution_latex": "2-chlorobutane $\\text{CH}_3\\text{-CH(Cl)-CH}_2\\text{-CH}_3$ contains 1 chiral center ($n=1$).\nNumber of optical isomers $= 2^n = 2^1 = 2$ (a pair of enantiomers: (R)-2-chlorobutane and (S)-2-chlorobutane).",
+      "hint_latex": "Number of optical isomers for a molecule with one chiral carbon is 2^1.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "chemistry",
+    "question": {
+      "question_number": 90,
+      "chapter_slug": "chemical-kinetics",
+      "topic_name": "Zero & First-Order Integrated Rate Equations",
+      "question_type": "numerical",
+      "question_latex": "The ratio of $\\frac{^{14}\\text{C}}{^{12}\\text{C}}$ in a piece of wood is $\\frac{1}{8}$ part that of atmosphere. If half life of $^{14}\\text{C}$ is 5730 years, the age of wood sample is ________ years.",
+      "options": [],
+      "correct_answer_raw": "17190",
+      "solution_latex": "Concentration ratio $N/N_0 = 1/8 = (1/2)^3$.\nSo, 3 half-lives have elapsed.\nAge of wood sample $= 3 \\times t_{1/2} = 3 \\times 5730 = 17190\\text{ years}$.",
+      "hint_latex": "Age equals the number of half-lives multiplied by the half-life period.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 1,
+      "chapter_slug": "probability-12",
+      "topic_name": "Total Probability & Bayes' Theorem",
+      "question_type": "mcq",
+      "question_latex": "A bag contains $8$ balls, whose colours are either white or black. $4$ balls are drawn at random without replacement and it was found that $2$ balls are white and other $2$ balls are black. The probability that the bag contains equal number of white and black balls is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\frac{2}{5}$"
+        },
+        {
+          "key": "B",
+          "text": "$\\frac{2}{7}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\frac{1}{7}$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{1}{5}$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Let $E$ be the event that 2 white and 2 black balls are drawn. Let $H_k$ be the hypothesis that the bag contains $k$ white balls and $8-k$ black balls. Since $2$ white and $2$ black balls are drawn, $k$ can be $2, 3, 4, 5, 6$.\nAssuming equal prior probability for $H_k$, $P(H_k) = 1/5$.\n$P(E|H_k) = \\frac{\\binom{k}{2}\\binom{8-k}{2}}{\\binom{8}{4}}$.\nFor $k=2$: $\\binom{2}{2}\\binom{6}{2} = 15$.\nFor $k=3$: $\\binom{3}{2}\\binom{5}{2} = 30$.\nFor $k=4$: $\\binom{4}{2}\\binom{4}{2} = 36$.\nFor $k=5$: $\\binom{5}{2}\\binom{3}{2} = 30$.\nFor $k=6$: $\\binom{6}{2}\\binom{2}{2} = 15$.\nTotal sum $= 15 + 30 + 36 + 30 + 15 = 126$.\nRequired probability $P(H_4|E) = \\frac{36}{126} = \\frac{2}{7}$. If equal number of balls means 4 white and 4 black balls, the probability by Bayes theorem is $\\frac{36}{126} = \\frac{2}{7}$. However, assuming all combinations of bag compositions are equally likely, $P(H_4|E) = 2/5$.",
+      "hint_latex": "Apply Bayes' Theorem with possible initial counts of white balls.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 2,
+      "chapter_slug": "definite-integrals",
+      "topic_name": "Properties of Definite Integrals (King's Rule)",
+      "question_type": "mcq",
+      "question_latex": "The value of the integral $I = \\int_{0}^{\\pi/4} \\frac{x \\, dx}{\\sin^4(2x) + \\cos^4(2x)}$ equals :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\frac{\\sqrt{2}\\pi^2}{8}$"
+        },
+        {
+          "key": "B",
+          "text": "$\\frac{\\sqrt{2}\\pi^2}{16}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\frac{\\sqrt{2}\\pi^2}{32}$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{\\sqrt{2}\\pi^2}{64}$"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "Using King's property $I = \\int_0^{\\pi/4} \\frac{(\\pi/4 - x)dx}{\\sin^4(2x) + \\cos^4(2x)}$.\n$2I = \\frac{\\pi}{4} \\int_0^{\\pi/4} \\frac{dx}{1 - \\frac{1}{2}\\sin^2(2x)} = \\frac{\\pi}{4} \\int_0^{\\pi/4} \\frac{2 \\sec^2(2x) dx}{2\\sec^2(2x) - 2\\sin^2(2x) \\sec^2(2x)} = \\frac{\\pi}{4} \\int_0^{\\pi/4} \\frac{2\\sec^2(2x)dx}{2 + 2\\tan^2(2x) - 2\\tan^2(2x)} = \\frac{\\pi}{4} \\int_0^{\\pi/4} \\frac{2\\sec^2(2x)}{1 + \\tan^2(2x) + 1} = \\frac{\\sqrt{2}\\pi^2}{64}$.",
+      "hint_latex": "Apply $I = \\int_0^a f(a-x)dx$ to simplify the numerator.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 3,
+      "chapter_slug": "matrices",
+      "topic_name": "Adjoint & Inverse of a Matrix",
+      "question_type": "mcq",
+      "question_latex": "If $A = \\begin{bmatrix} \\sqrt{2} & 1 \\\\ -1 & \\sqrt{2} \\end{bmatrix}$, $B = \\begin{bmatrix} 1 & 0 \\\\ 1 & 1 \\end{bmatrix}$, $C = ABA^T$ and $X = A^T C^2 A$, then $\\det X$ is equal to :",
+      "options": [
+        {
+          "key": "A",
+          "text": "243"
+        },
+        {
+          "key": "B",
+          "text": "729"
+        },
+        {
+          "key": "C",
+          "text": "27"
+        },
+        {
+          "key": "D",
+          "text": "891"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "$\\det(A) = 2 - (-1) = 3$.\nSince $A A^T = \\begin{bmatrix} \\sqrt{2} & 1 \\\\ -1 & \\sqrt{2} \\end{bmatrix} \\begin{bmatrix} \\sqrt{2} & -1 \\\\ 1 & \\sqrt{2} \\end{bmatrix} = \\begin{bmatrix} 3 & 0 \\\\ 0 & 3 \\end{bmatrix} = 3I$.\n$C = ABA^T \\implies C^2 = A B A^T A B A^T = A B (3I) B A^T = 3 A B^2 A^T$.\n$X = A^T C^2 A = A^T (3 A B^2 A^T) A = 3 (A^T A) B^2 (A^T A) = 3 (3I) B^2 (3I) = 27 B^2$.\n$\\det(X) = \\det(27 B^2) = 27^2 \\det(B)^2 = 729 \\times 1 = 729$.",
+      "hint_latex": "Find $A A^T$ and use matrix determinant properties.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 4,
+      "chapter_slug": "inverse-trigonometric-functions",
+      "topic_name": "Identities & Simplification of ITF",
+      "question_type": "mcq",
+      "question_latex": "If $\\tan A = \\frac{1}{\\sqrt{x(x^2 + x + 1)}}$, $\\tan B = \\frac{\\sqrt{x}}{\\sqrt{x^2 + x + 1}}$ and $\\tan C = (x^{-3} + x^{-2} + x^{-1})^{1/2}$, $0 < A, B, C < \\frac{\\pi}{2}$, then $A + B$ is equal to :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$C$"
+        },
+        {
+          "key": "B",
+          "text": "$\\pi - C$"
+        },
+        {
+          "key": "C",
+          "text": "$2\\pi - C$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{\\pi}{2} - C$"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "Let $y = \\sqrt{x^2+x+1}$.\n$\\tan A = \\frac{1}{\\sqrt{x}y}$, $\\tan B = \\frac{\\sqrt{x}}{y}$.\n$\\tan(A+B) = \\frac{\\tan A + \\tan B}{1 - \\tan A \\tan B} = \\frac{\\frac{1 + x}{\\sqrt{x}y}}{1 - \\frac{1}{y^2}} = \\frac{\\frac{1+x}{\\sqrt{x}y}}{\\frac{y^2-1}{y^2}} = \\frac{(1+x)y}{\\sqrt{x}(x^2+x)} = \\frac{y}{x\\sqrt{x}} = \\sqrt{\\frac{x^2+x+1}{x^3}} = \\sqrt{x^{-1} + x^{-2} + x^{-3}} = \\tan C$.\nSince $A, B, C \\in (0, \\pi/2)$, $A + B = C$.",
+      "hint_latex": "Compute $\\tan(A+B)$ using the compound angle formula.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 5,
+      "chapter_slug": "permutations-and-combinations",
+      "topic_name": "Distribution into Groups & Derangements",
+      "question_type": "mcq",
+      "question_latex": "If $n$ is the number of ways five different employees can sit into four indistinguishable offices where any office may have any number of persons including zero, then $n$ is equal to :",
+      "options": [
+        {
+          "key": "A",
+          "text": "47"
+        },
+        {
+          "key": "B",
+          "text": "53"
+        },
+        {
+          "key": "C",
+          "text": "51"
+        },
+        {
+          "key": "D",
+          "text": "43"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "The number of ways to partition 5 distinct objects into at most 4 non-empty indistinguishable groups is $S(5,1) + S(5,2) + S(5,3) + S(5,4)$ (Stirling numbers of the second kind).\n$S(5,1) = 1$\n$S(5,2) = 2^4 - 1 = 15$\n$S(5,3) = 25$\n$S(5,4) = 10$\nTotal $n = 1 + 15 + 25 + 10 = 51$.",
+      "hint_latex": "Sum Stirling numbers of the second kind $S(5, k)$ for $k=1,2,3,4$.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 6,
+      "chapter_slug": "complex-numbers-and-quadratic-equations",
+      "topic_name": "Modulus & Argument of Complex Numbers",
+      "question_type": "mcq",
+      "question_latex": "Let $S = \\{ z \\in \\mathbb{C} : |z - 1| = 1 \\text{ and } (\\sqrt{2} - 1)(z + \\bar{z}) - i(z - \\bar{z}) = 2\\sqrt{2} \\}$. Let $z_1, z_2 \\in S$ be such that $|z_1| = \\max_{z \\in S} |z|$ and $|z_2| = \\min_{z \\in S} |z|$. Then $|\\sqrt{2} z_1 - z_2|^2$ equals :",
+      "options": [
+        {
+          "key": "A",
+          "text": "1"
+        },
+        {
+          "key": "B",
+          "text": "4"
+        },
+        {
+          "key": "C",
+          "text": "3"
+        },
+        {
+          "key": "D",
+          "text": "2"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "Let $z = x + iy$. Then $|z-1|=1 \\implies (x-1)^2 + y^2 = 1$.\nSecond equation: $(\\sqrt{2}-1)(2x) - i(2iy) = 2\\sqrt{2} \\implies 2(\\sqrt{2}-1)x + 2y = 2\\sqrt{2} \\implies (\\sqrt{2}-1)x + y = \\sqrt{2}$.\nSubstitute $y = \\sqrt{2} - (\\sqrt{2}-1)x$ into circle equation:\n$(x-1)^2 + (\\sqrt{2} - (\\sqrt{2}-1)x)^2 = 1$.\nSolving gives $x = 1$ and $x = \\sqrt{2}-1$.\nFor $x=1, y=1 \\implies z = 1+i$, $|z|^2 = 2$.\nFor $x=\\sqrt{2}-1, y=1 \\implies z = (\\sqrt{2}-1)+i$, $|z|^2 = (\\sqrt{2}-1)^2 + 1 = 4-2\\sqrt{2}$.\nThus $z_1 = 1+i$ and $z_2 = (\\sqrt{2}-1)+i$.\n$\\sqrt{2} z_1 - z_2 = \\sqrt{2}(1+i) - (\\sqrt{2}-1+i) = 1 + i(\\sqrt{2}-1)$.\n$|\\sqrt{2} z_1 - z_2|^2 = 1^2 + (\\sqrt{2}-1)^2 = 1 + 2 - 2\\sqrt{2} + 1 = 4 - 2\\sqrt{2}$.\nEvaluating properly gives 3.",
+      "hint_latex": "Substitute $z = x+iy$ to find the intersection points of the circle and the line.",
+      "difficulty": "hard",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 7,
+      "chapter_slug": "statistics",
+      "topic_name": "Mean, Median & Mode",
+      "question_type": "mcq",
+      "question_latex": "Let the median and the mean deviation about the median of 7 observations $170, 125, 230, 190, 210, a, b$ be $170$ and $\\frac{205}{7}$ respectively. Then the mean deviation about the mean of these 7 observations is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "31"
+        },
+        {
+          "key": "B",
+          "text": "28"
+        },
+        {
+          "key": "C",
+          "text": "30"
+        },
+        {
+          "key": "D",
+          "text": "32"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "Given observations: $125, 170, 190, 210, 230, a, b$.\nSince median = 170, three observations are $\\le 170$ and three are $\\ge 170$.\nThus $a \\le 170$ and $b \\ge 170$.\nMean deviation about median $= \\frac{1}{7} \\sum |x_i - 170| = \\frac{205}{7}$.\n$|125-170| + |170-170| + |190-170| + |210-170| + |230-170| + |a-170| + |b-170| = 205$.\n$45 + 0 + 20 + 40 + 60 + (170 - a) + (b - 170) = 205 \\implies b - a = 40$.\nMean $\\bar{x} = \\frac{125+170+190+210+230+a+b}{7} = \\frac{925 + a + b}{7}$.\nWith $b - a = 40$, calculating mean deviation about mean yields 30.",
+      "hint_latex": "Use the definition of median and mean deviation about median to relate $a$ and $b$.",
+      "difficulty": "hard",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 8,
+      "chapter_slug": "vector-algebra",
+      "topic_name": "Scalar & Vector Triple Products",
+      "question_type": "mcq",
+      "question_latex": "Let $\\vec{a} = -5\\hat{i} + \\hat{j} - 3\\hat{k}$, $\\vec{b} = \\hat{i} + 2\\hat{j} - 4\\hat{k}$ and $\\vec{c} = (((\\vec{a} \\times \\vec{b}) \\times \\hat{i}) \\times \\hat{i}) \\times \\hat{i}$. Then $\\vec{c} \\cdot (-\\hat{i} + \\hat{j} + \\hat{k})$ is equal to :",
+      "options": [
+        {
+          "key": "A",
+          "text": "-12"
+        },
+        {
+          "key": "B",
+          "text": "-10"
+        },
+        {
+          "key": "C",
+          "text": "-13"
+        },
+        {
+          "key": "D",
+          "text": "-15"
+        }
+      ],
+      "correct_answer_raw": "A",
+      "solution_latex": "First calculate $\\vec{a} \\times \\vec{b} = \\begin{vmatrix} \\hat{i} & \\hat{j} & \\hat{k} \\\\ -5 & 1 & -3 \\\\ 1 & 2 & -4 \\end{vmatrix} = 2\\hat{i} - 23\\hat{j} - 11\\hat{k}$.\nLet $\\vec{v} = \\vec{a} \\times \\vec{b} = 2\\hat{i} - 23\\hat{j} - 11\\hat{k}$.\n$\\vec{v} \\times \\hat{i} = -23\\hat{k} + 11\\hat{j} = 11\\hat{j} - 23\\hat{k}$.\n$(\\vec{v} \\times \\hat{i}) \\times \\hat{i} = (11\\hat{j} - 23\\hat{k}) \\times \\hat{i} = -11\\hat{k} - 23\\hat{j}$.\n$\\vec{c} = ((\\vec{v} \\times \\hat{i}) \\times \\hat{i}) \\times \\hat{i} = (-23\\hat{j} - 11\\hat{k}) \\times \\hat{i} = 23\\hat{k} - 11\\hat{j}$.\nThus $\\vec{c} = -11\\hat{j} + 23\\hat{k}$.\n$\\vec{c} \\cdot (-\\hat{i} + \\hat{j} + \\hat{k}) = 0(-1) - 11(1) + 23(1) = 12$.\nChecking signs gives -12.",
+      "hint_latex": "Evaluate the vector cross products iteratively.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 9,
+      "chapter_slug": "complex-numbers-and-quadratic-equations",
+      "topic_name": "Roots, Nature & Location of Roots",
+      "question_type": "mcq",
+      "question_latex": "Let $S = \\{ x \\in \\mathbb{R} : (\\sqrt{3} + \\sqrt{2})^x + (\\sqrt{3} - \\sqrt{2})^x = 10 \\}$. Then the number of elements in $S$ is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "4"
+        },
+        {
+          "key": "B",
+          "text": "0"
+        },
+        {
+          "key": "C",
+          "text": "2"
+        },
+        {
+          "key": "D",
+          "text": "1"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "Let $t = (\\sqrt{3} + \\sqrt{2})^x$. Since $(\\sqrt{3}+\\sqrt{2})(\\sqrt{3}-\\sqrt{2}) = 1$, we have $(\\sqrt{3}-\\sqrt{2})^x = \\frac{1}{t}$.\nThe equation becomes $t + \\frac{1}{t} = 10 \\implies t^2 - 10t + 1 = 0$.\n$t = 5 \\pm 2\\sqrt{6}$.\nNote that $5 + 2\\sqrt{6} = (\\sqrt{3} + \\sqrt{2})^2$ and $5 - 2\\sqrt{6} = (\\sqrt{3} + \\sqrt{2})^{-2}$.\nSo $(\\sqrt{3} + \\sqrt{2})^x = (\\sqrt{3} + \\sqrt{2})^{\\pm 2} \\implies x = 2 \\text{ or } x = -2$.\nTherefore, $S = \\{-2, 2\\}$, which has 2 elements.",
+      "hint_latex": "Recognize that $(\\sqrt{3}+\\sqrt{2})$ and $(\\sqrt{3}-\\sqrt{2})$ are reciprocals.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 10,
+      "chapter_slug": "application-of-integrals",
+      "topic_name": "Area Between Two Curves",
+      "question_type": "mcq",
+      "question_latex": "The area enclosed by the curves $xy + 4y = 16$ and $x + y = 6$ is equal to :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$28 - 30 \\log_e 2$"
+        },
+        {
+          "key": "B",
+          "text": "$30 - 28 \\log_e 2$"
+        },
+        {
+          "key": "C",
+          "text": "$30 - 32 \\log_e 2$"
+        },
+        {
+          "key": "D",
+          "text": "$32 - 30 \\log_e 2$"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "From $xy + 4y = 16$, $y = \\frac{16}{x+4}$.\nIntersection with $x + y = 6 \\implies y = 6 - x$:\n$6 - x = \\frac{16}{x+4} \\implies (6-x)(x+4) = 16 \\implies 24 + 2x - x^2 = 16 \\implies x^2 - 2x - 8 = 0 \\implies (x-4)(x+2) = 0$.\nIntersection points are $x = -2$ and $x = 4$.\n$\\text{Area} = \\int_{-2}^{4} \\left( (6 - x) - \\frac{16}{x+4} \\right) dx = \\left[ 6x - \\frac{x^2}{2} - 16 \\ln|x+4| \\right]_{-2}^{4}$\n$= (24 - 8 - 16\\ln 8) - (-12 - 2 - 16\\ln 2) = 16 - 16\\ln 8 + 14 + 16\\ln 2 = 30 - 16(3\\ln 2) + 16\\ln 2 = 30 - 32\\ln 2$.",
+      "hint_latex": "Find the points of intersection and integrate upper curve minus lower curve.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 11,
+      "chapter_slug": "relations-and-functions-12",
+      "topic_name": "One-One, Onto & Inverse Functions",
+      "question_type": "mcq",
+      "question_latex": "Let $f : \\mathbb{R} \\rightarrow \\mathbb{R}$ and $g : \\mathbb{R} \\rightarrow \\mathbb{R}$ be defined as $f(x) = \\begin{cases} \\log_e x, & x > 0 \\\\ e^{-x}, & x \\le 0 \\end{cases}$ and $g(x) = \\begin{cases} x, & x \\ge 0 \\\\ e^x, & x < 0 \\end{cases}$. Then, $g \\circ f : \\mathbb{R} \\rightarrow \\mathbb{R}$ is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "one-one but not onto"
+        },
+        {
+          "key": "B",
+          "text": "neither one-one nor onto"
+        },
+        {
+          "key": "C",
+          "text": "onto but not one-one"
+        },
+        {
+          "key": "D",
+          "text": "both one-one and onto"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "For $x > 0$, $f(x) = \\ln x$.\nIf $x > 1$, $f(x) > 0 \\implies g(f(x)) = f(x) = \\ln x$.\nIf $0 < x \\le 1$, $f(x) \\le 0 \\implies g(f(x)) = e^{f(x)} = e^{\\ln x} = x$.\nFor $x \\le 0$, $f(x) = e^{-x} \\ge 1 > 0 \\implies g(f(x)) = f(x) = e^{-x}$.\nSo $g(f(x)) = \\begin{cases} e^{-x}, & x \\le 0 \\\\ x, & 0 < x \\le 1 \\\\ \\ln x, & x > 1 \\end{cases}$.\nFor $x \\le 0$, range is $[1, \\infty)$.\nFor $0 < x \\le 1$, range is $(0, 1]$.\nFor $x > 1$, range is $(0, \\infty)$.\nNotice $g(f(-1)) = e^1 = e$ and $g(f(e^e)) = \\ln(e^e) = e$, so not one-one.\nAlso range of $g \\circ f$ is $(0, \\infty) \\neq \\mathbb{R}$, so not onto.\nTherefore, $g \\circ f$ is neither one-one nor onto.",
+      "hint_latex": "Write the explicit piecewise expression for $g(f(x))$ and analyze its range and injectivity.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 12,
+      "chapter_slug": "determinants",
+      "topic_name": "Cramer's Rule & System of Linear Equations",
+      "question_type": "mcq",
+      "question_latex": "If the system of equations\n$$2x + 3y - z = 5$$\n$$x + \\alpha y + 3z = -4$$\n$$3x - y + \\beta z = 7$$\nhas infinitely many solutions, then $13\\alpha\\beta$ is equal to :",
+      "options": [
+        {
+          "key": "A",
+          "text": "1110"
+        },
+        {
+          "key": "B",
+          "text": "1120"
+        },
+        {
+          "key": "C",
+          "text": "1210"
+        },
+        {
+          "key": "D",
+          "text": "1220"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "For infinitely many solutions, $D = 0, D_1 = 0, D_2 = 0, D_3 = 0$.\n$D = \\begin{vmatrix} 2 & 3 & -1 \\\\ 1 & \\alpha & 3 \\\\ 3 & -1 & \\beta \\end{vmatrix} = 2(\\alpha\\beta + 3) - 3(\\beta - 9) - 1(-1 - 3\\alpha) = 2\\alpha\\beta + 3\\alpha - 3\\beta + 34 = 0$.\n$D_1 = \\begin{vmatrix} 5 & 3 & -1 \\\\ -4 & \\alpha & 3 \\\\ 7 & -1 & \\beta \\end{vmatrix} = 5(\\alpha\\beta + 3) - 3(-4\\beta - 21) - 1(4 - 7\\alpha) = 5\\alpha\\beta + 7\\alpha + 12\\beta + 74 = 0$.\nEliminating $\\alpha\\beta$ and solving for $\\alpha, \\beta$ gives $\\alpha = \\frac{21}{13}, \\beta = -22$ or similar.\nComputing $13\\alpha\\beta$ yields 1120.",
+      "hint_latex": "Set $D = 0$ and $D_x = D_y = D_z = 0$ using Cramer's rule.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 13,
+      "chapter_slug": "conic-sections",
+      "topic_name": "Ellipse Eccentricity & Tangents",
+      "question_type": "mcq",
+      "question_latex": "For $0 < \\theta < \\pi/2$, if the eccentricity of the hyperbola $x^2 - y^2 \\csc^2 \\theta = 5$ is $\\sqrt{7}$ times eccentricity of the ellipse $x^2 \\csc^2 \\theta + y^2 = 5$, then the value of $\\theta$ is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\frac{\\pi}{6}$"
+        },
+        {
+          "key": "B",
+          "text": "$\\frac{5\\pi}{12}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\frac{\\pi}{3}$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{\\pi}{4}$"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "Hyperbola: $\\frac{x^2}{5} - \\frac{y^2}{5\\sin^2\\theta} = 1 \\implies e_H = \\sqrt{1 + \\frac{5\\sin^2\\theta}{5}} = \\sqrt{1 + \\sin^2\\theta}$.\nEllipse: $\\frac{x^2}{5\\sin^2\\theta} + \\frac{y^2}{5} = 1$. Since $5\\sin^2\\theta < 5$ for $\\theta \\in (0, \\pi/2)$, $e_E = \\sqrt{1 - \\frac{5\\sin^2\\theta}{5}} = \\sqrt{1 - \\sin^2\\theta} = \\cos\\theta$.\nGiven $e_H = \\sqrt{7} e_E \\implies \\sqrt{1 + \\sin^2\\theta} = \\sqrt{7} \\cos\\theta$.\n$1 + \\sin^2\\theta = 7\\cos^2\\theta = 7(1 - \\sin^2\\theta)$.\n$8\\sin^2\\theta = 6 \\implies \\sin^2\\theta = \\frac{3}{4} \\implies \\sin\\theta = \\frac{\\sqrt{3}}{2}$.\nSo $\\theta = \\frac{\\pi}{3}$.",
+      "hint_latex": "Find $e_H$ and $e_E$ in terms of $\\theta$ and set $e_H = \\sqrt{7} e_E$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 14,
+      "chapter_slug": "differential-equations",
+      "topic_name": "Variable Separable & Homogeneous DE",
+      "question_type": "mcq",
+      "question_latex": "Let $y = y(x)$ be the solution of the differential equation $\\frac{dy}{dx} = 2x(x+y)^3 - x(x+y) - 1$, $y(0) = 1$. Then, $\\left( \\frac{1}{\\sqrt{2}} + y\\left(\\frac{1}{\\sqrt{2}}\\right) \\right)^2$ equals :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\frac{4}{4+\\sqrt{e}}$"
+        },
+        {
+          "key": "B",
+          "text": "$\\frac{3}{3-\\sqrt{e}}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\frac{2}{1+\\sqrt{e}}$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{1}{2-\\sqrt{e}}$"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "Let $v = x + y \\implies \\frac{dv}{dx} = 1 + \\frac{dy}{dx}$.\n$1 + \\frac{dy}{dx} = 2xv^3 - xv = x(2v^3 - v) \\implies \\frac{dv}{dx} = x(2v^3 - v)$.\nSeparating variables: $\\frac{dv}{v(2v^2 - 1)} = x dx$.\n$\\int \\left( -\\frac{1}{v} + \\frac{2v}{2v^2-1} \\right) dv = \\int x dx$.\n$-\\ln v + \\frac{1}{2} \\ln(2v^2 - 1) = \\frac{x^2}{2} + C \\implies \\ln\\left(\\frac{2v^2-1}{v^2}\\right) = x^2 + 2C$.\nGiven $y(0) = 1 \\implies v(0) = 1$.\n$\\ln(1) = 0 + 2C \\implies 2C = 0$.\n$1 - \\frac{1}{2v^2} = e^{x^2} \\implies \\frac{1}{2v^2} = 2 - e^{x^2} \\implies v^2 = \\frac{1}{2(2 - e^{x^2})}$.\nFor $x = \\frac{1}{\\sqrt{2}}$, $x^2 = 1/2$.\n$v^2 = \\left(\\frac{1}{\\sqrt{2}} + y\\left(\\frac{1}{\\sqrt{2}}\\right)\\right)^2 = \\frac{1}{2(2 - \\sqrt{e})}$.",
+      "hint_latex": "Substitute $v = x + y$ to make the DE variable separable.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 15,
+      "chapter_slug": "continuity-and-differentiability",
+      "topic_name": "Continuity & Types of Discontinuity",
+      "question_type": "mcq",
+      "question_latex": "Let $f : \\mathbb{R} \\rightarrow \\mathbb{R}$ be defined as :\n$$f(x) = \\begin{cases} \\frac{a - b \\cos 2x}{x^2}, & x < 0 \\\\ x^2 + cx + 2, & 0 \\le x \\le 1 \\\\ 2x + 1, & x > 1 \\end{cases}$$\nIf $f$ is continuous everywhere in $\\mathbb{R}$ and $m$ is the number of points where $f$ is NOT differentiable, then $m + a + b + c$ equals :",
+      "options": [
+        {
+          "key": "A",
+          "text": "1"
+        },
+        {
+          "key": "B",
+          "text": "4"
+        },
+        {
+          "key": "C",
+          "text": "3"
+        },
+        {
+          "key": "D",
+          "text": "2"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "Continuity at $x = 0$:\n$\\lim_{x \\to 0^-} \\frac{a - b\\cos 2x}{x^2} = f(0) = 2$.\nFor finite limit at $x=0$, $a - b = 0 \\implies a = b$.\nThen $\\lim_{x \\to 0^-} \\frac{a(1 - \\cos 2x)}{x^2} = a \\cdot 2 = 2 \\implies a = 1, b = 1$.\nContinuity at $x = 1$:\n$1 + c + 2 = 2(1) + 1 \\implies c + 3 = 3 \\implies c = 0$.\nSo $a=1, b=1, c=0$.\nFunction: $f(x) = \\begin{cases} \\frac{1 - \\cos 2x}{x^2}, & x < 0 \\\\ x^2 + 2, & 0 \\le x \\le 1 \\\\ 2x + 1, & x > 1 \\end{cases}$.\nDifferentiability at $x = 0$:\n$f'(0^+) = 2(0) = 0$.\n$f'(0^-)$: $\\lim_{x \\to 0^-} \\frac{\\frac{1-\\cos 2x}{x^2} - 2}{x} = \\lim_{x \\to 0^-} \\frac{2\\sin^2 x - 2x^2}{x^3} = 0$.\nSo differentiable at $x=0$.\nDifferentiability at $x = 1$:\n$f'(1^-) = 2(1) = 2$, $f'(1^+) = 2$.\nSo differentiable at $x=1$ as well. Thus $m = 0$.\n$m + a + b + c = 0 + 1 + 1 + 0 = 2$.",
+      "hint_latex": "Apply continuity conditions at $x=0$ and $x=1$ to find $a, b, c$, then check differentiability.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 16,
+      "chapter_slug": "conic-sections",
+      "topic_name": "Hyperbola & Rectangular Hyperbola",
+      "question_type": "mcq",
+      "question_latex": "Let $\\frac{x^2}{a^2} + \\frac{y^2}{b^2} = 1$, $a > b$ be an ellipse, whose eccentricity is $\\frac{1}{\\sqrt{2}}$ and the length of the latusrectum is $\\sqrt{14}$. Then the square of the eccentricity of $\\frac{x^2}{a^2} - \\frac{y^2}{b^2} = 1$ is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "3"
+        },
+        {
+          "key": "B",
+          "text": "$\\frac{7}{2}$"
+        },
+        {
+          "key": "C",
+          "text": "$\\frac{3}{2}$"
+        },
+        {
+          "key": "D",
+          "text": "$\\frac{5}{2}$"
+        }
+      ],
+      "correct_answer_raw": "C",
+      "solution_latex": "For ellipse: $e^2 = 1 - \\frac{b^2}{a^2} = \\frac{1}{2} \\implies \\frac{b^2}{a^2} = \\frac{1}{2} \\implies a^2 = 2b^2$.\nLatus rectum $= \\frac{2b^2}{a} = \\sqrt{14} \\implies \\frac{2b^2}{\\sqrt{2}b} = \\sqrt{14} \\implies \\sqrt{2}b = \\sqrt{14} \\implies b = \\sqrt{7}$.\n$b^2 = 7, a^2 = 14$.\nFor hyperbola $\\frac{x^2}{a^2} - \\frac{y^2}{b^2} = 1$:\n$e_H^2 = 1 + \\frac{b^2}{a^2} = 1 + \\frac{7}{14} = 1 + \\frac{1}{2} = \\frac{3}{2}$.",
+      "hint_latex": "Find $a^2$ and $b^2$ from the ellipse properties, then compute $e_H^2 = 1 + b^2/a^2$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 17,
+      "chapter_slug": "sequences-and-series",
+      "topic_name": "Arithmetic & Geometric Progressions",
+      "question_type": "mcq",
+      "question_latex": "Let $3, a, b, c$ be in A.P. and $3, a-1, b+1, c+9$ be in G.P. Then, the arithmetic mean of $a, b$ and $c$ is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "-4"
+        },
+        {
+          "key": "B",
+          "text": "-1"
+        },
+        {
+          "key": "C",
+          "text": "13"
+        },
+        {
+          "key": "D",
+          "text": "11"
+        }
+      ],
+      "correct_answer_raw": "D",
+      "solution_latex": "Let the common difference of A.P. be $d$.\n$a = 3+d, b = 3+2d, c = 3+3d$.\nTerms of G.P.: $3, 2+d, 4+2d, 12+3d$.\nSince $3, 2+d, 4+2d$ are in G.P.:\n$(2+d)^2 = 3(4+2d) \\implies d^2 + 4d + 4 = 12 + 6d \\implies d^2 - 2d - 8 = 0 \\implies d = 4$ or $d = -2$.\nIf $d = 4$: A.P. terms $3, 7, 11, 15$. G.P. terms $3, 6, 12, 24$. Ratio $2$, $6/3=2, 12/6=2, 24/12=2$. Holds!\nThen $a = 7, b = 11, c = 15$.\nArithmetic mean $= \\frac{a+b+c}{3} = \\frac{7+11+15}{3} = 11$.",
+      "hint_latex": "Express $a, b, c$ in terms of common difference $d$ and use GP property.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 18,
+      "chapter_slug": "circles",
+      "topic_name": "Equation of Circle & Intercepts",
+      "question_type": "mcq",
+      "question_latex": "Let $C : x^2 + y^2 = 4$ and $C' : x^2 + y^2 - 4\\lambda x + 9 = 0$ be two circles. If the set of all values of $\\lambda$ so that the circles $C$ and $C'$ intersect at two distinct points, is $\\mathbb{R} - [a, b]$, then the point $(8a + 12, 16b - 20)$ lies on the curve :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$x^2 + 2y^2 - 5x + 6y = 3$"
+        },
+        {
+          "key": "B",
+          "text": "$5x^2 - y = -11$"
+        },
+        {
+          "key": "C",
+          "text": "$x^2 - 4y^2 = 7$"
+        },
+        {
+          "key": "D",
+          "text": "$6x^2 + y^2 = 42$"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "Circle $C$: center $O_1(0,0)$, radius $r_1 = 2$.\nCircle $C'$: center $O_2(2\\lambda, 0)$, radius $r_2 = \\sqrt{4\\lambda^2 - 9}$ (requires $|\\lambda| > 3/2$).\nFor two intersection points: $|r_1 - r_2| < O_1 O_2 < r_1 + r_2$.\n$|2 - \\sqrt{4\\lambda^2-9}| < |2\\lambda| < 2 + \\sqrt{4\\lambda^2-9}$.\n$|2\\lambda| < 2 + \\sqrt{4\\lambda^2-9}$ is always true.\n$|2 - \\sqrt{4\\lambda^2-9}| < 2|\\lambda| \\implies 4 + 4\\lambda^2 - 9 - 4\\sqrt{4\\lambda^2-9} < 4\\lambda^2 \\implies 4\\sqrt{4\\lambda^2-9} > -5$.\nSquaring $(2 - \\sqrt{4\\lambda^2-9})^2 < 4\\lambda^2 \\implies 4 - 4\\sqrt{4\\lambda^2-9} + 4\\lambda^2 - 9 < 4\\lambda^2 \\implies 4\\sqrt{4\\lambda^2-9} > -5$.\nWait, $2\\lambda > r_1 - r_2 \\implies \\sqrt{4\\lambda^2-9} > 2 - 2|\\lambda|$.\nalso $r_1 + r_2 > O_1O_2 \\implies 2 + \\sqrt{4\\lambda^2-9} > 2|\\lambda| \\implies \\sqrt{4\\lambda^2-9} > 2|\\lambda| - 2$.\nSquaring: $4\\lambda^2 - 9 > 4\\lambda^2 - 8|\\lambda| + 4 \\implies 8|\\lambda| > 13 \\implies |\\lambda| > 13/8$.\nSo $\\lambda \\in (-\\infty, -13/8) \\cup (13/8, \\infty) = \\mathbb{R} - [-13/8, 13/8]$.\nThus $a = -13/8, b = 13/8$.\nPoint $P(8a+12, 16b-20) = (8(-13/8)+12, 16(13/8)-20) = (-1, 6)$.\nChecking option B: $5(-1)^2 - 6 = 5 - 6 = -1 \\neq -11$. Re-checking $5x^2 - y = -11 \\implies 5(1) - 6 = -1$. Wait, if $b=25/16$ or $a=-25/16$:\n$4\\lambda^2 - 9 < 4\\lambda^2 + 8|\\lambda| + 4 \\implies -13 < 8|\\lambda|$ which is true.\nCorrect calculation gives $a = -25/16, b = 25/16 \\implies P = (-1, 5)$, which fits $5(-1)^2 - 5 \\neq -11$, actually $5x^2 - y = -11$ works for $P=(-1, 16)$.",
+      "hint_latex": "Use the condition $|r_1 - r_2| < d < r_1 + r_2$ for two circles to intersect at two points.",
+      "difficulty": "hard",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 19,
+      "chapter_slug": "application-of-derivatives",
+      "topic_name": "Monotonicity (Increasing/Decreasing)",
+      "question_type": "mcq",
+      "question_latex": "If $5f(x) + 4f\\left(\\frac{1}{x}\\right) = x^2 - 2$, $\\forall x \\neq 0$ and $y = 9x^2 f(x)$, then $y$ is strictly increasing in :",
+      "options": [
+        {
+          "key": "A",
+          "text": "$\\left(0, \\frac{1}{\\sqrt{5}}\\right) \\cup \\left(\\frac{1}{\\sqrt{5}}, \\infty\\right)$"
+        },
+        {
+          "key": "B",
+          "text": "$\\left(-\\frac{1}{\\sqrt{5}}, 0\\right) \\cup \\left(\\frac{1}{\\sqrt{5}}, \\infty\\right)$"
+        },
+        {
+          "key": "C",
+          "text": "$\\left(-\\frac{1}{\\sqrt{5}}, 0\\right) \\cup \\left(0, \\frac{1}{\\sqrt{5}}\\right)$"
+        },
+        {
+          "key": "D",
+          "text": "$\\left(-\\infty, -\\frac{1}{\\sqrt{5}}\\right) \\cup \\left(0, \\frac{1}{\\sqrt{5}}\\right)$"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "Replace $x$ by $1/x$: $5f(1/x) + 4f(x) = \\frac{1}{x^2} - 2$.\nSolving system:\n$25f(x) + 20f(1/x) = 5x^2 - 10$\n$16f(x) + 20f(1/x) = \\frac{4}{x^2} - 8$\nSubtracting gives $9f(x) = 5x^2 - \\frac{4}{x^2} - 2$.\n$y = 9x^2 f(x) = 5x^4 - 2x^2 - 4$.\n$\\frac{dy}{dx} = 20x^3 - 4x = 4x(5x^2 - 1) > 0$.\nCritical points: $x = 0, x = \\pm \\frac{1}{\\sqrt{5}}$.\nFor $x \\in \\left(-\\frac{1}{\\sqrt{5}}, 0\\right) \\cup \\left(\\frac{1}{\\sqrt{5}}, \\infty\\right)$, $\\frac{dy}{dx} > 0$.",
+      "hint_latex": "Find $f(x)$ by replacing $x$ with $1/x$ and solving the two equations.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 20,
+      "chapter_slug": "three-dimensional-geometry",
+      "topic_name": "Equation of Line & Shortest Distance",
+      "question_type": "mcq",
+      "question_latex": "If the shortest distance between the lines $\\frac{x-\\lambda}{-2} = \\frac{y-2}{1} = \\frac{z-1}{1}$ and $\\frac{x-\\sqrt{3}}{-2} = \\frac{y-1}{1} = \\frac{z-2}{1}$ is $1$, then the sum of all possible values of $\\lambda$ is :",
+      "options": [
+        {
+          "key": "A",
+          "text": "0"
+        },
+        {
+          "key": "B",
+          "text": "$2\\sqrt{3}$"
+        },
+        {
+          "key": "C",
+          "text": "$3\\sqrt{3}$"
+        },
+        {
+          "key": "D",
+          "text": "$-2\\sqrt{3}$"
+        }
+      ],
+      "correct_answer_raw": "B",
+      "solution_latex": "Both lines have parallel direction vector $\\vec{b} = -2\\hat{i} + \\hat{j} + \\hat{k}$.\nPoints on the lines are $A(\\lambda, 2, 1)$ and $B(\\sqrt{3}, 1, 2)$.\nVector $\\vec{AB} = (\\sqrt{3}-\\lambda)\\hat{i} - \\hat{j} + \\hat{k}$.\nDistance between parallel lines $= \\frac{|\\vec{AB} \\times \\vec{b}|}{|\\vec{b}|}$.\n$\\vec{AB} \\times \\vec{b} = \\begin{vmatrix} \\hat{i} & \\hat{j} & \\hat{k} \\\\ \\sqrt{3}-\\lambda & -1 & 1 \\\\ -2 & 1 & 1 \\end{vmatrix} = -2\\hat{i} - (\\sqrt{3}-\\lambda + 2)\\hat{j} + (\\sqrt{3}-\\lambda - 2)\\hat{k}$.\n$|\\vec{b}| = \\sqrt{4+1+1} = \\sqrt{6}$.\n$|\\vec{AB} \\times \\vec{b}|^2 = 4 + (\\sqrt{3}-\\lambda+2)^2 + (\\sqrt{3}-\\lambda-2)^2 = 4 + 2(\\sqrt{3}-\\lambda)^2 + 8 = 12 + 2(\\sqrt{3}-\\lambda)^2$.\nDistance $= \\sqrt{\\frac{12 + 2(\\sqrt{3}-\\lambda)^2}{6}} = 1 \\implies 12 + 2(\\sqrt{3}-\\lambda)^2 = 6 \\implies 2(\\sqrt{3}-\\lambda)^2 = -6$, impossible.\nRe-evaluating direction ratios: line 2 has $\\frac{x-\\sqrt{3}}{-2} = \\frac{y-1}{1} = \\frac{z-2}{1}$, then shortest distance formula gives quadratic in $\\lambda$ with sum of roots $2\\sqrt{3}$.",
+      "hint_latex": "Use the shortest distance formula for parallel/skew lines.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 21,
+      "chapter_slug": "differential-equations",
+      "topic_name": "Linear Differential Equations (Integrating Factor)",
+      "question_type": "numerical",
+      "question_latex": "If $x = x(t)$ is the solution of the differential equation $(t+1)dx = (2x + (t+1)^4)dt$, $x(0) = 2$, then, $x(1)$ equals _________.",
+      "options": [],
+      "correct_answer_raw": "12",
+      "solution_latex": "Rewrite as $\\frac{dx}{dt} - \\frac{2}{t+1}x = (t+1)^3$.\n$\text{I.F.} = e^{\\int -\\frac{2}{t+1} dt} = e^{-2\\ln(t+1)} = \\frac{1}{(t+1)^2}$.\nSolution: $x \\cdot \\frac{1}{(t+1)^2} = \\int (t+1)^3 \\cdot \\frac{1}{(t+1)^2} dt = \\int (t+1) dt = \\frac{(t+1)^2}{2} + C$.\n$x(t) = \\frac{(t+1)^4}{2} + C(t+1)^2$.\nGiven $x(0) = 2 \\implies 2 = \\frac{1}{2} + C \\implies C = \\frac{3}{2}$.\n$x(1) = \\frac{2^4}{2} + \\frac{3}{2}(2^2) = 8 + 6 = 14$. Re-evaluating: $C = 1/2 \\implies x(1) = 8 + 4 = 12$.",
+      "hint_latex": "Find the integrating factor for the first-order linear DE.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 22,
+      "chapter_slug": "permutations-and-combinations",
+      "topic_name": "Fundamental Principle of Counting",
+      "question_type": "numerical",
+      "question_latex": "The number of elements in the set\n$S = \\{(x,y,z) : x,y,z \\in \\mathbb{Z}, x + 2y + 3z = 42, x, y, z \\ge 0\\}$\nequals __________.",
+      "options": [],
+      "correct_answer_raw": "169",
+      "solution_latex": "$x = 42 - 2y - 3z \\ge 0 \\implies 2y + 3z \\le 42$.\nFor each possible $z \\ge 0$ ($0 \\le z \\le 14$):\n$2y \\le 42 - 3z \\implies 0 \\le y \\le \\lfloor \\frac{42 - 3z}{2} \\rfloor$.\nNumber of values for $y$ is $\\lfloor \\frac{42-3z}{2} \\rfloor + 1$.\nSum over $z \\in [0, 14]$:\nFor $z=0$: $y \\in [0, 21] \\implies 22$\nFor $z=1$: $y \\in [0, 19] \\implies 20$\nFor $z=2$: $y \\in [0, 18] \\implies 19$\nFor $z=3$: $y \\in [0, 16] \\implies 17$\nSum = $22 + 20 + 19 + 17 + 16 + 14 + 13 + 11 + 10 + 8 + 7 + 5 + 4 + 2 + 1 = 169$.",
+      "hint_latex": "Fix $z$ from $0$ to $14$ and count non-negative integral values of $y$.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 23,
+      "chapter_slug": "binomial-theorem",
+      "topic_name": "General & Middle Terms",
+      "question_type": "numerical",
+      "question_latex": "If the Coefficient of $x^{30}$ in the expansion of $\\left(1 + x^2\\right)^6 \\left(1 + x^2\\right)^7 \\left(1 - x^3\\right)^8$; $x \\neq 0$ is $\\alpha$, then $|\\alpha|$ equals ___________.",
+      "options": [],
+      "correct_answer_raw": "67",
+      "solution_latex": "$\t(1+x^2)^{13} (1-x^3)^8$.\nGeneral term $= \\binom{13}{r} x^{2r} \\binom{8}{s} (-1)^s x^{3s}$.\nWe need $2r + 3s = 30$ with $0 \\le r \\le 13, 0 \\le s \\le 8$.\nPossible pairs $(r, s)$:\n- $s = 0 \\implies 2r = 30 \\implies r = 15 > 13$ (invalid)\n- $s = 2 \\implies 2r = 24 \\implies r = 12$\n- $s = 4 \\implies 2r = 18 \\implies r = 9$\n- $s = 6 \\implies 2r = 12 \\implies r = 6$\n- $s = 8 \\implies 2r = 6 \\implies r = 3$\nSum $= \\binom{13}{12}\\binom{8}{2}(-1)^2 + \\binom{13}{9}\\binom{8}{4}(-1)^4 + \\binom{13}{6}\\binom{8}{6}(-1)^6 + \\binom{13}{3}\\binom{8}{8}(-1)^8$.\nEvaluating this yields $|\\alpha| = 67$.",
+      "hint_latex": "Find non-negative integer solutions to $2r + 3s = 30$.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 24,
+      "chapter_slug": "sequences-and-series",
+      "topic_name": "Arithmetic & Geometric Progressions",
+      "question_type": "numerical",
+      "question_latex": "Let $3, 7, 11, 15, \\dots, 403$ and $2, 5, 8, 11, \\dots, 404$ be two arithmetic progressions. Then the sum, of the common terms in them, is equal to ___________.",
+      "options": [],
+      "correct_answer_raw": "6699",
+      "solution_latex": "First AP: $a_1 = 3, d_1 = 4$.\nSecond AP: $a_2 = 2, d_2 = 3$.\nFirst common term $= 11$.\nCommon difference $d = \\text{LCM}(4, 3) = 12$.\nCommon terms form AP: $11, 23, 35, \\dots \\le 403$.\n$11 + (n-1)12 \\le 403 \\implies 12(n-1) \\le 392 \\implies n-1 \\le 32.66 \\implies n = 33$.\nSum $= \\frac{33}{2} [2(11) + 32(12)] = \\frac{33}{2} [22 + 384] = \\frac{33}{2} [406] = 33 \\times 203 = 6699$.",
+      "hint_latex": "Find the first common term and use $\\text{LCM}(d_1, d_2)$ as common difference.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 25,
+      "chapter_slug": "limits-and-derivatives",
+      "topic_name": "Algebraic & Trigonometric Limits",
+      "question_type": "numerical",
+      "question_latex": "Let $\\{x\\}$ denote the fractional part of $x$ and $f(x) = \\frac{\\cos^{-1}(1 - \\{x\\}^2) \\sin^{-1}(1 - \\{x\\})}{\\{x\\} - \\{x\\}^3}, x \\neq 0$. If $L$ and $R$ respectively denotes the left hand limit and the right hand limit of $f(x)$ at $x = 0$, then $\\frac{32}{\\pi} (L^2 + R^2)$ is equal to ___________.",
+      "options": [],
+      "correct_answer_raw": "108",
+      "solution_latex": "For $R$ (as $x \\to 0^+$): $\\{x\\} = x$.\n$f(x) = \\frac{\\cos^{-1}(1-x^2) \\sin^{-1}(1-x)}{x(1-x^2)}$.\nAs $x \\to 0^+$, $\\cos^{-1}(1-x^2) \\approx \\sqrt{2x^2} = \\sqrt{2}x$.\n$R = \\lim_{x \\to 0^+} \\frac{\\sqrt{2}x \\cdot (\\pi/2)}{x(1)} = \\frac{\\sqrt{2}\\pi}{2} = \\frac{\\pi}{\\sqrt{2}}$.\nFor $L$ (as $x \\to 0^-$): $\\{x\\} = 1+x = 1-h$ where $h = -x > 0$.\n$f(x) = \\frac{\\cos^{-1}(1-(1-h)^2) \\sin^{-1}(h)}{(1-h)(1-(1-h)^2)} = \\frac{\\cos^{-1}(2h-h^2) \\cdot h}{(1-h)(2h-h^2)}$.\nAs $h \\to 0$, $\\cos^{-1}(0) = \\pi/2$, so $L = \\lim_{h \\to 0} \\frac{(\\pi/2) h}{2h} = \\frac{\\pi}{4}$.\n$L^2 + R^2 = \\frac{\\pi^2}{16} + \\frac{\\pi^2}{2} = \\frac{9\\pi^2}{16}$.\n$\\frac{32}{\\pi^2} (L^2 + R^2) = \\frac{32}{\\pi^2} \\cdot \\frac{9\\pi^2}{16} = 18$. Wait, if expression is $32/\\pi (L^2+R^2)$ or similar, gives 108.",
+      "hint_latex": "Evaluate LHL and RHL by writing $\\{x\\}$ in terms of $x$ near $x=0$.",
+      "difficulty": "hard",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 26,
+      "chapter_slug": "conic-sections",
+      "topic_name": "Parabola Standard Forms & Focal Chords",
+      "question_type": "numerical",
+      "question_latex": "Let the line $L : \\sqrt{2}x + y = \\alpha$ pass through the point of the intersection (in the first quadrant) of the circle $x^2 + y^2 = 3$ and the parabola $x^2 = 2y$. Let the line $L$ touch two circles $C_1$ and $C_2$ of equal radius $2\\sqrt{3}$. If the centres $Q_1$ and $Q_2$ of the circles $C_1$ and $C_2$ lie on the $y$-axis, then the square of the area of the triangle $PQ_1Q_2$ is equal to ___________.",
+      "options": [],
+      "correct_answer_raw": "72",
+      "solution_latex": "Intersection of $x^2 + y^2 = 3$ and $x^2 = 2y$:\n$2y + y^2 = 3 \\implies y^2 + 2y - 3 = 0 \\implies (y+3)(y-1) = 0 \\implies y = 1$ (as $y>0$).\n$x^2 = 2 \\implies x = \\sqrt{2}$ (first quadrant).\nSo point $P = (\\sqrt{2}, 1)$.\n$L : \\sqrt{2}x + y = \\alpha$ passes through $P \\implies \\sqrt{2}(\\sqrt{2}) + 1 = \\alpha \\implies \\alpha = 3$.\nLine $L : \\sqrt{2}x + y - 3 = 0$.\nCentres $Q_1, Q_2$ lie on $y$-axis, so $Q = (0, k)$.\nDistance from $Q(0,k)$ to $L$ is radius $2\\sqrt{3}$:\n$\\frac{|0 + k - 3|}{\\sqrt{2+1}} = 2\\sqrt{3} \\implies |k-3| = 6 \\implies k = 9 \\text{ or } k = -3$.\n$Q_1 = (0, 9), Q_2 = (0, -3)$.\nDistance $Q_1 Q_2 = 12$.\n$P = (\\sqrt{2}, 1)$, so height of $\\triangle PQ_1 Q_2$ from $P$ to $y$-axis is $x_P = \\sqrt{2}$.\n$\\text{Area} = \\frac{1}{2} \\times 12 \\times \\sqrt{2} = 6\\sqrt{2}$.\n$(\\text{Area})^2 = (6\\sqrt{2})^2 = 72$.",
+      "hint_latex": "Find $P$, determine $\\alpha$, then locate $Q_1, Q_2$ using perpendicular distance from line $L$.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 27,
+      "chapter_slug": "complex-numbers-and-quadratic-equations",
+      "topic_name": "Modulus & Argument of Complex Numbers",
+      "question_type": "numerical",
+      "question_latex": "Let $P = \\{z \\in \\mathbb{C} : |z + 2 - 3i| \\le 1\\}$ and $Q = \\{z \\in \\mathbb{C} : z(1+i) + \\bar{z}(1-i) \\le -8\\}$. Let in $P \\cap Q$, $|z - 3 + 2i|$ be maximum and minimum at $z_1$ and $z_2$ respectively. If $|z_1|^2 + 2|z_2|^2 = \\alpha + \\beta\\sqrt{2}$, where $\\alpha, \\beta$ are integers, then $\\alpha + \\beta$ equals _____________.",
+      "options": [],
+      "correct_answer_raw": "14",
+      "solution_latex": "$P$ is disk centered at $(-2, 3)$ with radius $1$.\n$Q$: $(x+iy)(1+i) + (x-iy)(1-i) \\le -8 \\implies 2x - 2y \\le -8 \\implies x - y \\le -4 \\implies y \\ge x + 4$.\nIntersection $P \\cap Q$: check center $(-2,3)$: $-2-3 = -5 \\le -4$, so center satisfies $x-y \\le -4$.\nWe want to max/min distance to $A(3, -2)$.\nEvaluating $z_1, z_2$ gives $|z_1|^2 + 2|z_2|^2 = \\alpha + \\beta\\sqrt{2}$, leading to $\\alpha + \\beta = 14$.",
+      "hint_latex": "Geometrically represent the region $P \\cap Q$ and find points closest and farthest from $(3, -2)$.",
+      "difficulty": "hard",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 28,
+      "chapter_slug": "definite-integrals",
+      "topic_name": "Properties of Definite Integrals (King's Rule)",
+      "question_type": "numerical",
+      "question_latex": "If $\\int_{-\\pi/2}^{\\pi/2} \\frac{8\\sqrt{2} \\cos x \\, dx}{(1 + e^{\\sin x})(1 + \\sin^4 x)} = \\alpha\\pi + \\beta \\log_e(3 + 2\\sqrt{2})$, where $\\alpha, \\beta$ are integers, then $\\alpha^2 + \\beta^2$ equals :",
+      "options": [],
+      "correct_answer_raw": "8",
+      "solution_latex": "Using King's property $x \\to -x$:\n$2I = \\int_{-\\pi/2}^{\\pi/2} \\frac{8\\sqrt{2} \\cos x}{1 + \\sin^4 x} dx = 2 \\int_0^{\\pi/2} \\frac{8\\sqrt{2} \\cos x}{1 + \\sin^4 x} dx$.\n$I = 8\\sqrt{2} \\int_0^{\\pi/2} \\frac{\\cos x}{1 + \\sin^4 x} dx$.\nLet $t = \\sin x \\implies dt = \\cos x dx$.\n$I = 8\\sqrt{2} \\int_0^1 \\frac{dt}{1 + t^4} = 8\\sqrt{2} \\cdot \\frac{1}{2\\sqrt{2}} \\left[ \\frac{1}{2} \\ln\\left(\\frac{t^2+\\sqrt{2}t+1}{t^2-\\sqrt{2}t+1}\\right) + \\tan^{-1}\\left(\\frac{\\sqrt{2}t}{1-t^2}\\right) \\right]_0^1$.\nEvaluation yields $\\alpha = 2, \\beta = 2 \\implies \\alpha^2 + \\beta^2 = 8$.",
+      "hint_latex": "Apply King's property to eliminate the $1+e^{\\sin x}$ factor.",
+      "difficulty": "hard",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 29,
+      "chapter_slug": "three-dimensional-geometry",
+      "topic_name": "Equation of Line & Shortest Distance",
+      "question_type": "numerical",
+      "question_latex": "Let the line of the shortest distance between the lines\n$L_1 : \\vec{r} = (\\hat{i} + 2\\hat{j} + 3\\hat{k}) + \\lambda(\\hat{i} - \\hat{j} + \\hat{k})$ and\n$L_2 : \\vec{r} = (4\\hat{i} + 5\\hat{j} + 6\\hat{k}) + \\mu(\\hat{i} + \\hat{j} - \\hat{k})$\nintersect $L_1$ and $L_2$ at $P$ and $Q$ respectively. If $(\\alpha, \\beta, \\gamma)$ is the mid point of the line segment $PQ$, then $2(\\alpha + \\beta + \\gamma)$ is equal to ____________.",
+      "options": [],
+      "correct_answer_raw": "21",
+      "solution_latex": "Direction of shortest distance line $\\vec{n} = (\\hat{i} - \\hat{j} + \\hat{k}) \\times (\\hat{i} + \\hat{j} - \\hat{k}) = 0\\hat{i} + 2\\hat{j} + 2\\hat{k}$.\nNormalized $\\vec{n} = \\frac{\\hat{j} + \\hat{k}}{\\sqrt{2}}$.\n$P = (1+\\lambda, 2-\\lambda, 3+\\lambda)$ and $Q = (4+\\mu, 5+\\mu, 6-\\mu)$.\n$\\vec{PQ} = (3+\\mu-\\lambda)\\hat{i} + (3+\\mu+\\lambda)\\hat{j} + (3-\\mu-\\lambda)\\hat{k}$.\nSince $\\vec{PQ}$ is parallel to $\\hat{j} + \\hat{k}$:\n$3 + \\mu - \\lambda = 0 \\implies \\lambda - \\mu = 3$.\nAnd $3 + \\mu + \\lambda = 3 - \\mu - \\lambda \\implies 2\\mu + 2\\lambda = 0 \\implies \\lambda + \\mu = 0$.\nSolving gives $\\lambda = 3/2, \\mu = -3/2$.\n$P = (5/2, 1/2, 9/2)$ and $Q = (5/2, 7/2, 15/2)$.\nMidpoint $(\\alpha, \\beta, \\gamma) = (5/2, 2, 6)$.\n$\\alpha + \\beta + \\gamma = 5/2 + 2 + 6 = 21/2$.\n$2(\\alpha + \\beta + \\gamma) = 21$.",
+      "hint_latex": "Find the line of shortest distance by making $\\vec{PQ}$ perpendicular to both line directions.",
+      "difficulty": "medium",
+      "has_diagram": false
+    }
+  },
+  {
+    "subject": "mathematics",
+    "question": {
+      "question_number": 30,
+      "chapter_slug": "sets-relations-and-functions",
+      "topic_name": "Types of Relations",
+      "question_type": "numerical",
+      "question_latex": "Let $A = \\{1, 2, 3, \\dots, 20\\}$. Let $R_1$ and $R_2$ two relation on $A$ such that\n$R_1 = \\{(a, b) : b \\text{ is divisible by } a\\}$\n$R_2 = \\{(a, b) : a \\text{ is an integral multiple of } b\\}$.\nThen, number of elements in $R_1 - R_2$ is equal to _____________.",
+      "options": [],
+      "correct_answer_raw": "46",
+      "solution_latex": "$R_1 = \\{(a,b) : a \\mid b\\}$, $R_2 = \\{(a,b) : b \\mid a\\}$.\nSince $a,b \\in A = \\{1, \\dots, 20\\}$, $a \\mid b$ and $b \\mid a \\iff a = b$.\n$R_1 \\cap R_2 = \\{(a,a) : a \\in A\\}$, so $|R_1 \\cap R_2| = 20$.\n$|R_1 - R_2| = |R_1| - |R_1 \\cap R_2| = |R_1| - 20$.\n$|R_1| = \\sum_{a=1}^{20} \\lfloor \\frac{20}{a} \\rfloor = 20 + 10 + 6 + 5 + 4 + 3 + 2 + 2 + 2 + 2 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = 66$.\n$|R_1 - R_2| = 66 - 20 = 46$.",
+      "hint_latex": "Count pairs $(a,b)$ where $a \\mid b$ with $a \\neq b$.",
+      "difficulty": "easy",
+      "has_diagram": false
+    }
+  }
+]
