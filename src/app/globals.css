@@ -1,3 +1,9 @@
+:root {
+  --font-sora: "Sora", sans-serif;
+  --font-inter: "Inter", sans-serif;
+  --font-jetbrains: "JetBrains Mono", monospace;
+}
+
 /* ===== [SECTION: STYLES / globals.css] ===== */
 @tailwind base;
 @tailwind components;
