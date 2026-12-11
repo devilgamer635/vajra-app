@@ -3,20 +3,29 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "VAJRA — Engineering Exam Preparation",
+    id: "/home",
+    name: "VAJRA ? JEE & Engineering PYQ Platform",
     short_name: "VAJRA",
     description:
-      "Previous Year Questions and NTA-pattern mock tests for JEE Main, JEE Advanced, BITSAT, TG EAPCET, MHT CET & VITEEE.",
+      "Previous Year Questions, NTA-pattern CBT mocks, and analytics for JEE Main, JEE Advanced, BITSAT, TG EAPCET, MHT CET & VITEEE.",
     start_url: "/home",
+    scope: "/",
     display: "standalone",
-    background_color: "#090D16",
-    theme_color: "#090D16",
+    background_color: "#070C18",
+    theme_color: "#070C18",
     orientation: "portrait-primary",
     icons: [
       {
         src: "/icon",
-        sizes: "64x64",
+        sizes: "512x512",
         type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "/icon",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
       },
       {
         src: "/apple-icon",

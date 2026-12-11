@@ -41,3 +41,8 @@ yarn-error.log*
 next-env.d.ts
 
 data/*.json
+
+# large local PYQ PDFs & extraction caches
+data/nta-pdfs/
+data/extracted/
+

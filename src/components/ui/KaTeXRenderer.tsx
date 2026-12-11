@@ -43,12 +43,24 @@ const KATEX_MACROS: Record<string, string> = {
   "\\Z": "\\mathbb{Z}",
 };
 
+// Repairs common JSON escape corruptions (\r -> carriage return in \right, \rho, \rightarrow)
+// and invalid \text{ ^\circ C } patterns before passing to KaTeX
+function sanitizeLatexExpr(expr: string): string {
+  return expr
+    .replace(/\r(?=ight|ho|ightarrow|angle)/g, "\\r")
+    .replace(/\x08(?=eta|inom|ar|egin|matrix)/g, "\\b")
+    .replace(/\t(?=heta|imes|au|an|ext|o|riangle)/g, "\\t")
+    .replace(/\f(?=rac|orall)/g, "\\f")
+    .replace(/\\text\{\s*\^\\circ\s*([CFK]?)\s*\}/g, "^\\circ\\text{$1}")
+    .trim();
+}
+
 function renderLatexSegment(
   expr: string,
   displayMode: boolean,
   key: string | number
 ) {
-  const cleaned = expr.trim();
+  const cleaned = sanitizeLatexExpr(expr);
   if (!cleaned) return null;
 
   try {
@@ -71,10 +83,11 @@ function renderLatexSegment(
       );
     }
 
+    // Standard inline span so fractions like h/2pi expand naturally without tiny scrollbars
     return (
       <span
         key={key}
-        className="inline-block max-w-full align-middle overflow-x-auto"
+        className="katex-inline"
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -91,7 +104,6 @@ function renderLatexSegment(
 }
 
 function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
-  // Supports $$...$$, [...], $...$, and \(...\)
   const tokenRegex =
     /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$)/g;
   const parts = raw.split(tokenRegex);
@@ -112,7 +124,9 @@ function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
       return renderLatexSegment(part.slice(1, -1), false, `${prefix}-${idx}`);
     }
 
-    return part.split("\n").map((line, lineIdx, arr) => (
+    // Handle literal "\\\\" line breaks left in solution strings
+    const withLineBreaks = part.replace(/\\\\\s*/g, "\n");
+    return withLineBreaks.split("\n").map((line, lineIdx, arr) => (
       <React.Fragment key={`${prefix}-${idx}-${lineIdx}`}>
         {line}
         {lineIdx < arr.length - 1 && <br />}
@@ -121,7 +135,6 @@ function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
   });
 }
 
-// Split markdown table row on "|" while ignoring "|" inside $...$ (e.g., $\vert{}x\vert{}$)
 function splitTableRow(row: string): string[] {
   const trimmed = row.replace(/^\|/, "").replace(/\|$/, "");
   const cells: string[] = [];
@@ -149,7 +162,8 @@ type Block =
   | { type: "table"; headers: string[]; rows: string[][] };
 
 function parseBlocks(raw: string): Block[] {
-  const normalized = raw.replace(/\\n/g, "\n");
+  // Only turn literal "\n" into newline when NOT followed by letters like \nabla, \nu, \neq
+  const normalized = raw.replace(/\\n(?![a-zA-Z])/g, "\n");
   const lines = normalized.split(/\r?\n/);
   const blocks: Block[] = [];
   let textBuf: string[] = [];

@@ -1,4 +1,5 @@
-// ===== [SECTION: COMPONENTS / mock / MockResultView] =====
+/* eslint-disable @next/next/no-img-element */
+/* eslint-disable jsx-a11y/alt-text */
 "use client";
 
 import { useMemo, useState } from "react";
@@ -21,9 +22,21 @@ interface MockResultViewProps {
 
 type ReviewFilter = "all" | "correct" | "incorrect" | "unattempted";
 
+function sanitizeMathSource(raw: string): string {
+  return raw
+    .replace(/\uFFFD/g, "")
+    .replace(/\r(?=ight|ho|ightarrow|angle)/g, "\\r")
+    .replace(/\x08(?=eta|inom|ar|egin|matrix)/g, "\\b")
+    .replace(/\t(?=heta|imes|au|an|ext|o|riangle)/g, "\\t")
+    .replace(/\f(?=rac|orall)/g, "\\f")
+    .replace(/(?<![\\a-zA-Z])ight([)\]|.])/g, "\\right$1")
+    .replace(/\\text\{\s*\^\\circ\s*([CFK]?)\s*\}/g, "^\\circ\\text{$1}");
+}
+
 function renderKaTeXHtml(text: string): string {
   if (!text) return "";
-  const escaped = text
+  const sanitized = sanitizeMathSource(text);
+  const escaped = sanitized
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
@@ -32,12 +45,14 @@ function renderKaTeXHtml(text: string): string {
     const rawExpr = (blockExpr ?? inlineExpr ?? "")
       .replace(/&amp;/g, "&")
       .replace(/&lt;/g, "<")
-      .replace(/&gt;/g, ">");
+      .replace(/&gt;/g, ">")
+      .replace(/\\text\{\s*\^\\circ\s*([CFK]?)\s*\}/g, "^\\circ\\text{$1}");
     const displayMode = Boolean(blockExpr);
     try {
       return katex.renderToString(rawExpr, {
         displayMode,
         throwOnError: false,
+        errorColor: "inherit",
         strict: "ignore",
       });
     } catch {
@@ -190,8 +205,8 @@ export default function MockResultView({ session }: MockResultViewProps) {
       { chapter: string; subject: string; total: number; correct: number; incorrect: number; marks: number }
     >();
     for (const item of evaluated) {
-      const chap = item.question.chapter_name || 'General';
-      const key = item.question.subject_slug + '::' + chap;
+      const chap = item.question.chapter_name || "General";
+      const key = item.question.subject_slug + "::" + chap;
       const cur = map.get(key) ?? {
         chapter: chap,
         subject: item.question.subject_name,
@@ -201,10 +216,10 @@ export default function MockResultView({ session }: MockResultViewProps) {
         marks: 0,
       };
       cur.total++;
-      if (item.outcome === 'correct') {
+      if (item.outcome === "correct") {
         cur.correct++;
         cur.marks += session.positive_marks;
-      } else if (item.outcome === 'incorrect') {
+      } else if (item.outcome === "incorrect") {
         cur.incorrect++;
         cur.marks -= session.negative_marks;
       }
@@ -239,7 +254,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
 
         <Link
           href="/mock"
-          className="rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-500/150"
+          className="rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-500/90"
         >
           Configure New Mock
         </Link>
@@ -317,7 +332,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
                 <th className="px-6 py-3 font-semibold">Net Marks</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-800/80 dark:divide-slate-800">
               {subjectBreakdown.map((row) => (
                 <tr key={row.name}>
                   <td className="px-6 py-3.5 font-semibold text-white dark:text-white">
@@ -345,7 +360,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
 
       {/* Chapter-Wise Breakdown */}
       <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424] shadow-sm">
-        <div className="border-b border-slate-800/80 px-6 py-4 flex items-center justify-between">
+        <div className="flex items-center justify-between border-b border-slate-800/80 px-6 py-4">
           <h2 className="text-sm font-bold text-white">Chapter-Wise Accuracy &amp; Net Marks</h2>
           <span className="text-[11px] text-slate-400">Sorted lowest-to-highest net marks</span>
         </div>
@@ -379,7 +394,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-white dark:text-white">
-            Detailed Question & Solution Review
+            Detailed Question &amp; Solution Review
           </h2>
 
           <div className="flex flex-wrap gap-2">
@@ -436,7 +451,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
                     </span>
                   )}
                   {outcome === "incorrect" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 font-semibold text-rose-300 dark:bg-rose-950/70 dark:text-rose-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 font-semibold text-rose-300 dark:bg-rose-950/70 dark:text-rose-300">
                       <XCircle className="h-3.5 w-3.5" />
                       {session.negative_marks > 0 ? `-${session.negative_marks}` : "0"}
                     </span>
@@ -450,8 +465,17 @@ export default function MockResultView({ session }: MockResultViewProps) {
                 </div>
               </div>
 
-              <div className="mt-4 text-sm text-white dark:text-slate-100">
+              <div className="mt-4 space-y-3 text-sm text-white dark:text-slate-100">
                 <MathText content={question.question_latex} />
+                {question.question_image_url && (
+                  <div className="inline-block rounded-xl border border-slate-800 bg-white p-2">
+                    <img
+                      src={question.question_image_url}
+                      alt={`Question ${index + 1} figure`}
+                      className="max-h-64 w-auto object-contain"
+                    />
+                  </div>
+                )}
               </div>
 
               {question.options.length > 0 && (
@@ -464,7 +488,20 @@ export default function MockResultView({ session }: MockResultViewProps) {
                       <span className="font-bold text-slate-200 dark:text-slate-300">
                         ({opt.key})
                       </span>
-                      <MathText content={opt.text} className="text-slate-200 dark:text-slate-300" />
+                      <div className="flex-1 space-y-1.5">
+                        {opt.text && (
+                          <MathText content={opt.text} className="text-slate-200 dark:text-slate-300" />
+                        )}
+                        {opt.image_url && (
+                          <div className="inline-block rounded-lg border border-slate-800 bg-white p-1.5">
+                            <img
+                              src={opt.image_url}
+                              alt={`Option ${opt.key}`}
+                              className="max-h-36 w-auto object-contain"
+                            />
+                          </div>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -496,7 +533,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
               {question.solution_latex && (
                 <div className="mt-4 rounded-xl border border-sky-500/25 bg-sky-500/10 p-4 text-xs text-slate-200 dark:border-indigo-950 dark:bg-indigo-950/20 dark:text-slate-300">
                   <div className="mb-1 font-bold uppercase tracking-wider text-sky-300 dark:text-indigo-400">
-                    Solution & Verification
+                    Solution &amp; Verification
                   </div>
                   <MathText content={question.solution_latex} />
                 </div>
@@ -508,4 +545,3 @@ export default function MockResultView({ session }: MockResultViewProps) {
     </div>
   );
 }
-// ===== [END SECTION] =====

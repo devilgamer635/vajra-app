@@ -1,98 +1,84 @@
-// ===== [SECTION: COMPONENTS / VajraLogo] =====
-"use client";
-
-import React from "react";
+// ===== [SECTION: UI / VajraLogo] =====
+import React, { useId } from "react";
+import { cn } from "@/lib/utils";
 
 interface VajraLogoProps {
-  size?: number;
-  showWordmark?: boolean;
+  size?: "sm" | "md" | "lg";
+  showText?: boolean;
   className?: string;
 }
 
+const SIZE_MAP = {
+  sm: { icon: 26, text: "text-base tracking-tight" },
+  md: { icon: 30, text: "text-lg tracking-tight" },
+  lg: { icon: 40, text: "text-2xl tracking-tight" },
+};
+
 export function VajraLogo({
-  size = 32,
-  showWordmark = false,
-  className = "",
+  size = "md",
+  showText = true,
+  className,
 }: VajraLogoProps) {
+  const rawId = useId();
+  const gradId = "vjr_" + rawId.replace(/[^a-zA-Z0-9]/g, "");
+  const glowId = "vjr_glow_" + rawId.replace(/[^a-zA-Z0-9]/g, "");
+  const cfg = SIZE_MAP[size];
+
   return (
-    <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
-      <span
-        style={{ width: size, height: size }}
-        className="relative inline-flex shrink-0 items-center justify-center rounded-xl border border-cyan-400/35 bg-gradient-to-br from-[#101C36] via-[#0B1224] to-[#080C18] shadow-[0_0_20px_-4px_rgba(34,211,238,0.45)] transition-transform duration-200 group-hover:scale-105"
+    <span className={cn("inline-flex items-center gap-2.5 select-none group", className)}>
+      <svg
+        width={cfg.icon}
+        height={cfg.icon}
+        viewBox="0 0 40 40"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+        className="shrink-0 transition-transform duration-200 group-hover:scale-105"
       >
-        <svg
-          viewBox="0 0 48 48"
-          width={Math.round(size * 0.78)}
-          height={Math.round(size * 0.78)}
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id="vajraCoreGrad" x1="10" y1="8" x2="38" y2="40" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#67E8F9" />
-              <stop offset="50%" stopColor="#38BDF8" />
-              <stop offset="100%" stopColor="#818CF8" />
-            </linearGradient>
-            <linearGradient id="vajraSparkGrad" x1="24" y1="4" x2="24" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FDE68A" />
-              <stop offset="50%" stopColor="#38BDF8" />
-              <stop offset="100%" stopColor="#A78BFA" />
-            </linearGradient>
-          </defs>
+        <defs>
+          <linearGradient id={gradId} x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#38BDF8" />
+            <stop offset="50%" stopColor="#6366F1" />
+            <stop offset="100%" stopColor="#22D3EE" />
+          </linearGradient>
+          <linearGradient id={glowId} x1="12" y1="8" x2="28" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#F8FAFC" />
+            <stop offset="100%" stopColor="#7DD3FC" />
+          </linearGradient>
+        </defs>
+        {/* Outer faceted shield */}
+        <rect
+          x="2"
+          y="2"
+          width="36"
+          height="36"
+          rx="11"
+          fill="#070C18"
+          stroke={`url(#${gradId})`}
+          strokeWidth="1.75"
+        />
+        {/* Inner diamond frame */}
+        <path
+          d="M20 6L33 20L20 34L7 20L20 6Z"
+          stroke={`url(#${gradId})`}
+          strokeOpacity="0.32"
+          strokeWidth="1.2"
+        />
+        {/* Vajra V-bolt emblem */}
+        <path
+          d="M11 11.5H16.2L20 21.2L23.8 11.5H29L21.8 29.5H18.2L11 11.5Z"
+          fill={`url(#${gradId})`}
+        />
+        {/* Top crown spark */}
+        <path
+          d="M20 7.5L22.3 11L20 14.5L17.7 11L20 7.5Z"
+          fill={`url(#${glowId})`}
+        />
+      </svg>
 
-          {/* Central diamond-spindle axis */}
-          <polygon
-            points="24,6 28,24 24,42 20,24"
-            fill="url(#vajraCoreGrad)"
-            opacity="0.95"
-          />
-
-          {/* Upper twin prongs */}
-          <path
-            d="M24 14 C16 10, 10 13, 9 20 C13 18, 17 19, 21 22"
-            stroke="url(#vajraSparkGrad)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M24 14 C32 10, 38 13, 39 20 C35 18, 31 19, 27 22"
-            stroke="url(#vajraSparkGrad)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Lower twin prongs */}
-          <path
-            d="M24 34 C16 38, 10 35, 9 28 C13 30, 17 29, 21 26"
-            stroke="url(#vajraSparkGrad)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M24 34 C32 38, 38 35, 39 28 C35 30, 31 29, 27 26"
-            stroke="url(#vajraSparkGrad)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Center energy node */}
-          <circle cx="24" cy="24" r="3.2" fill="#090E1C" stroke="#E0F2FE" strokeWidth="1.8" />
-        </svg>
-      </span>
-
-      {showWordmark && (
-        <span className="flex items-baseline gap-1.5 leading-none">
-          <span className="font-display text-base sm:text-lg font-extrabold tracking-wider bg-gradient-to-r from-white via-cyan-100 to-sky-300 bg-clip-text text-transparent">
-            VAJRA
-          </span>
-          <span className="rounded border border-cyan-400/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-widest text-cyan-300">
-            JEE
-          </span>
+      {showText && (
+        <span className={cn("font-display font-extrabold text-white", cfg.text)}>
+          VAJRA
         </span>
       )}
     </span>

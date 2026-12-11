@@ -2,6 +2,7 @@
 export interface MockOptionItem {
   key: string;
   text: string;
+  image_url?: string | null;
 }
 
 export type MockQuestionType = "mcq" | "numerical" | "multi_correct";
@@ -14,6 +15,7 @@ export interface MockQuestionItem {
   chapter_name: string;
   question_type: MockQuestionType;
   question_latex: string;
+  question_image_url?: string | null;
   options: MockOptionItem[];
   correct_answer:
     | { value: string }

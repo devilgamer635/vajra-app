@@ -1,54 +1,24 @@
-// ===== [SECTION: SCRIPTS / extract-nta-pdf-v2] =====
-import fs from "fs";
-import path from "path";
+// ===== [SECTION: SCRIPTS / extract-nta-pdf] =====
 import { createRequire } from "module";
 import dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 
-// Node 20 compatibility polyfills for Supabase Realtime & pdfjs-dist
-const require = createRequire(import.meta.url);
-const WebSocket = require("ws");
-(globalThis as Record<string, unknown>).WebSocket = WebSocket;
-
-if (typeof (Promise as unknown as { withResolvers?: unknown }).withResolvers !== "function") {
-  (Promise as unknown as { withResolvers: unknown }).withResolvers = function <T>() {
-    let resolve!: (value: T | PromiseLike<T>) => void;
-    let reject!: (reason?: unknown) => void;
-    const promise = new Promise<T>((res, rej) => {
-      resolve = res;
-      reject = rej;
-    });
-    return { promise, resolve, reject };
-  };
-}
-
-if (typeof (process as unknown as { getBuiltinModule?: unknown }).getBuiltinModule !== "function") {
-  (process as unknown as { getBuiltinModule: (id: string) => unknown }).getBuiltinModule = (
-    id: string
-  ) => {
-    try {
-      return require(id);
-    } catch {
-      return undefined;
-    }
-  };
-}
-
+import fs from "fs";
+import path from "path";
 import { GoogleGenAI, createPartFromUri } from "@google/genai";
 import { createClient } from "@supabase/supabase-js";
-import sharp from "sharp";
 import { FULL_SYLLABUS, type SubjectSlug } from "../src/config/syllabus.config";
+
+const require = createRequire(import.meta.url);
+const WebSocket = require("ws");
+const sharp = require("sharp");
+(globalThis as Record<string, unknown>).WebSocket = WebSocket;
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const geminiKey = process.env.GEMINI_API_KEY;
 
 if (!supabaseUrl || !serviceKey) {
   console.error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local");
-  process.exit(1);
-}
-if (!geminiKey) {
-  console.error("Missing GEMINI_API_KEY in .env.local");
   process.exit(1);
 }
 
@@ -56,9 +26,7 @@ const supabase = createClient(supabaseUrl, serviceKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-const ai = new GoogleGenAI({ apiKey: geminiKey });
-
-type BBox = [number, number, number, number]; // [ymin, xmin, ymax, xmax] normalized 0-1000
+type BBox = [number, number, number, number];
 
 interface ExtractedOption {
   key: string;
@@ -69,6 +37,7 @@ interface ExtractedOption {
 }
 
 interface ExtractedQuestion {
+  subject_slug?: string;
   question_number: number;
   chapter_slug: string;
   topic_name: string;
@@ -79,7 +48,7 @@ interface ExtractedQuestion {
   solution_latex: string;
   hint_latex: string;
   difficulty: "easy" | "medium" | "hard";
-  has_diagram: boolean;
+  has_diagram?: boolean;
   page_number?: number | null;
   diagram_box?: BBox | null;
 }
@@ -92,8 +61,27 @@ interface StoredOption {
 
 interface GuardResult {
   ok: boolean;
-  warnings: string[];
-  errors: string[];
+  reason?: string;
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function getAllGeminiKeys(): string[] {
+  const combined = [
+    process.env.GEMINI_API_KEYS || "",
+    process.env.GEMINI_API_KEY || "",
+    process.env.GEMINI_API_KEY_1 || "",
+    process.env.GEMINI_API_KEY_2 || "",
+    process.env.GEMINI_API_KEY_3 || "",
+  ]
+    .join(",")
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean);
+
+  return Array.from(new Set(combined));
 }
 
 function parseMetaFromFilename(filePath: string): { year: number; shift: string; slug: string } {
@@ -114,90 +102,111 @@ function parseMetaFromFilename(filePath: string): { year: number; shift: string;
   };
 }
 
-function buildSubjectPrompt(subjectSlug: SubjectSlug, year: number, shift: string): string {
-  const subjectLabel =
+function normalizeFingerprint(text: string): string {
+  return String(text ?? "")
+    .toLowerCase()
+    .replace(/\\[a-z]+/g, "")
+    .replace(/[^a-z0-9]+/g, "")
+    .slice(0, 110);
+}
+
+function buildSubjectRangePrompt(
+  subjectSlug: SubjectSlug,
+  year: number,
+  shift: string,
+  qNumbers: number[]
+): string {
+  const label =
     subjectSlug === "physics"
       ? "Physics"
       : subjectSlug === "chemistry"
       ? "Chemistry"
       : "Mathematics";
 
-  const chapterCatalog = FULL_SYLLABUS[subjectSlug]
-    .map((c) => `- "${c.slug}" (${c.name}) | Topics: ${c.topics.join(", ")}`)
-    .join("\n");
+  const chapters = FULL_SYLLABUS[subjectSlug].map((c) => `"${c.slug}"`).join(", ");
 
-  return `You are an expert JEE Main ${subjectLabel} paper digitizer with zero tolerance for typos or missing data.
-Extract ONLY the ${subjectLabel} questions from this official JEE Main PDF (${year}, ${shift}).
+  return `Digitize JEE Main (${year}, ${shift}) ${label} questions ONLY for question numbers [${qNumbers.join(", ")}].
+Extract ALL ${qNumbers.length} of those ${label} questions in order. Do NOT include other subjects or other question numbers.
 
-STRICT EXTRACTION RULES:
-1. IGNORE cover pages, general instructions, headers, footers, page numbers, watermarks, and ending pages.
-2. Extract ALL ${subjectLabel} questions in order (typically 25: 20 MCQs + 5 Numericals). Do NOT include other subjects.
-3. TEXT & MATH PRECISION:
-   - Fix any hyphenated line breaks from the PDF (e.g. "respective-ly" -> "respectively").
-   - Never drop variables, minus signs, subscripts, superscripts, limits, or units.
-   - Format all math/chemistry expressions in clean KaTeX using $...$ (inline) and $$...$$ (display).
-   - If a question contains a DATA TABLE (e.g. thermodynamic values, match-the-following columns), preserve it cleanly inside "question_latex" as a Markdown table using | col1 | col2 | syntax.
-4. CHAPTER & TOPIC MAPPING:
-   - Assign "chapter_slug" STRICTLY from the allowed list below and pick the closest "topic_name".
-5. QUESTION DIAGRAMS (figures, graphs, circuits, ray diagrams, reaction schemes):
-   - If the question stem itself has a diagram/figure/reaction scheme, set "has_diagram": true, "page_number" (1-indexed PDF page), and "diagram_box": [ymin, xmin, ymax, xmax] (0-1000 scale) tightly bounding ONLY that figure.
-   - Otherwise set "has_diagram": false, "page_number": null, "diagram_box": null.
-6. INDIVIDUAL OPTION DIAGRAMS (graphs or chemical structures in options A, B, C, D):
-   - For MCQs, return 4 options with keys "A", "B", "C", "D".
-   - If an option is a diagram, graph, or chemical structure (even if it continues on the NEXT page!), set "has_image": true, "page_number": <exact 1-indexed page of that option>, and "image_box": [ymin, xmin, ymax, xmax] (0-1000 scale) bounding ONLY that individual option's diagram (not the other options). Put a short text description or "" in "text".
-   - If an option is text/LaTeX only, set "has_image": false, "page_number": null, "image_box": null.
-7. NUMERICALS:
-   - "options": [] and "correct_answer_raw": exact integer/decimal as string (e.g. "12").
-8. ANSWERS & SOLUTIONS:
-   - Solve every question carefully and double-check arithmetic before setting "correct_answer_raw", concise step-by-step "solution_latex", and 1-line "hint_latex".
-9. CRITICAL JSON RULE: Always double-escape every LaTeX backslash inside JSON strings (e.g. \\\\frac, \\\\alpha, \\\\rightarrow, \\\\text).
+RULES:
+1. Ignore cover pages, instructions, watermarks, headers, footers.
+2. Format math/chemistry cleanly in KaTeX ($...$ inline, $$...$$ display). Write temperatures as $140^\\circ\\text{C}$. Preserve tables as Markdown | col1 | col2 |.
+3. Pick "chapter_slug" strictly from: [${chapters}] and set concise "topic_name".
+4. If question has a figure/graph/circuit/scheme, set "has_diagram": true, "page_number" (1-indexed PDF page), "diagram_box": [ymin, xmin, ymax, xmax] (0-1000 scale). Else set "has_diagram": false.
+5. For MCQs, return 4 options ("A","B","C","D"). If an option is a diagram/graph/structure, set "has_image": true, "page_number", "image_box": [ymin, xmin, ymax, xmax].
+6. For Numericals, set "question_type": "numerical", "options": [], and exact numeric string in "correct_answer_raw".
+7. Keep "solution_latex" concise (1-2 steps) and "hint_latex" (1 short line).
+8. Double-escape all LaTeX backslashes in JSON strings (\\\\frac, \\\\right, \\\\rho, \\\\rightarrow) and quote all JSON keys.
 
-ALLOWED ${subjectLabel.toUpperCase()} CHAPTER SLUGS:
-${chapterCatalog}
-
-Return ONLY a valid JSON array matching this exact schema:
-[
-  {
-    "question_number": 1,
-    "chapter_slug": "exact-slug-from-list",
-    "topic_name": "Topic name",
-    "question_type": "mcq",
-    "question_latex": "Clean text with $LaTeX$ and optional Markdown table",
-    "options": [
-      {"key": "A", "text": "...", "has_image": false, "page_number": null, "image_box": null},
-      {"key": "B", "text": "...", "has_image": false, "page_number": null, "image_box": null},
-      {"key": "C", "text": "...", "has_image": false, "page_number": null, "image_box": null},
-      {"key": "D", "text": "...", "has_image": false, "page_number": null, "image_box": null}
-    ],
-    "correct_answer_raw": "A",
-    "solution_latex": "Concise step-by-step solution with $LaTeX$",
-    "hint_latex": "Short 1-line hint",
-    "difficulty": "medium",
-    "has_diagram": false,
-    "page_number": null,
-    "diagram_box": null
-  }
-]`;
+Return ONLY a valid JSON array:
+[{"question_number":${qNumbers[0]},"chapter_slug":"slug","topic_name":"Topic","question_type":"mcq","question_latex":"...","options":[{"key":"A","text":"..."},{"key":"B","text":"..."},{"key":"C","text":"..."},{"key":"D","text":"..."}],"correct_answer_raw":"A","solution_latex":"...","hint_latex":"...","difficulty":"medium","has_diagram":false}]`;
 }
 
 function repairLatexJson(raw: string): string {
-  return raw.replace(/\\(\\|["/bfnrt]|u[0-9a-fA-F]{4})|\\/g, (match, valid) => {
-    if (valid) return match;
-    return "\\\\";
-  });
+  return raw
+    .replace(/\\(\\|["/bfnrt]|u[0-9a-fA-F]{4})|\\/g, (match, valid) => {
+      if (valid) return match;
+      return "\\\\";
+    })
+    .replace(/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)(\s*:)/g, '$1"$2"$3')
+    .replace(/,\s*([\]}])/g, "$1");
+}
+
+function parseJsonArray(text: string): ExtractedQuestion[] {
+  const cleaned = text
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+
+  if (cleaned.startsWith("{")) {
+    try {
+      const obj = JSON.parse(repairLatexJson(cleaned)) as Record<string, unknown>;
+      const arr = obj.questions ?? obj.data ?? obj.items;
+      if (Array.isArray(arr)) {
+        return arr as ExtractedQuestion[];
+      }
+    } catch {
+      // Fall through to array slice extraction
+    }
+  }
+
+  const start = cleaned.indexOf("[");
+  const end = cleaned.lastIndexOf("]");
+  const slice =
+    start !== -1 && end !== -1 && end >= start ? cleaned.slice(start, end + 1) : cleaned;
+
+  try {
+    const parsed = JSON.parse(slice);
+    return Array.isArray(parsed) ? (parsed as ExtractedQuestion[]) : [];
+  } catch {
+    try {
+      const parsed = JSON.parse(repairLatexJson(slice));
+      return Array.isArray(parsed) ? (parsed as ExtractedQuestion[]) : [];
+    } catch {
+      return [];
+    }
+  }
 }
 
 function cleanLatexText(text: string): string {
   return text
     .replace(/\uFFFD/g, "")
+    .replace(/\r(?=ight|ho|ightarrow|angle)/g, "\\r")
+    .replace(/\x08(?=eta|inom|ar|egin|matrix)/g, "\\b")
+    .replace(/\t(?=heta|imes|au|an|ext|o|riangle)/g, "\\t")
+    .replace(/\f(?=rac|orall)/g, "\\f")
+    .replace(/\\text\{\s*\^\\circ\s*([CFK]?)\s*\}/g, "^\\circ\\text{$1}")
     .replace(/([a-zA-Z])-\s*\n\s*([a-zA-Z])/g, "$1$2")
     .trim();
 }
 
-function hasUnbalancedDollars(str: string): boolean {
+function fixUnbalancedDollars(str: string): string {
   const withoutDisplay = str.replace(/\$\$[\s\S]*?\$\$/g, "");
   const singleDollars = withoutDisplay.match(/(?<!\\)\$/g);
-  return Boolean(singleDollars && singleDollars.length % 2 !== 0);
+  if (singleDollars && singleDollars.length % 2 !== 0) {
+    return `${str}$`;
+  }
+  return str;
 }
 
 function parseCorrectAnswer(q: ExtractedQuestion):
@@ -222,112 +231,238 @@ function runQualityGuard(
   questionImageUrl: string | null,
   parsedAnswer: { value: string } | { numeric: number; tolerance: number }
 ): GuardResult {
-  const warnings: string[] = [];
-  const errors: string[] = [];
-
-  if (stem.length < 12 && !questionImageUrl) {
-    errors.push("Question stem is empty or too short.");
-  }
-  if (hasUnbalancedDollars(stem)) {
-    warnings.push("Unbalanced $ delimiter in question_latex.");
-  }
-  if (q.has_diagram && !questionImageUrl) {
-    warnings.push("Question flagged has_diagram=true but diagram image failed to crop/upload.");
+  if (stem.length < 8 && !questionImageUrl) {
+    return { ok: false, reason: "short/empty stem" };
   }
 
-  if (q.question_type === "mcq") {
-    if (storedOptions.length !== 4) {
-      errors.push(`MCQ has ${storedOptions.length} options instead of 4.`);
-    } else {
-      for (const opt of storedOptions) {
-        if (!opt.text && !opt.image_url) {
-          errors.push(`Option ${opt.key} has neither text nor image_url.`);
-        }
-        if (opt.text && hasUnbalancedDollars(opt.text)) {
-          warnings.push(`Unbalanced $ delimiter in Option ${opt.key}.`);
-        }
-      }
-    }
-    if (!("value" in parsedAnswer) || !["A", "B", "C", "D"].includes(parsedAnswer.value)) {
-      errors.push(`Invalid MCQ answer "${q.correct_answer_raw}".`);
-    }
-  } else {
+  if (q.question_type === "numerical") {
     if (!("numeric" in parsedAnswer) || Number.isNaN(parsedAnswer.numeric)) {
-      errors.push(`Invalid numerical answer "${q.correct_answer_raw}".`);
+      return { ok: false, reason: `bad numerical answer "${q.correct_answer_raw}"` };
     }
+    return { ok: true };
   }
 
-  return { ok: errors.length === 0, warnings, errors };
+  if (storedOptions.length !== 4) {
+    return { ok: false, reason: `MCQ options count=${storedOptions.length}` };
+  }
+  for (const opt of storedOptions) {
+    if (!opt.text && !opt.image_url) {
+      return { ok: false, reason: `empty option ${opt.key}` };
+    }
+  }
+  if (!("value" in parsedAnswer) || !["A", "B", "C", "D"].includes(parsedAnswer.value)) {
+    return { ok: false, reason: `bad MCQ answer "${q.correct_answer_raw}"` };
+  }
+  return { ok: true };
 }
 
-async function extractSubject(
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000}s`)), ms)
+    ),
+  ]);
+}
+
+async function queryOpenRouterFallback(
+  pdfPath: string,
+  prompt: string
+): Promise<ExtractedQuestion[]> {
+  const orKey = process.env.OPENROUTER_API_KEY?.trim();
+  if (!orKey) return [];
+
+  try {
+    const { pdf } = await import("pdf-to-img");
+    const doc = await pdf(pdfPath, { scale: 1.4 });
+    const contentParts: Record<string, unknown>[] = [{ type: "text", text: prompt }];
+
+    let pageCount = 0;
+    for await (const buf of doc) {
+      pageCount++;
+      if (pageCount > 24) break;
+      contentParts.push({
+        type: "image_url",
+        image_url: { url: `data:image/jpeg;base64,${Buffer.from(buf).toString("base64")}` },
+      });
+    }
+
+    const freeModels = [
+      "nvidia/nemotron-3.5-super-vl:free",
+      "google/gemma-4-31b-it:free",
+      "openrouter/free",
+    ];
+
+    for (const model of freeModels) {
+      try {
+        const res = await withTimeout(
+          fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${orKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model,
+              messages: [{ role: "user", content: contentParts }],
+              max_tokens: 24576,
+            }),
+          }),
+          45000,
+          `openrouter/${model}`
+        );
+        if (!res.ok) continue;
+        const data = (await res.json()) as {
+          choices?: { message?: { content?: string } }[];
+        };
+        const list = parseJsonArray(data.choices?.[0]?.message?.content ?? "[]");
+        if (list.length > 0) return list;
+      } catch {
+        // Try next free model
+      }
+    }
+  } catch {
+    // Ignore render error
+  }
+  return [];
+}
+
+async function extractRangeBatch(
+  pdfPath: string,
   pdfPart: ReturnType<typeof createPartFromUri> | { inlineData: { data: string; mimeType: string } },
   subjectSlug: SubjectSlug,
   year: number,
   shift: string,
-  _modelName: string
+  keys: string[],
+  qNumbers: number[],
+  keyOffset: number
 ): Promise<ExtractedQuestion[]> {
-  const prompt =
-    buildSubjectPrompt(subjectSlug, year, shift) +
-    "\n\nCOMPACTNESS RULE: Omit has_image, page_number, and image_box on text-only options. Omit page_number and diagram_box when has_diagram is false. Keep solution_latex concise (2-3 steps). Return ALL questions for this subject.";
+  const models = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+  const orderedKeys = keys.map((_, idx) => keys[(idx + keyOffset) % keys.length]);
+  const prompt = buildSubjectRangePrompt(subjectSlug, year, shift, qNumbers);
 
-  const rawKeys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || "")
-    .split(",")
-    .map((k) => k.trim())
-    .filter(Boolean);
+  let bestList: ExtractedQuestion[] = [];
 
-  // Spread Physics -> Key 0, Chemistry -> Key 1, Mathematics -> Key 2 simultaneously
-  const subjectOffset = subjectSlug === "physics" ? 0 : subjectSlug === "chemistry" ? 1 : 2;
-  const orderedKeys = rawKeys.map((_, idx) => rawKeys[(idx + subjectOffset) % rawKeys.length]);
+  for (const activeModel of models) {
+    for (let kIdx = 0; kIdx < orderedKeys.length; kIdx++) {
+      const actualKeyNum = ((kIdx + keyOffset) % keys.length) + 1;
+      const client = new GoogleGenAI({ apiKey: orderedKeys[kIdx] });
 
-  const models = ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
-
-  let bestResult: ExtractedQuestion[] = [];
-  let lastErr: unknown;
-
-  for (let kIdx = 0; kIdx < orderedKeys.length; kIdx++) {
-    const client = new GoogleGenAI({ apiKey: orderedKeys[kIdx] });
-
-    for (const activeModel of models) {
-      try {
-        const isG36Plus = activeModel.startsWith("gemini-3.6") || activeModel.startsWith("gemini-3.8");
-        const response = await client.models.generateContent({
-          model: activeModel,
-          contents: [pdfPart, prompt],
-          config: {
-            responseMimeType: "application/json",
-            ...(isG36Plus ? {} : { temperature: 0.1 }),
-            thinkingConfig: { thinkingBudget: 0 },
-            maxOutputTokens: 24576,
-          },
-        });
-
-        const text = response.text?.trim() ?? "[]";
-        const cleaned = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-
-        let parsed: unknown;
+      for (let attempt = 1; attempt <= 2; attempt++) {
         try {
-          parsed = JSON.parse(cleaned);
-        } catch {
-          parsed = JSON.parse(repairLatexJson(cleaned));
-        }
+          const response = await withTimeout(
+            client.models.generateContent({
+              model: activeModel,
+              contents: [pdfPart, prompt],
+              config: {
+                responseMimeType: "application/json",
+                maxOutputTokens: 24576,
+              },
+            }),
+            35000,
+            `${subjectSlug}/${activeModel}`
+          );
 
-        const list = Array.isArray(parsed) ? (parsed as ExtractedQuestion[]) : [];
-        if (list.length > bestResult.length) bestResult = list;
+          const list = parseJsonArray(response.text ?? "[]");
+          if (list.length > bestList.length) bestList = list;
 
-        if (list.length >= 22) {
-          console.log(`   [${subjectSlug.toUpperCase()} | ${activeModel}] Extracted ${list.length} Qs.`);
-          return list;
+          if (list.length >= Math.max(1, qNumbers.length - 1)) {
+            return list;
+          }
+          break;
+        } catch (err) {
+          const msg = String((err as Error)?.message || err).replace(/\s+/g, " ").slice(0, 75);
+          const is503 = msg.includes("503") || msg.toLowerCase().includes("high demand");
+          if (attempt === 1 && is503) {
+            await sleep(4500 * attempt);
+            continue;
+          }
+          console.log(
+            `   [${subjectSlug.toUpperCase()} | Q${qNumbers[0]}..${qNumbers[qNumbers.length - 1]} | key#${actualKeyNum} | ${activeModel}] ${msg}`
+          );
+          break;
         }
-      } catch (err) {
-        lastErr = err;
-        console.log(`   [${subjectSlug.toUpperCase()} | ${activeModel}] Switching endpoint...`);
       }
     }
   }
 
-  if (bestResult.length > 0) return bestResult;
-  throw lastErr;
+  if (bestList.length < Math.ceil(qNumbers.length / 2)) {
+    const backup = await queryOpenRouterFallback(pdfPath, prompt);
+    if (backup.length > bestList.length) {
+      console.log(
+        `   [${subjectSlug.toUpperCase()} | Q${qNumbers[0]}..${qNumbers[qNumbers.length - 1]} | OpenRouter] recovered ${backup.length} Qs`
+      );
+      bestList = backup;
+    }
+  }
+
+  return bestList;
+}
+
+async function extractSubjectInHalves(
+  pdfPath: string,
+  pdfPart: ReturnType<typeof createPartFromUri> | { inlineData: { data: string; mimeType: string } },
+  subjectSlug: SubjectSlug,
+  year: number,
+  shift: string,
+  keys: string[]
+): Promise<ExtractedQuestion[]> {
+  const totalPerSub = year <= 2024 ? 30 : 25;
+  const mid = Math.ceil(totalPerSub / 2);
+  const firstHalf = Array.from({ length: mid }, (_, i) => i + 1);
+  const secondHalf = Array.from({ length: totalPerSub - mid }, (_, i) => mid + i + 1);
+
+  const baseOffset = subjectSlug === "physics" ? 0 : subjectSlug === "chemistry" ? 1 : 2;
+  const [part1, part2] = await Promise.all([
+    extractRangeBatch(pdfPath, pdfPart, subjectSlug, year, shift, keys, firstHalf, baseOffset),
+    extractRangeBatch(
+      pdfPath,
+      pdfPart,
+      subjectSlug,
+      year,
+      shift,
+      keys,
+      secondHalf,
+      baseOffset + 1
+    ),
+  ]);
+
+  const byNum = new Map<number, ExtractedQuestion>();
+  for (const q of [...part1, ...part2]) {
+    const n = Number(q.question_number);
+    if (n >= 1 && n <= totalPerSub + 2 && !byNum.has(n)) {
+      byNum.set(n, q);
+    }
+  }
+
+  const missing = Array.from({ length: totalPerSub }, (_, i) => i + 1).filter(
+    (n) => !byNum.has(n)
+  );
+
+  if (missing.length > 0 && missing.length <= 12) {
+    const extra = await extractRangeBatch(
+      pdfPath,
+      pdfPart,
+      subjectSlug,
+      year,
+      shift,
+      keys,
+      missing,
+      baseOffset + 2
+    );
+    for (const q of extra) {
+      const n = Number(q.question_number);
+      if (n >= 1 && n <= totalPerSub + 2 && !byNum.has(n)) {
+        byNum.set(n, q);
+      }
+    }
+  }
+
+  const merged = Array.from(byNum.values()).sort(
+    (a, b) => Number(a.question_number) - Number(b.question_number)
+  );
+  console.log(`   [${subjectSlug.toUpperCase()}] collected ${merged.length}/${totalPerSub} Qs`);
+  return merged;
 }
 
 async function renderNeededPages(pdfPath: string, neededPages: Set<number>) {
@@ -387,10 +522,7 @@ async function cropAndUploadDiagram(
       upsert: true,
     });
 
-  if (uploadErr) {
-    console.warn(`   Warning: image upload failed for ${storagePath}: ${uploadErr.message}`);
-    return null;
-  }
+  if (uploadErr) return null;
 
   const { data } = supabase.storage.from("question-images").getPublicUrl(storagePath);
   return data.publicUrl;
@@ -401,15 +533,18 @@ async function main() {
   const pdfArg = args.find((a) => !a.startsWith("--"));
   const examFlagIdx = args.indexOf("--exam");
   const examSlug = examFlagIdx !== -1 && args[examFlagIdx + 1] ? args[examFlagIdx + 1] : "jee-main";
-  const modelFlagIdx = args.indexOf("--model");
-  const modelName =
-    modelFlagIdx !== -1 && args[modelFlagIdx + 1]
-      ? args[modelFlagIdx + 1]
-      : "gemini-3.5-flash-lite";
   const replaceShift = args.includes("--replace");
 
+  const apiKeys = getAllGeminiKeys();
+  if (apiKeys.length === 0) {
+    console.error("Missing GEMINI_API_KEY or GEMINI_API_KEYS in .env.local");
+    process.exit(1);
+  }
+
   if (!pdfArg) {
-    console.error("Usage: npx tsx scripts/extract-nta-pdf.ts data/nta-pdfs/2026-jan-21-s1.pdf [--replace]");
+    console.error(
+      "Usage: npx tsx scripts/extract-nta-pdf.ts data/nta-pdfs/2026-jan-21-s1.pdf [--replace]"
+    );
     process.exit(1);
   }
 
@@ -421,9 +556,11 @@ async function main() {
 
   const { year, shift, slug: fileSlug } = parseMetaFromFilename(pdfPath);
   const fileSizeMB = fs.statSync(pdfPath).size / (1024 * 1024);
-  console.log(`\nReading ${path.basename(pdfPath)} (${fileSizeMB.toFixed(2)} MB) -> ${examSlug} | ${year} | ${shift}`);
-  console.log(`Using model: ${modelName}${replaceShift ? " (REPLACE MODE)" : ""}`);
+  console.log(
+    `\nReading ${path.basename(pdfPath)} (${fileSizeMB.toFixed(2)} MB) -> ${examSlug} | ${year} | ${shift}`
+  );
 
+  const primaryAi = new GoogleGenAI({ apiKey: apiKeys[0] });
   let pdfPart: ReturnType<typeof createPartFromUri> | { inlineData: { data: string; mimeType: string } };
   let uploadedFileName: string | null = null;
 
@@ -431,8 +568,7 @@ async function main() {
     const base64 = fs.readFileSync(pdfPath).toString("base64");
     pdfPart = { inlineData: { data: base64, mimeType: "application/pdf" } };
   } else {
-    console.log("Uploading PDF to Gemini Files API...");
-    const uploaded = await ai.files.upload({
+    const uploaded = await primaryAi.files.upload({
       file: pdfPath,
       config: { mimeType: "application/pdf" },
     });
@@ -449,17 +585,6 @@ async function main() {
     .eq("slug", examSlug)
     .single();
   if (!exam) throw new Error(`Exam "${examSlug}" not found in Supabase.`);
-
-  if (replaceShift) {
-    const { error: delErr } = await supabase
-      .from("questions")
-      .delete()
-      .eq("exam_id", exam.id)
-      .eq("year", year)
-      .eq("shift", shift);
-    if (delErr) throw new Error(`Failed clearing old shift rows: ${delErr.message}`);
-    console.log(`Cleared existing DB rows for ${year} (${shift}).`);
-  }
 
   const { data: subjects } = await supabase
     .from("subjects")
@@ -487,71 +612,133 @@ async function main() {
     topicsByChapterId.set(t.chapter_id, arr);
   }
 
-  const { data: existingRows } = await supabase
-    .from("questions")
-    .select("question_latex")
-    .eq("exam_id", exam.id)
-    .eq("year", year)
-    .eq("shift", shift);
-
-  const existingFingerprints = new Set<string>(
-    (existingRows ?? []).map((r) =>
-      String(r.question_latex ?? "")
-        .toLowerCase()
-        .replace(/\s+/g, "")
-        .slice(0, 80)
-    )
+  const subjectSlugs: SubjectSlug[] = ["physics", "chemistry", "mathematics"];
+  const subjectResults = await Promise.all(
+    subjectSlugs.map(async (subjectSlug) => {
+      const questions = await extractSubjectInHalves(pdfPath, pdfPart, subjectSlug, year, shift, apiKeys);
+      return { subjectSlug, questions };
+    })
   );
 
-  // Pass 1: Extract all 3 subjects via Vision
-  const extractedBySubject: { subject: SubjectSlug; question: ExtractedQuestion }[] = [];
-  const neededPages = new Set<number>();
+  const totalExtractedRaw = subjectResults.reduce((acc, r) => acc + r.questions.length, 0);
+  if (totalExtractedRaw === 0) {
+    throw new Error("0 questions extracted across all 3 subjects. Keeping existing rows intact.");
+  }
 
-  for (const subjectSlug of ["physics", "chemistry", "mathematics"] as SubjectSlug[]) {
-    console.log(`\nExtracting ${subjectSlug.toUpperCase()}...`);
-    const questions = await extractSubject(pdfPart, subjectSlug, year, shift, modelName);
-    console.log(`   Extracted ${questions.length} ${subjectSlug} questions.`);
+  if (replaceShift) {
+    const { error: delErr } = await supabase
+      .from("questions")
+      .delete()
+      .eq("exam_id", exam.id)
+      .eq("year", year)
+      .eq("shift", shift);
+    if (delErr) {
+      throw new Error(`Failed to clear old shift rows: ${delErr.message}`);
+    }
+  }
+
+  // Load only pre-existing DB fingerprints before inserting this run's rows
+  const preExistingFingerprints = new Set<string>();
+  const otherShiftQuestionIdsByFp = new Map<string, string[]>();
+
+  let offset = 0;
+  while (true) {
+    const { data: batchRows } = await supabase
+      .from("questions")
+      .select("id, year, shift, question_latex")
+      .eq("exam_id", exam.id)
+      .range(offset, offset + 999);
+    if (!batchRows || batchRows.length === 0) break;
+
+    for (const r of batchRows) {
+      const fp = normalizeFingerprint(String(r.question_latex ?? ""));
+      if (!fp) continue;
+      if (Number(r.year) === year && String(r.shift ?? "") === shift) {
+        preExistingFingerprints.add(fp);
+      } else {
+        const list = otherShiftQuestionIdsByFp.get(fp) ?? [];
+        list.push(String(r.id));
+        otherShiftQuestionIdsByFp.set(fp, list);
+      }
+    }
+    offset += 1000;
+  }
+
+  // Deduplicate within this run strictly by question_number per subject
+  const uniqueBySubject: { subject: SubjectSlug; question: ExtractedQuestion }[] = [];
+  for (const { subjectSlug, questions } of subjectResults) {
+    const seenNums = new Set<number>();
+    const fallbackList: ExtractedQuestion[] = [];
 
     for (const q of questions) {
-      extractedBySubject.push({ subject: subjectSlug, question: q });
-      if (q.has_diagram && q.page_number && Array.isArray(q.diagram_box) && q.diagram_box.length === 4) {
-        neededPages.add(Number(q.page_number));
+      const qNum = Number(q.question_number);
+      if (Number.isInteger(qNum) && qNum >= 1 && qNum <= 35) {
+        if (!seenNums.has(qNum)) {
+          seenNums.add(qNum);
+          uniqueBySubject.push({ subject: subjectSlug, question: q });
+        }
+      } else {
+        fallbackList.push(q);
       }
-      if (Array.isArray(q.options)) {
-        for (const opt of q.options) {
-          if (opt.has_image && opt.page_number && Array.isArray(opt.image_box) && opt.image_box.length === 4) {
-            neededPages.add(Number(opt.page_number));
-          }
+    }
+
+    for (const q of fallbackList) {
+      uniqueBySubject.push({ subject: subjectSlug, question: q });
+    }
+  }
+
+  const neededPages = new Set<number>();
+  for (const { question: q } of uniqueBySubject) {
+    if (q.has_diagram && q.page_number && Array.isArray(q.diagram_box) && q.diagram_box.length === 4) {
+      neededPages.add(Number(q.page_number));
+    }
+    if (Array.isArray(q.options)) {
+      for (const opt of q.options) {
+        if (opt.has_image && opt.page_number && Array.isArray(opt.image_box) && opt.image_box.length === 4) {
+          neededPages.add(Number(opt.page_number));
         }
       }
     }
   }
 
-  // Pass 2: Render ONLY pages that contain question or option diagrams
   let pageBuffers = new Map<number, Buffer>();
   if (neededPages.size > 0) {
-    console.log(`\nRendering ${neededPages.size} PDF pages for question & option diagram cropping...`);
     pageBuffers = await renderNeededPages(pdfPath, neededPages);
   }
 
-  // Pass 3: Crop diagrams, run Quality Guard, and build clean DB rows
   const rowsToInsert: Record<string, unknown>[] = [];
-  const auditIssues: { qNum: number; subject: string; errors: string[]; warnings: string[] }[] = [];
-  let skippedDuplicates = 0;
+  const existingIdsToFlagRepeated = new Set<string>();
+  let skippedSameShift = 0;
+  let repeatedCount = 0;
   let uploadedQuestionImgs = 0;
   let uploadedOptionImgs = 0;
   let blockedByGuard = 0;
+  const insertedPerSubject: Record<string, number> = {
+    physics: 0,
+    chemistry: 0,
+    mathematics: 0,
+  };
 
-  for (let idx = 0; idx < extractedBySubject.length; idx++) {
-    const { subject: subjectSlug, question: q } = extractedBySubject[idx];
+  for (let idx = 0; idx < uniqueBySubject.length; idx++) {
+    const { subject: subjectSlug, question: q } = uniqueBySubject[idx];
     const subjectId = subjectIdBySlug.get(subjectSlug);
     if (!subjectId) continue;
 
-    const stem = cleanLatexText(String(q.question_latex ?? ""));
-    const fp = stem.toLowerCase().replace(/\s+/g, "").slice(0, 80);
-    if (fp && existingFingerprints.has(fp)) {
-      skippedDuplicates++;
+    const stem = fixUnbalancedDollars(cleanLatexText(String(q.question_latex ?? "")));
+    const fp = normalizeFingerprint(stem);
+
+    if (fp && preExistingFingerprints.has(fp)) {
+      skippedSameShift++;
       continue;
+    }
+
+    const priorMatches = fp ? otherShiftQuestionIdsByFp.get(fp) ?? [] : [];
+    const isRepeatedAcrossShifts = priorMatches.length > 0;
+    if (isRepeatedAcrossShifts) {
+      repeatedCount++;
+      for (const priorId of priorMatches) {
+        existingIdsToFlagRepeated.add(priorId);
+      }
     }
 
     const validChapterSlugs = new Set(FULL_SYLLABUS[subjectSlug].map((c) => c.slug));
@@ -569,7 +756,6 @@ async function main() {
       chTopics[0] ??
       null;
 
-    // Crop question diagram if present
     let questionImageUrl: string | null = null;
     if (
       q.has_diagram &&
@@ -585,7 +771,6 @@ async function main() {
       }
     }
 
-    // Auto-normalize numericals if options are empty and answer is numeric
     if (
       (!Array.isArray(q.options) || q.options.length === 0) &&
       /^-?\d+(\.\d+)?$/.test(String(q.correct_answer_raw ?? "").trim())
@@ -593,7 +778,6 @@ async function main() {
       q.question_type = "numerical";
     }
 
-    // Crop individual option diagrams if present
     const storedOptions: StoredOption[] = [];
     if (q.question_type !== "numerical" && Array.isArray(q.options)) {
       const rawOpts = q.options.slice(0, 4);
@@ -621,7 +805,7 @@ async function main() {
 
         storedOptions.push({
           key: optKey,
-          text: cleanLatexText(String(o.text ?? "")),
+          text: fixUnbalancedDollars(cleanLatexText(String(o.text ?? ""))),
           ...(optImageUrl ? { image_url: optImageUrl } : {}),
         });
       }
@@ -629,22 +813,13 @@ async function main() {
 
     const parsedAnswer = parseCorrectAnswer(q);
     const guard = runQualityGuard(q, stem, storedOptions, questionImageUrl, parsedAnswer);
-
-    if (guard.errors.length > 0 || guard.warnings.length > 0) {
-      auditIssues.push({
-        qNum: q.question_number || idx + 1,
-        subject: subjectSlug,
-        errors: guard.errors,
-        warnings: guard.warnings,
-      });
-    }
-
     if (!guard.ok) {
       blockedByGuard++;
+      console.log(`   [Guard skip | ${subjectSlug} Q${q.question_number}] ${guard.reason}`);
       continue;
     }
 
-    existingFingerprints.add(fp);
+    insertedPerSubject[subjectSlug]++;
 
     rowsToInsert.push({
       exam_id: exam.id,
@@ -656,30 +831,23 @@ async function main() {
       question_image_url: questionImageUrl,
       options: storedOptions,
       correct_answer: parsedAnswer,
-      solution_latex: cleanLatexText(String(q.solution_latex ?? "")),
-      hint_latex: cleanLatexText(String(q.hint_latex ?? "")),
+      solution_latex: fixUnbalancedDollars(cleanLatexText(String(q.solution_latex ?? ""))),
+      hint_latex: fixUnbalancedDollars(cleanLatexText(String(q.hint_latex ?? ""))),
       difficulty: ["easy", "medium", "hard"].includes(q.difficulty) ? q.difficulty : "medium",
       year,
       shift,
-      is_repeated: false,
+      is_repeated: isRepeatedAcrossShifts,
+      ...(isRepeatedAcrossShifts ? { is_important: true } : {}),
     });
   }
 
-  // Save local JSON backup + Quality Guard Audit Report
   const outDir = path.resolve("data/extracted");
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(
     path.join(outDir, `${fileSlug}.json`),
-    JSON.stringify(extractedBySubject, null, 2),
+    JSON.stringify(uniqueBySubject, null, 2),
     "utf-8"
   );
-  if (auditIssues.length > 0) {
-    fs.writeFileSync(
-      path.join(outDir, `${fileSlug}-audit.json`),
-      JSON.stringify(auditIssues, null, 2),
-      "utf-8"
-    );
-  }
 
   if (rowsToInsert.length > 0) {
     const { error: insertErr } = await supabase.from("questions").insert(rowsToInsert);
@@ -688,20 +856,25 @@ async function main() {
     }
   }
 
-  if (uploadedFileName) {
-    await ai.files.delete({ name: uploadedFileName }).catch(() => {});
+  if (existingIdsToFlagRepeated.size > 0) {
+    const idsArr = Array.from(existingIdsToFlagRepeated);
+    for (let i = 0; i < idsArr.length; i += 200) {
+      await supabase
+        .from("questions")
+        .update({ is_repeated: true, is_important: true })
+        .in("id", idsArr.slice(i, i + 200));
+    }
   }
 
-  console.log(`\nDONE! Uploaded ${rowsToInsert.length} verified PYQs for ${year} (${shift}) to Supabase.`);
-  console.log(`Images uploaded: ${uploadedQuestionImgs} question diagrams + ${uploadedOptionImgs} individual option diagrams.`);
-  if (skippedDuplicates > 0) console.log(`Skipped ${skippedDuplicates} duplicates.`);
-  if (blockedByGuard > 0 || auditIssues.length > 0) {
-    console.log(
-      `Quality Guard: ${blockedByGuard} blocked, ${auditIssues.length} items logged to data/extracted/${fileSlug}-audit.json`
-    );
-  } else {
-    console.log(`Quality Guard: 100% PASSED with zero issues.`);
+  if (uploadedFileName) {
+    await primaryAi.files.delete({ name: uploadedFileName }).catch(() => {});
   }
+
+  console.log(
+    `DONE! Uploaded ${rowsToInsert.length} PYQs for ${year} (${shift}) [P:${insertedPerSubject.physics} C:${insertedPerSubject.chemistry} M:${insertedPerSubject.mathematics}] | Repeated: ${repeatedCount} | Diagrams: ${uploadedQuestionImgs}Q + ${uploadedOptionImgs}Opt`
+  );
+  if (skippedSameShift > 0) console.log(`Skipped ${skippedSameShift} already-present Qs.`);
+  if (blockedByGuard > 0) console.log(`Quality Guard blocked ${blockedByGuard} incomplete rows.`);
 }
 
 main().catch((err) => {

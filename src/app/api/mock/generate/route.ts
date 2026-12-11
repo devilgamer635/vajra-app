@@ -52,6 +52,104 @@ function shuffleArray<T>(items: T[]): T[] {
   return arr;
 }
 
+async function generateSingleAiBatch(params: {
+  ai: GoogleGenAI;
+  examName: string;
+  subjectSlug: string;
+  subjectName: string;
+  chapterNames: string[];
+  count: number;
+  difficulty: "all" | MockDifficulty;
+}): Promise<
+  Omit<MockQuestionItem, "id" | "subject_slug" | "subject_name" | "year" | "shift">[]
+> {
+  const isNonPcm =
+    params.subjectSlug === "english-lr" ||
+    params.subjectSlug === "english-aptitude";
+
+  const diffLabel =
+    params.difficulty === "all"
+      ? "authentic entrance exam mixed difficulty (easy, medium, hard)"
+      : params.difficulty;
+
+  const topicInstruction = isNonPcm
+    ? `Cover realistic ${params.examName} ${params.subjectName} topics (grammar, vocabulary, reading comprehension, syllogisms, series, quantitative aptitude). Use single-choice MCQ ("mcq") with 4 options.`
+    : `Covering: ${
+        params.chapterNames.length > 0
+          ? params.chapterNames.join(", ")
+          : "Core syllabus chapters"
+      }. Mix single-choice MCQ ("mcq") and numerical value ("numerical") questions.`;
+
+  const prompt = `Generate ${params.count} original ${params.examName} practice questions for ${params.subjectName}.
+${topicInstruction}
+Difficulty: ${diffLabel}.
+Escape all LaTeX backslashes properly for JSON (e.g. "\\\\frac{1}{2}", "\\\\right)").
+Return a valid JSON array of objects with exact fields:
+- chapter_name: string
+- question_type: "mcq" | "numerical"
+- question_latex: string
+- options: array of { "key": "A"|"B"|"C"|"D", "text": string } (empty [] if numerical)
+- correct_answer: { "value": "A" } for mcq, or { "numeric": 12, "tolerance": 0.01 } for numerical
+- solution_latex: string
+- hint_latex: string
+- difficulty: "easy" | "medium" | "hard"`;
+
+  const response = await params.ai.models.generateContent({
+    model: "gemini-2.5-flash",
+    contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+    },
+  });
+
+  const rawText = response.text?.trim() ?? "";
+  const parsed = JSON.parse(rawText);
+  if (!Array.isArray(parsed)) return [];
+
+  return parsed
+    .slice(0, params.count)
+    .map((item: Record<string, unknown>) => {
+      const qType: MockQuestionType =
+        !isNonPcm && item.question_type === "numerical" ? "numerical" : "mcq";
+      const opts: MockOptionItem[] =
+        qType === "mcq" && Array.isArray(item.options)
+          ? (item.options as MockOptionItem[]).slice(0, 4)
+          : [];
+      const rawAns = (item.correct_answer ?? {}) as Record<string, unknown>;
+      const correctAnswer: MockQuestionItem["correct_answer"] =
+        qType === "numerical"
+          ? {
+              numeric: Number(rawAns.numeric ?? 0) || 0,
+              tolerance: Number(rawAns.tolerance ?? 0.01) || 0.01,
+            }
+          : {
+              value: String(rawAns.value ?? "A").toUpperCase(),
+            };
+
+      const rawDiff = String(item.difficulty ?? "medium").toLowerCase();
+      const normDiff: MockDifficulty =
+        rawDiff === "easy" || rawDiff === "hard" ? rawDiff : "medium";
+
+      return {
+        chapter_name: String(
+          item.chapter_name ?? (isNonPcm ? params.subjectName : "General")
+        ),
+        question_type: qType,
+        question_latex: String(item.question_latex ?? ""),
+        options: opts,
+        correct_answer: correctAnswer,
+        solution_latex: String(item.solution_latex ?? ""),
+        hint_latex: String(item.hint_latex ?? ""),
+        difficulty: normDiff,
+      };
+    })
+    .filter(
+      (q) =>
+        q.question_latex.length > 5 &&
+        (q.question_type === "numerical" || q.options.length >= 2)
+    );
+}
+
 async function generateFreshQuestionsWithAI(params: {
   examName: string;
   subjectSlug: string;
@@ -67,92 +165,32 @@ async function generateFreshQuestionsWithAI(params: {
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const isNonPcm =
-      params.subjectSlug === "english-lr" ||
-      params.subjectSlug === "english-aptitude";
+    const BATCH_SIZE = 10;
+    const batches: number[] = [];
+    let remaining = params.count;
+    while (remaining > 0) {
+      const chunk = Math.min(BATCH_SIZE, remaining);
+      batches.push(chunk);
+      remaining -= chunk;
+    }
 
-    const diffLabel =
-      params.difficulty === "all"
-        ? "authentic entrance exam mixed difficulty (easy, medium, hard)"
-        : params.difficulty;
+    const results = await Promise.allSettled(
+      batches.map((batchCount) =>
+        generateSingleAiBatch({
+          ai,
+          examName: params.examName,
+          subjectSlug: params.subjectSlug,
+          subjectName: params.subjectName,
+          chapterNames: params.chapterNames,
+          count: batchCount,
+          difficulty: params.difficulty,
+        })
+      )
+    );
 
-    const topicInstruction = isNonPcm
-      ? `Cover realistic ${params.examName} ${params.subjectName} topics (grammar, vocabulary, reading comprehension, syllogisms, series completion, blood relations, quantitative aptitude, and data interpretation). Use single-choice MCQ ("mcq") with 4 options.`
-      : `Covering: ${
-          params.chapterNames.length > 0
-            ? params.chapterNames.join(", ")
-            : "Core syllabus chapters"
-        }. Mix single-choice MCQ ("mcq") and numerical value ("numerical") questions.`;
-
-    const prompt = `Generate ${params.count} original ${params.examName} practice questions for ${params.subjectName}.
-${topicInstruction}
-Difficulty: ${diffLabel}.
-Use clean KaTeX math ($...$) where needed and return valid JSON only.
-Return a JSON array of objects with exact fields:
-- chapter_name: string
-- question_type: "mcq" | "numerical"
-- question_latex: string
-- options: array of { "key": "A"|"B"|"C"|"D", "text": string } (empty [] if numerical)
-- correct_answer: { "value": "A" } for mcq, or { "numeric": 12, "tolerance": 0.01 } for numerical
-- solution_latex: string
-- hint_latex: string
-- difficulty: "easy" | "medium" | "hard"`;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-      },
-    });
-
-    const rawText = response.text?.trim() ?? "";
-    const parsed = JSON.parse(rawText);
-    if (!Array.isArray(parsed)) return [];
-
-    return parsed
-      .slice(0, params.count)
-      .map((item: Record<string, unknown>) => {
-        const qType: MockQuestionType =
-          !isNonPcm && item.question_type === "numerical" ? "numerical" : "mcq";
-        const opts: MockOptionItem[] =
-          qType === "mcq" && Array.isArray(item.options)
-            ? (item.options as MockOptionItem[]).slice(0, 4)
-            : [];
-        const rawAns = (item.correct_answer ?? {}) as Record<string, unknown>;
-        const correctAnswer: MockQuestionItem["correct_answer"] =
-          qType === "numerical"
-            ? {
-                numeric: Number(rawAns.numeric ?? 0) || 0,
-                tolerance: Number(rawAns.tolerance ?? 0.01) || 0.01,
-              }
-            : {
-                value: String(rawAns.value ?? "A").toUpperCase(),
-              };
-
-        const rawDiff = String(item.difficulty ?? "medium").toLowerCase();
-        const normDiff: MockDifficulty =
-          rawDiff === "easy" || rawDiff === "hard" ? rawDiff : "medium";
-
-        return {
-          chapter_name: String(
-            item.chapter_name ??
-              (isNonPcm ? params.subjectName : "General")
-          ),
-          question_type: qType,
-          question_latex: String(item.question_latex ?? ""),
-          options: opts,
-          correct_answer: correctAnswer,
-          solution_latex: String(item.solution_latex ?? ""),
-          hint_latex: String(item.hint_latex ?? ""),
-          difficulty: normDiff,
-        };
-      })
-      .filter(
-        (q) =>
-          q.question_latex.length > 5 &&
-          (q.question_type === "numerical" || q.options.length >= 2)
-      );
+    return results
+      .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+      .slice(0, params.count);
   } catch {
     return [];
   }
@@ -206,7 +244,6 @@ export async function POST(request: Request) {
     const activeDbSubjects = dbSubjects ?? [];
     const dbSlugSet = new Set(activeDbSubjects.map((s) => s.slug));
 
-    // Extra exam-specific subjects (e.g. english-lr for BITSAT, english-aptitude for VITEEE)
     const extraSubjects = requestedSubjects
       .filter((slug) => !dbSlugSet.has(slug) && EXTRA_SUBJECT_LABELS[slug])
       .map((slug) => ({
@@ -279,7 +316,6 @@ export async function POST(request: Request) {
       Math.floor(questionCount / totalSubjectBuckets)
     );
 
-    // 1. Pull PYQs for DB subjects
     if (includePyqs && pool.length > 0) {
       for (const sub of activeDbSubjects) {
         const subPool = shuffleArray(pool.filter((q) => q.subject_id === sub.id));
@@ -307,7 +343,6 @@ export async function POST(request: Request) {
       }
     }
 
-    // 2. Generate questions for extra subjects (English & LR, English & Aptitude)
     for (const extra of extraSubjects) {
       const remainingNeed = questionCount - formattedQuestions.length;
       if (remainingNeed <= 0) break;
@@ -342,7 +377,6 @@ export async function POST(request: Request) {
       });
     }
 
-    // 3. Top up remaining slots from PYQ pool or AI
     if (formattedQuestions.length < questionCount && includePyqs && pool.length > 0) {
       const remainder = shuffleArray(pool.filter((q) => !usedIds.has(q.id)));
       for (const q of remainder) {

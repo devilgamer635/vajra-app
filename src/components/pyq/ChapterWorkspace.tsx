@@ -28,7 +28,10 @@ import {
   LayoutGrid,
   Award,
   Calendar,
+  Repeat,
+  Flag,
 } from "lucide-react";
+import { QuestionReportModal } from "@/components/pyq/QuestionReportModal";
 import { DiagramImage } from "@/components/DiagramImage";
 import { NumericalKeypad } from "@/components/NumericalKeypad";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
@@ -76,7 +79,7 @@ interface ChapterWorkspaceProps {
 }
 
 type YearWindowKey = "1y" | "3y" | "5y" | "7y" | "10y" | "all";
-type LaunchMode = "all" | "important" | "beginner" | "hard" | "topic";
+type LaunchMode = "all" | "important" | "repeated" | "beginner" | "hard" | "mistakes" | "topic";
 
 const YEAR_WINDOWS: { key: YearWindowKey; label: string; years: number | null }[] = [
   { key: "1y", label: "1 Year", years: 1 },
@@ -134,6 +137,8 @@ export function ChapterWorkspace({
   const [launchMode, setLaunchMode] = useState<LaunchMode>(() => {
     if (initialTopicId) return "topic";
     if (initialFilter === "important") return "important";
+    if (initialFilter === "repeated") return "repeated";
+    if (initialFilter === "mistakes" || initialFilter === "incorrect") return "mistakes";
     if (initialFilter === "beginner") return "beginner";
     if (initialFilter === "hardest" || initialFilter === "hard") return "hard";
     return "all";
@@ -153,6 +158,7 @@ export function ChapterWorkspace({
 
   const dashboardCounts = useMemo(() => {
     let important = 0;
+    let repeated = 0;
     let beginnerEasy = 0;
     let hard = 0;
     let solved = 0;
@@ -160,6 +166,7 @@ export function ChapterWorkspace({
 
     for (const q of windowQuestions) {
       if (q.is_important) important++;
+      if (q.is_repeated) repeated++;
       if (q.is_beginner || q.difficulty === "easy") beginnerEasy++;
       if (q.difficulty === "hard") hard++;
       if (solvedSet.has(q.id)) solved++;
@@ -171,6 +178,7 @@ export function ChapterWorkspace({
     return {
       all: windowQuestions.length,
       important,
+      repeated,
       beginnerEasy,
       hard,
       solved,
@@ -241,6 +249,7 @@ export function ChapterWorkspace({
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const [navigatorOpen, setNavigatorOpen] = useState(false);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
   const [jumpInput, setJumpInput] = useState("");
 
   const [selectedMcq, setSelectedMcq] = useState<string>("");
@@ -268,6 +277,8 @@ export function ChapterWorkspace({
         pageSize: String(PAGE_SIZE),
       });
       if (launchMode === "important") params.set("important", "true");
+      if (launchMode === "repeated") params.set("repeated", "true");
+      if (launchMode === "mistakes") params.set("status", "incorrect");
       if (launchMode === "beginner") params.set("beginnerEasy", "true");
       if (launchMode === "hard") params.set("difficulty", "hard");
       if (launchMode === "topic" && selectedTopicId) {
@@ -557,7 +568,11 @@ export function ChapterWorkspace({
     YEAR_WINDOWS.find((w) => w.key === yearWindow)?.label ?? "All Years";
 
   const activeModeLabel =
-    launchMode === "important"
+    launchMode === "repeated"
+      ? "Repeated in JEE"
+      : launchMode === "mistakes"
+      ? "Retry Mistakes"
+      : launchMode === "important"
       ? "Important PYQs"
       : launchMode === "beginner"
       ? "Easy / Beginner"
@@ -720,7 +735,7 @@ export function ChapterWorkspace({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <button
               type="button"
               disabled={dashboardCounts.all === 0}
@@ -780,6 +795,25 @@ export function ChapterWorkspace({
 
             <button
               type="button"
+              disabled={dashboardCounts.repeated === 0}
+              onClick={() => openPractice("repeated")}
+              className="group rounded-xl border border-violet-500/35 bg-violet-500/10 p-3.5 text-left hover:border-violet-400 disabled:opacity-40 transition active:scale-[0.98]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-display text-sm font-bold text-violet-200">
+                  <Repeat className="h-4 w-4 text-violet-300" /> Repeated in JEE
+                </span>
+                <span className="rounded-lg bg-slate-950/90 px-2 py-0.5 font-mono text-xs font-bold text-violet-300">
+                  {dashboardCounts.repeated}
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11px] text-slate-300">
+                Multi-shift recurring patterns with highest ROI.
+              </p>
+            </button>
+
+            <button
+              type="button"
               disabled={dashboardCounts.hard === 0}
               onClick={() => openPractice("hard")}
               className="group rounded-xl border border-pink-500/30 bg-pink-500/10 p-3.5 text-left hover:border-pink-400 disabled:opacity-40 transition active:scale-[0.98]"
@@ -794,6 +828,24 @@ export function ChapterWorkspace({
               </div>
               <p className="mt-1.5 text-[11px] text-slate-300">
                 Rank-booster multi-concept tough problems.
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openPractice("mistakes")}
+              className="group rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-left hover:border-rose-400 transition active:scale-[0.98]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 font-display text-sm font-bold text-rose-200">
+                  <RotateCcw className="h-4 w-4 text-rose-300" /> Mistake Notebook
+                </span>
+                <span className="rounded-lg bg-slate-950/90 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                  RETRY
+                </span>
+              </div>
+              <p className="mt-1.5 text-[11px] text-slate-300">
+                Re-attempt questions you previously missed.
               </p>
             </button>
           </div>
@@ -972,8 +1024,15 @@ export function ChapterWorkspace({
           <button
             type="button"
             onClick={() => setTimerRunning((r) => !r)}
-            title={timerRunning ? "Pause stopwatch" : "Click to start stopwatch"}
-            className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-cyan-300 hover:text-white transition"
+            title={timerRunning ? "Pause stopwatch (JEE target: ~2m)" : "Click to start stopwatch"}
+            className={cn(
+              "inline-flex items-center gap-1.5 font-mono text-xs font-semibold transition",
+              elapsedSec > 210
+                ? "text-rose-300"
+                : elapsedSec > 120
+                ? "text-amber-300"
+                : "text-cyan-300 hover:text-white"
+            )}
           >
             {timerRunning ? (
               <Pause className="h-3.5 w-3.5 text-amber-300" />
@@ -981,6 +1040,11 @@ export function ChapterWorkspace({
               <Play className="h-3.5 w-3.5 text-emerald-300" />
             )}
             <span>{formatStopwatch(elapsedSec)}</span>
+            {elapsedSec > 120 && (
+              <span className="hidden sm:inline rounded bg-slate-900 px-1.5 py-0.2 text-[10px]">
+                {elapsedSec > 210 ? "Over 3.5m" : "Slow"}
+              </span>
+            )}
           </button>
           <span className="h-3.5 w-px bg-slate-800 mx-0.5" />
           <button
@@ -1089,6 +1153,16 @@ export function ChapterWorkspace({
                     <span className="hidden sm:inline">
                       {currentQ.isBookmarkedSelected ? "Saved" : "Bookmark"}
                     </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setReportModalOpen(true)}
+                    aria-label="Report issue"
+                    title="Report LaTeX, answer key, or diagram issue"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:border-rose-400/50 hover:text-rose-200 transition active:scale-95"
+                  >
+                    <Flag className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
@@ -1305,6 +1379,15 @@ export function ChapterWorkspace({
             </div>
           )}
         </>
+      )}
+
+      {currentQ && (
+        <QuestionReportModal
+          questionId={currentQ.id}
+          questionLabel={`${chapter.name} ? Q${currentIndex + 1} (${currentQ.year}${currentQ.shift ? " " + currentQ.shift : ""})`}
+          open={reportModalOpen}
+          onClose={() => setReportModalOpen(false)}
+        />
       )}
 
       {/* TOP-LEFT QUESTION NUMBER NAVIGATOR POPUP */}
