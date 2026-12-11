@@ -68,10 +68,25 @@ const getCachedSubjectAnalysis = unstable_cache(
       ),
     ]);
 
+    const chapterList = (chapters ?? []) as Chapter[];
+    const chapterIds = chapterList.map((c) => c.id);
+    const topicNameById = new Map<string, string>();
+
+    if (chapterIds.length > 0) {
+      const { data: topicRows } = await supabase
+        .from("topics")
+        .select("id, name")
+        .in("chapter_id", chapterIds);
+      for (const t of topicRows ?? []) {
+        topicNameById.set(t.id, t.name);
+      }
+    }
+
     const questionsMeta: SubjectQuestionMeta[] = rawRows.map((r) => ({
       id: r.id,
       chapter_id: r.chapter_id,
       topic_id: r.topic_id,
+      topicName: r.topic_id ? (topicNameById.get(r.topic_id) ?? null) : null,
       year: r.year,
       difficulty: r.difficulty ?? "medium",
       is_important: Boolean(r.is_important),
@@ -82,7 +97,7 @@ const getCachedSubjectAnalysis = unstable_cache(
     return {
       exam: exam as Exam,
       subject: subject as Subject,
-      chapters: (chapters ?? []) as Chapter[],
+      chapters: chapterList,
       questionsMeta,
     };
   },
