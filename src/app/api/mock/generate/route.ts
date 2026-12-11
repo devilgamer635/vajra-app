@@ -38,6 +38,11 @@ interface RawDbQuestion {
   shift: string | null;
 }
 
+const EXTRA_SUBJECT_LABELS: Record<string, string> = {
+  "english-lr": "English & Logical Reasoning",
+  "english-aptitude": "English & Aptitude",
+};
+
 function shuffleArray<T>(items: T[]): T[] {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {
@@ -49,24 +54,40 @@ function shuffleArray<T>(items: T[]): T[] {
 
 async function generateFreshQuestionsWithAI(params: {
   examName: string;
+  subjectSlug: string;
   subjectName: string;
   chapterNames: string[];
   count: number;
   difficulty: "all" | MockDifficulty;
-}): Promise<Omit<MockQuestionItem, "id" | "subject_slug" | "subject_name" | "year" | "shift">[]> {
+}): Promise<
+  Omit<MockQuestionItem, "id" | "subject_slug" | "subject_name" | "year" | "shift">[]
+> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || params.count <= 0) return [];
 
   try {
     const ai = new GoogleGenAI({ apiKey });
-    const diffLabel = params.difficulty === "all" ? "JEE-level mixed (easy, medium, hard)" : params.difficulty;
-    const chapScope =
-      params.chapterNames.length > 0 ? params.chapterNames.join(", ") : "Core syllabus chapters";
+    const isNonPcm =
+      params.subjectSlug === "english-lr" ||
+      params.subjectSlug === "english-aptitude";
 
-    const prompt = `Generate ${params.count} original ${params.examName} practice questions for ${params.subjectName} covering: ${chapScope}.
+    const diffLabel =
+      params.difficulty === "all"
+        ? "authentic entrance exam mixed difficulty (easy, medium, hard)"
+        : params.difficulty;
+
+    const topicInstruction = isNonPcm
+      ? `Cover realistic ${params.examName} ${params.subjectName} topics (grammar, vocabulary, reading comprehension, syllogisms, series completion, blood relations, quantitative aptitude, and data interpretation). Use single-choice MCQ ("mcq") with 4 options.`
+      : `Covering: ${
+          params.chapterNames.length > 0
+            ? params.chapterNames.join(", ")
+            : "Core syllabus chapters"
+        }. Mix single-choice MCQ ("mcq") and numerical value ("numerical") questions.`;
+
+    const prompt = `Generate ${params.count} original ${params.examName} practice questions for ${params.subjectName}.
+${topicInstruction}
 Difficulty: ${diffLabel}.
-Mix single-choice MCQ ("mcq") and numerical value ("numerical") questions.
-Use clean KaTeX math ($...$) and valid JSON only. Avoid broken LaTeX or ambiguity.
+Use clean KaTeX math ($...$) where needed and return valid JSON only.
 Return a JSON array of objects with exact fields:
 - chapter_name: string
 - question_type: "mcq" | "numerical"
@@ -93,7 +114,7 @@ Return a JSON array of objects with exact fields:
       .slice(0, params.count)
       .map((item: Record<string, unknown>) => {
         const qType: MockQuestionType =
-          item.question_type === "numerical" ? "numerical" : "mcq";
+          !isNonPcm && item.question_type === "numerical" ? "numerical" : "mcq";
         const opts: MockOptionItem[] =
           qType === "mcq" && Array.isArray(item.options)
             ? (item.options as MockOptionItem[]).slice(0, 4)
@@ -114,7 +135,10 @@ Return a JSON array of objects with exact fields:
           rawDiff === "easy" || rawDiff === "hard" ? rawDiff : "medium";
 
         return {
-          chapter_name: String(item.chapter_name ?? chapScope.split(",")[0] ?? "General"),
+          chapter_name: String(
+            item.chapter_name ??
+              (isNonPcm ? params.subjectName : "General")
+          ),
           question_type: qType,
           question_latex: String(item.question_latex ?? ""),
           options: opts,
@@ -124,7 +148,11 @@ Return a JSON array of objects with exact fields:
           difficulty: normDiff,
         };
       })
-      .filter((q) => q.question_latex.length > 5 && (q.question_type === "numerical" || q.options.length >= 2));
+      .filter(
+        (q) =>
+          q.question_latex.length > 5 &&
+          (q.question_type === "numerical" || q.options.length >= 2)
+      );
   } catch {
     return [];
   }
@@ -151,7 +179,10 @@ export async function POST(request: Request) {
         : ["physics", "chemistry", "mathematics"];
 
     const questionCount = Math.min(Math.max(Number(body.questionCount) || 15, 5), 100);
-    const durationMinutes = Math.min(Math.max(Number(body.durationMinutes) || 30, 5), 240);
+    const durationMinutes = Math.min(
+      Math.max(Number(body.durationMinutes) || 30, 5),
+      240
+    );
     const difficulty = body.difficulty || "all";
     const includePyqs = body.includePyqs !== false;
 
@@ -165,26 +196,45 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Selected exam not found." }, { status: 404 });
     }
 
-    const { data: subjects } = await supabase
+    const { data: dbSubjects } = await supabase
       .from("subjects")
       .select("id, slug, name, sort_order")
       .eq("exam_id", exam.id)
       .in("slug", requestedSubjects)
       .order("sort_order", { ascending: true });
 
-    const activeSubjects = subjects ?? [];
-    if (activeSubjects.length === 0) {
-      return NextResponse.json({ error: "No matching subjects found." }, { status: 400 });
+    const activeDbSubjects = dbSubjects ?? [];
+    const dbSlugSet = new Set(activeDbSubjects.map((s) => s.slug));
+
+    // Extra exam-specific subjects (e.g. english-lr for BITSAT, english-aptitude for VITEEE)
+    const extraSubjects = requestedSubjects
+      .filter((slug) => !dbSlugSet.has(slug) && EXTRA_SUBJECT_LABELS[slug])
+      .map((slug) => ({
+        slug,
+        name: EXTRA_SUBJECT_LABELS[slug],
+      }));
+
+    const totalSubjectBuckets = activeDbSubjects.length + extraSubjects.length;
+    if (totalSubjectBuckets === 0) {
+      return NextResponse.json(
+        { error: "No matching subjects selected." },
+        { status: 400 }
+      );
     }
 
-    const subjectIds = activeSubjects.map((s) => s.id);
-    const { data: chapters } = await supabase
-      .from("chapters")
-      .select("id, slug, name, subject_id")
-      .in("subject_id", subjectIds);
+    const subjectIds = activeDbSubjects.map((s) => s.id);
+    const { data: chapters } =
+      subjectIds.length > 0
+        ? await supabase
+            .from("chapters")
+            .select("id, slug, name, subject_id")
+            .in("subject_id", subjectIds)
+        : { data: [] };
 
     const chapterList = chapters ?? [];
-    const chapterNameById = new Map<string, string>(chapterList.map((c) => [c.id, c.name]));
+    const chapterNameById = new Map<string, string>(
+      chapterList.map((c) => [c.id, c.name])
+    );
 
     let allowedChapterIds: string[] | null = null;
     let selectedChapterNames: string[] = [];
@@ -195,36 +245,43 @@ export async function POST(request: Request) {
       selectedChapterNames = matchedChapters.map((c) => c.name);
     }
 
-    let query = supabase
-      .from("questions")
-      .select(
-        "id, subject_id, chapter_id, question_type, question_latex, question_image_url, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift"
-      )
-      .eq("exam_id", exam.id)
-      .in("subject_id", subjectIds)
-      .limit(3000);
+    let pool: RawDbQuestion[] = [];
+    if (subjectIds.length > 0) {
+      let query = supabase
+        .from("questions")
+        .select(
+          "id, subject_id, chapter_id, question_type, question_latex, question_image_url, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift"
+        )
+        .eq("exam_id", exam.id)
+        .in("subject_id", subjectIds)
+        .limit(3000);
 
-    if (allowedChapterIds && allowedChapterIds.length > 0) {
-      query = query.in("chapter_id", allowedChapterIds);
-    }
-    if (difficulty !== "all") {
-      query = query.eq("difficulty", difficulty);
+      if (allowedChapterIds && allowedChapterIds.length > 0) {
+        query = query.in("chapter_id", allowedChapterIds);
+      }
+      if (difficulty !== "all") {
+        query = query.eq("difficulty", difficulty);
+      }
+
+      const { data: rawQuestions, error: qErr } = await query;
+      if (qErr) {
+        return NextResponse.json({ error: qErr.message }, { status: 500 });
+      }
+      pool = (rawQuestions ?? []) as RawDbQuestion[];
     }
 
-    const { data: rawQuestions, error: qErr } = await query;
-    if (qErr) {
-      return NextResponse.json({ error: qErr.message }, { status: 500 });
-    }
-
-    const pool = (rawQuestions ?? []) as RawDbQuestion[];
-    const subjectById = new Map(activeSubjects.map((s) => [s.id, s]));
+    const subjectById = new Map(activeDbSubjects.map((s) => [s.id, s]));
     const formattedQuestions: MockQuestionItem[] = [];
     const usedIds = new Set<string>();
 
-    if (includePyqs && pool.length > 0) {
-      const perSubjectTarget = Math.ceil(questionCount / activeSubjects.length);
+    const perSubjectTarget = Math.max(
+      1,
+      Math.floor(questionCount / totalSubjectBuckets)
+    );
 
-      for (const sub of activeSubjects) {
+    // 1. Pull PYQs for DB subjects
+    if (includePyqs && pool.length > 0) {
+      for (const sub of activeDbSubjects) {
         const subPool = shuffleArray(pool.filter((q) => q.subject_id === sub.id));
         for (const q of subPool.slice(0, perSubjectTarget)) {
           if (formattedQuestions.length < questionCount && !usedIds.has(q.id)) {
@@ -248,72 +305,45 @@ export async function POST(request: Request) {
           }
         }
       }
-
-      if (formattedQuestions.length < questionCount) {
-        const remainder = shuffleArray(pool.filter((q) => !usedIds.has(q.id)));
-        for (const q of remainder) {
-          if (formattedQuestions.length >= questionCount) break;
-          const sub = subjectById.get(q.subject_id);
-          formattedQuestions.push({
-            id: q.id,
-            subject_slug: sub?.slug ?? "physics",
-            subject_name: sub?.name ?? "Physics",
-            chapter_name: chapterNameById.get(q.chapter_id) ?? "General",
-            question_type: q.question_type,
-            question_latex: q.question_latex,
-            question_image_url: q.question_image_url ?? null,
-            options: Array.isArray(q.options) ? q.options : [],
-            correct_answer: q.correct_answer,
-            solution_latex: q.solution_latex,
-            hint_latex: q.hint_latex,
-            difficulty: q.difficulty,
-            year: q.year,
-            shift: q.shift,
-          } as MockQuestionItem);
-          usedIds.add(q.id);
-        }
-      }
     }
 
-    // If AI-only requested (includePyqs = false) or PYQ pool was short, generate fresh questions
-    if (formattedQuestions.length < questionCount) {
-      const needed = questionCount - formattedQuestions.length;
-      const perSubAi = Math.ceil(needed / activeSubjects.length);
+    // 2. Generate questions for extra subjects (English & LR, English & Aptitude)
+    for (const extra of extraSubjects) {
+      const remainingNeed = questionCount - formattedQuestions.length;
+      if (remainingNeed <= 0) break;
+      const aiItems = await generateFreshQuestionsWithAI({
+        examName: exam.name,
+        subjectSlug: extra.slug,
+        subjectName: extra.name,
+        chapterNames: [],
+        count: Math.min(perSubjectTarget, remainingNeed),
+        difficulty,
+      });
 
-      for (const sub of activeSubjects) {
-        const remainingNeed = questionCount - formattedQuestions.length;
-        if (remainingNeed <= 0) break;
-        const aiItems = await generateFreshQuestionsWithAI({
-          examName: exam.name,
-          subjectName: sub.name,
-          chapterNames: selectedChapterNames,
-          count: Math.min(perSubAi, remainingNeed),
-          difficulty,
+      aiItems.forEach((item, idx) => {
+        if (formattedQuestions.length >= questionCount) return;
+        formattedQuestions.push({
+          id: `ai_${extra.slug}_${Date.now()}_${idx}_${Math.random()
+            .toString(36)
+            .slice(2, 7)}`,
+          subject_slug: extra.slug,
+          subject_name: extra.name,
+          chapter_name: item.chapter_name,
+          question_type: item.question_type,
+          question_latex: item.question_latex,
+          options: item.options,
+          correct_answer: item.correct_answer,
+          solution_latex: item.solution_latex,
+          hint_latex: item.hint_latex,
+          difficulty: item.difficulty,
+          year: new Date().getFullYear(),
+          shift: `${exam.name} Pattern`,
         });
-
-        aiItems.forEach((item, idx) => {
-          if (formattedQuestions.length >= questionCount) return;
-          formattedQuestions.push({
-            id: `ai_${sub.slug}_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
-            subject_slug: sub.slug,
-            subject_name: sub.name,
-            chapter_name: item.chapter_name,
-            question_type: item.question_type,
-            question_latex: item.question_latex,
-            options: item.options,
-            correct_answer: item.correct_answer,
-            solution_latex: item.solution_latex,
-            hint_latex: item.hint_latex,
-            difficulty: item.difficulty,
-            year: new Date().getFullYear(),
-            shift: "AI Practice",
-          });
-        });
-      }
+      });
     }
 
-    // Fallback to PYQ pool if AI returned nothing and pool has items
-    if (formattedQuestions.length < questionCount && pool.length > 0) {
+    // 3. Top up remaining slots from PYQ pool or AI
+    if (formattedQuestions.length < questionCount && includePyqs && pool.length > 0) {
       const remainder = shuffleArray(pool.filter((q) => !usedIds.has(q.id)));
       for (const q of remainder) {
         if (formattedQuestions.length >= questionCount) break;
@@ -338,6 +368,45 @@ export async function POST(request: Request) {
       }
     }
 
+    if (formattedQuestions.length < questionCount) {
+      const needed = questionCount - formattedQuestions.length;
+      const perSubAi = Math.ceil(needed / Math.max(1, activeDbSubjects.length));
+
+      for (const sub of activeDbSubjects) {
+        const remainingNeed = questionCount - formattedQuestions.length;
+        if (remainingNeed <= 0) break;
+        const aiItems = await generateFreshQuestionsWithAI({
+          examName: exam.name,
+          subjectSlug: sub.slug,
+          subjectName: sub.name,
+          chapterNames: selectedChapterNames,
+          count: Math.min(perSubAi, remainingNeed),
+          difficulty,
+        });
+
+        aiItems.forEach((item, idx) => {
+          if (formattedQuestions.length >= questionCount) return;
+          formattedQuestions.push({
+            id: `ai_${sub.slug}_${Date.now()}_${idx}_${Math.random()
+              .toString(36)
+              .slice(2, 7)}`,
+            subject_slug: sub.slug,
+            subject_name: sub.name,
+            chapter_name: item.chapter_name,
+            question_type: item.question_type,
+            question_latex: item.question_latex,
+            options: item.options,
+            correct_answer: item.correct_answer,
+            solution_latex: item.solution_latex,
+            hint_latex: item.hint_latex,
+            difficulty: item.difficulty,
+            year: new Date().getFullYear(),
+            shift: "AI Practice",
+          });
+        });
+      }
+    }
+
     if (formattedQuestions.length === 0) {
       return NextResponse.json(
         {
@@ -346,6 +415,11 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    const allSubjectNames = [
+      ...activeDbSubjects.map((s) => s.name),
+      ...extraSubjects.map((s) => s.name),
+    ];
 
     const testTitle =
       body.title?.trim() ||
@@ -385,7 +459,7 @@ export async function POST(request: Request) {
         durationMinutes,
         positiveMarks: pattern.positiveMarks,
         negativeMarks: pattern.negativeMarks,
-        subjects: activeSubjects.map((s) => s.name),
+        subjects: allSubjectNames,
         chapters: selectedChapterNames,
         includePyqs,
       },

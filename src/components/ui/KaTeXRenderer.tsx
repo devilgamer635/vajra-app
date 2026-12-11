@@ -25,51 +25,93 @@ class KaTeXErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryStat
 
   render() {
     if (this.state.hasError) {
-      return <span className="font-mono text-sm text-vajra-ice/90">{this.props.fallbackText}</span>;
+      return (
+        <span className="font-mono text-sm text-slate-200 break-words">
+          {this.props.fallbackText}
+        </span>
+      );
     }
     return this.props.children;
   }
 }
 
-function renderLatexSegment(expr: string, displayMode: boolean, key: string | number) {
+const KATEX_MACROS: Record<string, string> = {
+  "\\ce": "\\mathrm{#1}",
+  "\\degree": "^\\circ",
+  "\\R": "\\mathbb{R}",
+  "\\N": "\\mathbb{N}",
+  "\\Z": "\\mathbb{Z}",
+};
+
+function renderLatexSegment(
+  expr: string,
+  displayMode: boolean,
+  key: string | number
+) {
+  const cleaned = expr.trim();
+  if (!cleaned) return null;
+
   try {
-    const html = katex.renderToString(expr, {
+    const html = katex.renderToString(cleaned, {
       displayMode,
       throwOnError: false,
+      errorColor: "#cbd5e1",
       strict: "ignore",
       trust: false,
+      macros: KATEX_MACROS,
     });
+
     if (displayMode) {
       return (
         <div
           key={key}
-          className="my-2 overflow-x-auto"
+          className="my-2 max-w-full overflow-x-auto py-0.5"
           dangerouslySetInnerHTML={{ __html: html }}
         />
       );
     }
-    return <span key={key} dangerouslySetInnerHTML={{ __html: html }} />;
+
+    return (
+      <span
+        key={key}
+        className="inline-block max-w-full align-middle overflow-x-auto"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
   } catch {
     return (
-      <code key={key} className="rounded bg-white/10 px-1 py-0.5 font-mono text-xs text-vajra-cyan">
-        {displayMode ? `$$${expr}$$` : `$${expr}$`}
+      <code
+        key={key}
+        className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-xs text-sky-300 break-words"
+      >
+        {cleaned}
       </code>
     );
   }
 }
 
 function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
-  const tokenRegex = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
+  // Supports $$...$$, [...], $...$, and \(...\)
+  const tokenRegex =
+    /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$)/g;
   const parts = raw.split(tokenRegex);
 
   return parts.map((part, idx) => {
     if (!part) return null;
+
     if (part.startsWith("$$") && part.endsWith("$$") && part.length > 4) {
       return renderLatexSegment(part.slice(2, -2), true, `${prefix}-${idx}`);
+    }
+    if (part.startsWith("\\[") && part.endsWith("\\]") && part.length > 4) {
+      return renderLatexSegment(part.slice(2, -2), true, `${prefix}-${idx}`);
+    }
+    if (part.startsWith("\\(") && part.endsWith("\\)") && part.length > 4) {
+      return renderLatexSegment(part.slice(2, -2), false, `${prefix}-${idx}`);
     }
     if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
       return renderLatexSegment(part.slice(1, -1), false, `${prefix}-${idx}`);
     }
+
     return part.split("\n").map((line, lineIdx, arr) => (
       <React.Fragment key={`${prefix}-${idx}-${lineIdx}`}>
         {line}
@@ -79,12 +121,36 @@ function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
   });
 }
 
+// Split markdown table row on "|" while ignoring "|" inside $...$ (e.g., $\vert{}x\vert{}$)
+function splitTableRow(row: string): string[] {
+  const trimmed = row.replace(/^\|/, "").replace(/\|$/, "");
+  const cells: string[] = [];
+  let buf = "";
+  let inMath = false;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (ch === "$" && trimmed[i - 1] !== "\\") {
+      inMath = !inMath;
+      buf += ch;
+    } else if (ch === "|" && !inMath) {
+      cells.push(buf.trim());
+      buf = "";
+    } else {
+      buf += ch;
+    }
+  }
+  cells.push(buf.trim());
+  return cells;
+}
+
 type Block =
   | { type: "text"; value: string }
   | { type: "table"; headers: string[]; rows: string[][] };
 
 function parseBlocks(raw: string): Block[] {
-  const lines = raw.split(/\r?\n/);
+  const normalized = raw.replace(/\\n/g, "\n");
+  const lines = normalized.split(/\r?\n/);
   const blocks: Block[] = [];
   let textBuf: string[] = [];
   let i = 0;
@@ -104,19 +170,12 @@ function parseBlocks(raw: string): Block[] {
 
     if (isTableStart) {
       flushText();
-      const splitRow = (r: string) =>
-        r
-          .replace(/^\|/, "")
-          .replace(/\|$/, "")
-          .split("|")
-          .map((c) => c.trim());
-
-      const headers = splitRow(line);
+      const headers = splitTableRow(line);
       i += 2;
 
       const rows: string[][] = [];
       while (i < lines.length && lines[i].trim().includes("|")) {
-        rows.push(splitRow(lines[i].trim()));
+        rows.push(splitTableRow(lines[i].trim()));
         i++;
       }
 
@@ -142,32 +201,32 @@ export function KaTeXRenderer({ text, className = "" }: KaTeXRendererProps) {
 
   return (
     <KaTeXErrorBoundary fallbackText={text}>
-      <div className={`space-y-2.5 leading-relaxed break-words ${className}`}>
+      <div className={`min-w-0 max-w-full space-y-2.5 leading-relaxed break-words ${className}`}>
         {blocks.map((block, bIdx) => {
           if (block.type === "table") {
             return (
               <div
                 key={bIdx}
-                className="my-2 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.03]"
+                className="my-2 max-w-full overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-950/60"
               >
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead className="bg-white/[0.06] text-vajra-ice">
+                <table className="w-full border-collapse text-left text-xs sm:text-sm">
+                  <thead className="bg-slate-900/90 text-slate-100">
                     <tr>
                       {block.headers.map((h, hIdx) => (
                         <th
                           key={hIdx}
-                          className="border-b border-white/10 px-3.5 py-2.5 font-semibold"
+                          className="border-b border-slate-700/80 px-3 py-2 font-semibold whitespace-nowrap"
                         >
                           {renderInlineNodes(h, `th-${bIdx}-${hIdx}`)}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10">
+                  <tbody className="divide-y divide-slate-800/80">
                     {block.rows.map((row, rIdx) => (
-                      <tr key={rIdx} className="hover:bg-white/[0.03]">
+                      <tr key={rIdx} className="hover:bg-white/[0.02]">
                         {row.map((cell, cIdx) => (
-                          <td key={cIdx} className="px-3.5 py-2 text-vajra-ice/90">
+                          <td key={cIdx} className="px-3 py-2 text-slate-200">
                             {renderInlineNodes(cell, `td-${bIdx}-${rIdx}-${cIdx}`)}
                           </td>
                         ))}
@@ -179,7 +238,11 @@ export function KaTeXRenderer({ text, className = "" }: KaTeXRendererProps) {
             );
           }
 
-          return <div key={bIdx}>{renderInlineNodes(block.value, `txt-${bIdx}`)}</div>;
+          return (
+            <div key={bIdx} className="min-w-0 break-words">
+              {renderInlineNodes(block.value, `txt-${bIdx}`)}
+            </div>
+          );
         })}
       </div>
     </KaTeXErrorBoundary>

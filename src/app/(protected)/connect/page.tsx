@@ -1,7 +1,8 @@
 // ===== [SECTION: APP / protected / connect / page] =====
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Send,
@@ -18,7 +19,10 @@ import {
   X,
   Bell,
   RefreshCw,
+  Search,
+  Home,
 } from "lucide-react";
+import { copyToClipboard } from "@/lib/vajra/copyToClipboard";
 
 interface SocialFriend {
   requestId: string;
@@ -66,9 +70,15 @@ function ConnectWorkspace() {
   const [incoming, setIncoming] = useState<FriendRequestRow[]>([]);
   const [outgoing, setOutgoing] = useState<FriendRequestRow[]>([]);
   const [groups, setGroups] = useState<SocialGroup[]>([
-    { id: "room-jee-doubts", name: "JEE Doubts & Tough Qs", created_by_vajra_id: "SYSTEM", members: [] },
+    {
+      id: "room-jee-doubts",
+      name: "JEE Doubts & Tough Qs",
+      created_by_vajra_id: "SYSTEM",
+      members: [],
+    },
   ]);
 
+  const [searchQuery, setSearchQuery] = useState("");
   const [activeTarget, setActiveTarget] = useState<{
     type: "friend" | "group";
     id: string;
@@ -87,8 +97,10 @@ function ConnectWorkspace() {
 
   const [showNewGroup, setShowNewGroup] = useState(false);
   const [groupNameInput, setGroupNameInput] = useState("");
+  const [selectedGroupMemberIds, setSelectedGroupMemberIds] = useState<string[]>([]);
   const [groupMembersInput, setGroupMembersInput] = useState("");
   const [copiedId, setCopiedId] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
@@ -126,11 +138,23 @@ function ConnectWorkspace() {
   }, []);
 
   useEffect(() => {
-    loadSocial(activeTarget?.channelId);
+    void loadSocial(activeTarget?.channelId);
+    const intervalMs = activeTarget?.channelId ? 2500 : 5000;
     const timer = setInterval(() => {
-      loadSocial(activeTarget?.channelId);
-    }, 4500);
-    return () => clearInterval(timer);
+      void loadSocial(activeTarget?.channelId);
+    }, intervalMs);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void loadSocial(activeTarget?.channelId);
+      }
+    };
+    window.addEventListener("focus", onVisible);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onVisible);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [loadSocial, activeTarget?.channelId]);
 
   useEffect(() => {
@@ -150,6 +174,12 @@ function ConnectWorkspace() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, activeTarget?.channelId]);
 
+  const handleManualRefresh = async () => {
+    setRefreshing(true);
+    await loadSocial(activeTarget?.channelId);
+    setTimeout(() => setRefreshing(false), 350);
+  };
+
   const handleSendFriendRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = targetIdInput.trim().toUpperCase();
@@ -167,17 +197,23 @@ function ConnectWorkspace() {
     showToast(true, "Friend request sent to " + (data.targetName || clean));
     setTargetIdInput("");
     setShowAddFriend(false);
-    loadSocial(activeTarget?.channelId);
+    void loadSocial(activeTarget?.channelId);
   };
 
-  const handleRespondRequest = async (requestId: string, decision: "accepted" | "declined") => {
+  const handleRespondRequest = async (
+    requestId: string,
+    decision: "accepted" | "declined"
+  ) => {
     await fetch("/api/social", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "respond_request", requestId, decision }),
     });
-    showToast(true, decision === "accepted" ? "Friend request accepted!" : "Request declined.");
-    loadSocial(activeTarget?.channelId);
+    showToast(
+      true,
+      decision === "accepted" ? "Friend request accepted!" : "Request declined."
+    );
+    void loadSocial(activeTarget?.channelId);
   };
 
   const handleRemoveFriend = async (friendVajraId: string) => {
@@ -187,16 +223,26 @@ function ConnectWorkspace() {
       body: JSON.stringify({ action: "remove_friend", friendVajraId }),
     });
     if (activeTarget?.id === friendVajraId) setActiveTarget(null);
-    loadSocial();
+    void loadSocial();
+  };
+
+  const toggleGroupMemberChip = (vajraId: string) => {
+    setSelectedGroupMemberIds((prev) =>
+      prev.includes(vajraId)
+        ? prev.filter((id) => id !== vajraId)
+        : [...prev, vajraId]
+    );
   };
 
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!groupNameInput.trim()) return;
-    const memberIds = groupMembersInput
+    const typedIds = groupMembersInput
       .split(",")
       .map((s) => s.trim().toUpperCase())
       .filter(Boolean);
+    const memberIds = Array.from(new Set([...selectedGroupMemberIds, ...typedIds]));
+
     const res = await fetch("/api/social", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -210,6 +256,7 @@ function ConnectWorkspace() {
     if (res.ok && data.group) {
       setGroupNameInput("");
       setGroupMembersInput("");
+      setSelectedGroupMemberIds([]);
       setShowNewGroup(false);
       setActiveTarget({
         type: "group",
@@ -218,7 +265,7 @@ function ConnectWorkspace() {
         title: data.group.name,
         subtitle: "Study Group · Live",
       });
-      loadSocial(data.group.id);
+      void loadSocial(data.group.id);
     } else {
       showToast(false, data.error || "Could not create group");
     }
@@ -231,7 +278,7 @@ function ConnectWorkspace() {
       body: JSON.stringify({ action: "delete_group", groupId }),
     });
     if (activeTarget?.id === groupId) setActiveTarget(null);
-    loadSocial();
+    void loadSocial();
   };
 
   const handleSelectImage = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -281,20 +328,36 @@ function ConnectWorkspace() {
 
   const copyMyId = async () => {
     if (!me?.vajraId) return;
-    try {
-      await navigator.clipboard.writeText(me.vajraId);
-      setCopiedId(true);
-      setTimeout(() => setCopiedId(false), 1800);
-    } catch {
-      // ignore
-    }
+    const ok = await copyToClipboard(me.vajraId);
+    setCopiedId(ok);
+    if (ok) showToast(true, `Copied your ID: ${me.vajraId}`);
+    setTimeout(() => setCopiedId(false), 1800);
   };
 
+  const filteredFriends = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return friends;
+    return friends.filter(
+      (f) =>
+        f.name.toLowerCase().includes(q) || f.vajraId.toLowerCase().includes(q)
+    );
+  }, [friends, searchQuery]);
+
+  const filteredGroups = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return groups;
+    return groups.filter((g) => g.name.toLowerCase().includes(q));
+  }, [groups, searchQuery]);
+
   return (
-    <div className="mx-auto max-w-5xl space-y-3">
+    <div className="mx-auto max-w-5xl space-y-2.5">
       {!dbReady && (
-        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
-          Run <code className="font-mono text-white">supabase/migrations/005_social_and_mock_fix.sql</code> in Supabase SQL Editor to activate cross-account friend requests &amp; live chats.
+        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
+          Run{" "}
+          <code className="font-mono text-white">
+            supabase/migrations/005_social_and_mock_fix.sql
+          </code>{" "}
+          in Supabase SQL Editor to activate cross-account friend requests &amp; live chats.
         </div>
       )}
 
@@ -310,7 +373,7 @@ function ConnectWorkspace() {
         </div>
       )}
 
-      <div className="h-[calc(100vh-125px)] flex flex-col md:flex-row overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424]">
+      <div className="h-[calc(100dvh-7.25rem)] min-h-[480px] flex flex-col md:flex-row overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424] shadow-xl">
         {/* LEFT DIRECTORY PANE */}
         <aside
           className={
@@ -321,25 +384,48 @@ function ConnectWorkspace() {
         >
           <div className="border-b border-slate-800 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <h1 className="font-display text-lg font-bold text-white">Connect</h1>
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/home"
+                  title="Back to Home"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-400 hover:border-sky-400/40 hover:text-white transition"
+                >
+                  <Home className="h-3.5 w-3.5" />
+                </Link>
+                <h1 className="font-display text-lg font-bold text-white">Connect</h1>
+              </div>
+
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => loadSocial(activeTarget?.channelId)}
-                  title="Refresh"
-                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:text-white"
+                  onClick={handleManualRefresh}
+                  title="Sync messages & requests"
+                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:text-white transition"
                 >
-                  <RefreshCw className="h-3.5 w-3.5" />
+                  <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 </button>
                 <button
                   type="button"
                   onClick={copyMyId}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] font-mono text-cyan-300 hover:border-cyan-400/40"
+                  title="Copy your Unique Vajra ID"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] font-mono text-cyan-300 hover:border-cyan-400/40 transition"
                 >
-                  {copiedId ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copiedId ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
                   {me?.vajraId ?? "VJR-..."}
                 </button>
               </div>
+            </div>
+
+            {/* Quick Search */}
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search friends or groups..."
+                className="w-full rounded-xl border border-slate-800 bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
@@ -349,7 +435,7 @@ function ConnectWorkspace() {
                   setShowAddFriend((v) => !v);
                   setShowNewGroup(false);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition"
               >
                 <UserPlus className="h-3.5 w-3.5" /> Add Friend
               </button>
@@ -359,7 +445,7 @@ function ConnectWorkspace() {
                   setShowNewGroup((v) => !v);
                   setShowAddFriend(false);
                 }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition"
               >
                 <Plus className="h-3.5 w-3.5" /> New Group
               </button>
@@ -372,18 +458,18 @@ function ConnectWorkspace() {
                     type="text"
                     value={targetIdInput}
                     onChange={(e) => setTargetIdInput(e.target.value)}
-                    placeholder="Enter peer Vajra ID (VJR-XXXXXX)"
+                    placeholder="Peer Vajra ID (VJR-XXXXXX)"
                     className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                   />
                   <button
                     type="submit"
-                    className="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                    className="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
                   >
                     Send
                   </button>
                 </div>
                 <p className="text-[10px] text-slate-400">
-                  Peer receives your request and must click Accept to connect.
+                  Your peer receives a request and unlocks chat once they accept.
                 </p>
               </form>
             )}
@@ -394,20 +480,47 @@ function ConnectWorkspace() {
                   type="text"
                   value={groupNameInput}
                   onChange={(e) => setGroupNameInput(e.target.value)}
-                  placeholder="Group name (e.g. Physics Avengers)"
+                  placeholder="Group name (e.g. JEE 2027 Sprint)"
                   className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
                 />
+
+                {friends.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-[10px] text-slate-400">Tap friends to include:</p>
+                    <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto">
+                      {friends.map((f) => {
+                        const picked = selectedGroupMemberIds.includes(f.vajraId);
+                        return (
+                          <button
+                            key={f.vajraId}
+                            type="button"
+                            onClick={() => toggleGroupMemberChip(f.vajraId)}
+                            className={
+                              picked
+                                ? "rounded-lg border border-sky-400 bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200"
+                                : "rounded-lg border border-slate-800 bg-slate-950 px-2 py-0.5 text-[10px] text-slate-400 hover:text-white"
+                            }
+                          >
+                            {picked ? "✓ " : "+ "}
+                            {f.name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex gap-1.5">
                   <input
                     type="text"
                     value={groupMembersInput}
                     onChange={(e) => setGroupMembersInput(e.target.value)}
-                    placeholder="Friend IDs comma-separated (optional)"
+                    placeholder="Or extra IDs (comma-separated)"
                     className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
                   />
                   <button
                     type="submit"
-                    className="rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950"
+                    className="rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400"
                   >
                     Create
                   </button>
@@ -430,7 +543,9 @@ function ConnectWorkspace() {
                   >
                     <div>
                       <p className="text-xs font-semibold text-white">{req.sender_name}</p>
-                      <p className="text-[10px] font-mono text-slate-400">{req.sender_vajra_id}</p>
+                      <p className="text-[10px] font-mono text-slate-400">
+                        {req.sender_vajra_id}
+                      </p>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
                       <button
@@ -464,7 +579,9 @@ function ConnectWorkspace() {
                     key={req.id}
                     className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-slate-400"
                   >
-                    <span className="truncate">{req.receiver_name || req.receiver_vajra_id}</span>
+                    <span className="truncate">
+                      {req.receiver_name || req.receiver_vajra_id}
+                    </span>
                     <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] text-amber-300">
                       Pending
                     </span>
@@ -476,14 +593,16 @@ function ConnectWorkspace() {
             {/* ACCEPTED FRIENDS LIST */}
             <div className="p-2.5 space-y-1">
               <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Friends ({friends.length})
+                Friends ({filteredFriends.length})
               </p>
-              {friends.length === 0 ? (
+              {filteredFriends.length === 0 ? (
                 <p className="px-2 py-2 text-xs text-slate-500">
-                  No connected friends yet. Send a request using a friend&apos;s Vajra ID.
+                  {searchQuery
+                    ? "No matching friends."
+                    : "No connected friends yet. Send a request using a peer's Vajra ID."}
                 </p>
               ) : (
-                friends.map((f) => {
+                filteredFriends.map((f) => {
                   const chId = me ? dmChannelId(me.vajraId, f.vajraId) : f.vajraId;
                   const selected = activeTarget?.channelId === chId;
                   return (
@@ -492,7 +611,7 @@ function ConnectWorkspace() {
                       className={
                         selected
                           ? "flex items-center justify-between rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2.5"
-                          : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-slate-900"
+                          : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-slate-900 transition"
                       }
                     >
                       <button
@@ -503,9 +622,9 @@ function ConnectWorkspace() {
                             id: f.vajraId,
                             channelId: chId,
                             title: f.name,
-                            subtitle: "Friend · " + f.vajraId,
+                            subtitle: "Direct Chat · " + f.vajraId,
                           });
-                          loadSocial(chId);
+                          void loadSocial(chId);
                         }}
                         className="flex-1 text-left min-w-0"
                       >
@@ -518,7 +637,7 @@ function ConnectWorkspace() {
                         type="button"
                         onClick={() => handleRemoveFriend(f.vajraId)}
                         title="Remove friend"
-                        className="p-1 text-slate-500 hover:text-red-400"
+                        className="p-1 text-slate-500 hover:text-red-400 transition"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -531,9 +650,9 @@ function ConnectWorkspace() {
             {/* STUDY GROUPS */}
             <div className="p-2.5 space-y-1">
               <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Study Groups ({groups.length})
+                Study Rooms ({filteredGroups.length})
               </p>
-              {groups.map((g) => {
+              {filteredGroups.map((g) => {
                 const selected = activeTarget?.channelId === g.id;
                 return (
                   <div
@@ -541,7 +660,7 @@ function ConnectWorkspace() {
                     className={
                       selected
                         ? "flex items-center justify-between rounded-xl bg-sky-500/15 border border-sky-400/35 px-3 py-2.5"
-                        : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-slate-900"
+                        : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-slate-900 transition"
                     }
                   >
                     <button
@@ -552,9 +671,9 @@ function ConnectWorkspace() {
                           id: g.id,
                           channelId: g.id,
                           title: g.name,
-                          subtitle: "Study Group · Live",
+                          subtitle: "Study Room · Live",
                         });
-                        loadSocial(g.id);
+                        void loadSocial(g.id);
                       }}
                       className="flex-1 text-left min-w-0 flex items-center gap-2"
                     >
@@ -563,16 +682,17 @@ function ConnectWorkspace() {
                         {g.name}
                       </span>
                     </button>
-                    {g.id !== "room-jee-doubts" && g.created_by_vajra_id === me?.vajraId && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteGroup(g.id)}
-                        title="Delete group"
-                        className="p-1 text-slate-500 hover:text-red-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                    {g.id !== "room-jee-doubts" &&
+                      g.created_by_vajra_id === me?.vajraId && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteGroup(g.id)}
+                          title="Delete group"
+                          className="p-1 text-slate-500 hover:text-red-400 transition"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                   </div>
                 );
               })}
@@ -584,7 +704,7 @@ function ConnectWorkspace() {
         <section
           className={
             activeTarget
-              ? "flex flex-1 flex-col bg-[#0D1424]"
+              ? "flex flex-1 flex-col bg-[#0D1424] min-w-0"
               : "hidden md:flex flex-1 flex-col items-center justify-center bg-[#0D1424] p-6 text-center"
           }
         >
@@ -594,10 +714,12 @@ function ConnectWorkspace() {
                 <Users className="h-6 w-6" />
               </div>
               <h2 className="font-display text-lg font-bold text-white">
-                Select a Friend or Study Group
+                Select a Friend or Study Room
               </h2>
               <p className="text-xs leading-relaxed text-slate-400">
-                Send a friend request using a classmate&apos;s Vajra ID (<span className="font-mono text-slate-300">{me?.vajraId ?? "..."}</span>). Once they accept, you can chat and share question images in real time.
+                Share your Unique Vajra ID (
+                <span className="font-mono text-slate-300">{me?.vajraId ?? "..."}</span>
+                ) or open <strong className="text-slate-200">JEE Doubts &amp; Tough Qs</strong> on the left to solve problems together in real time.
               </p>
             </div>
           ) : (
@@ -607,7 +729,8 @@ function ConnectWorkspace() {
                   <button
                     type="button"
                     onClick={() => setActiveTarget(null)}
-                    className="md:hidden rounded-lg border border-slate-800 p-1.5 text-slate-300"
+                    aria-label="Back to conversations"
+                    className="md:hidden rounded-lg border border-slate-800 p-1.5 text-slate-300 hover:text-white"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
@@ -615,30 +738,41 @@ function ConnectWorkspace() {
                     <p className="truncate font-display text-sm font-bold text-white">
                       {activeTarget.title}
                     </p>
-                    <p className="text-[11px] text-emerald-400">{activeTarget.subtitle}</p>
+                    <p className="flex items-center gap-1.5 text-[11px] text-emerald-400">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      {activeTarget.subtitle}
+                    </p>
                   </div>
                 </div>
               </div>
 
               <div className="flex-1 overflow-y-auto p-4 space-y-3">
                 {messages.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-slate-500 space-y-1">
+                  <div className="h-full flex flex-col items-center justify-center text-slate-500 space-y-1.5">
                     <MessageSquare className="h-6 w-6 opacity-40" />
-                    <p className="text-xs">Send a message or question photo to start chatting</p>
+                    <p className="text-xs">
+                      Send a message or question photo to start the discussion
+                    </p>
                   </div>
                 ) : (
                   messages.map((m) => {
                     const mine = m.sender_vajra_id === me?.vajraId;
                     const timeLabel = m.created_at
-                      ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                      ? new Date(m.created_at).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
                       : "";
                     return (
-                      <div key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
+                      <div
+                        key={m.id}
+                        className={mine ? "flex justify-end" : "flex justify-start"}
+                      >
                         <div
                           className={
                             mine
-                              ? "max-w-[82%] rounded-2xl rounded-br-sm bg-sky-500 px-3.5 py-2 text-xs sm:text-sm text-slate-950 font-medium space-y-1.5"
-                              : "max-w-[82%] rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-100 space-y-1.5"
+                              ? "max-w-[82%] rounded-2xl rounded-br-sm bg-sky-500 px-3.5 py-2 text-xs sm:text-sm text-slate-950 font-medium space-y-1.5 break-words"
+                              : "max-w-[82%] rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-100 space-y-1.5 break-words"
                           }
                         >
                           <div className="flex items-center justify-between gap-3">
@@ -667,7 +801,11 @@ function ConnectWorkspace() {
                             />
                           )}
 
-                          {m.text && <p className="leading-relaxed whitespace-pre-wrap">{m.text}</p>}
+                          {m.text && (
+                            <p className="leading-relaxed whitespace-pre-wrap break-words">
+                              {m.text}
+                            </p>
+                          )}
 
                           <p
                             className={
@@ -708,7 +846,7 @@ function ConnectWorkspace() {
 
               <form
                 onSubmit={handleSendMessage}
-                className="border-t border-slate-800 p-2.5 flex items-center gap-2 bg-[#080D1A]"
+                className="border-t border-slate-800 p-2.5 flex items-center gap-2 bg-[#080D1A] safe-bottom"
               >
                 <label
                   title="Send image"
@@ -734,7 +872,7 @@ function ConnectWorkspace() {
                 <button
                   type="submit"
                   aria-label="Send"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-400 transition"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-400 active:scale-95 transition"
                 >
                   <Send className="h-4 w-4" />
                 </button>
@@ -749,7 +887,11 @@ function ConnectWorkspace() {
 
 export default function ConnectPage() {
   return (
-    <Suspense fallback={<div className="p-6 text-xs text-slate-400">Loading Connect...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-6 text-xs text-slate-400">Loading Connect...</div>
+      }
+    >
       <ConnectWorkspace />
     </Suspense>
   );

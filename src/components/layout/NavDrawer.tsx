@@ -1,7 +1,7 @@
 // ===== [SECTION: LAYOUT / NavDrawer] =====
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -31,7 +31,7 @@ interface NavDrawerProps {
 
 const NAV_ITEMS = [
   { href: "/home", label: "Home Dashboard", icon: Home },
-  { href: "/pyq", label: "PYQ Hub", icon: BookOpen },
+  { href: "/pyq", label: "PYQ Arena", icon: BookOpen },
   { href: "/mock", label: "Mock Arena", icon: Swords },
   { href: "/practice", label: "Tough Qs Network", tag: "Live", icon: Share2 },
   { href: "/study-corner", label: "Study Corner", tag: "New", icon: Library },
@@ -44,13 +44,20 @@ const NAV_ITEMS = [
 export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const handleLogout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    onClose();
-    router.replace("/auth");
-    router.refresh();
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      onClose();
+      router.replace("/auth");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -95,8 +102,11 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
                   <p className="truncate text-sm font-semibold text-white">
                     {profile.full_name || profile.username}
                   </p>
-                  <p className="text-[11px] font-mono text-sky-400">
-                    Class {profile.student_class} · Edit in Settings
+                  <p className="text-[11px] font-mono text-sky-400 truncate">
+                    {profile.student_class === "Dropper"
+                      ? "Dropper"
+                      : `Class ${profile.student_class}`}{" "}
+                    · {profile.stream || "PCM"}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-slate-500 shrink-0" />
@@ -122,7 +132,13 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
                     }
                   >
                     <span className="flex items-center gap-3">
-                      <Icon className={active ? "h-4 w-4 text-sky-400" : "h-4 w-4 text-slate-400"} />
+                      <Icon
+                        className={
+                          active
+                            ? "h-4 w-4 text-sky-400"
+                            : "h-4 w-4 text-slate-400"
+                        }
+                      />
                       <span>{item.label}</span>
                     </span>
                     {item.tag && (
@@ -135,15 +151,19 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
               })}
             </nav>
 
-            <div className="border-t border-slate-800/80 p-3">
+            <div className="border-t border-slate-800/80 p-3 safe-bottom">
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-500/10 py-2.5 text-xs font-semibold text-red-300 hover:bg-red-500/20 transition"
+                disabled={loggingOut}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/25 bg-red-500/10 py-2.5 text-xs font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-60 transition"
               >
-                <LogOut className="h-3.5 w-3.5" /> Log Out
+                <LogOut className="h-3.5 w-3.5" />
+                {loggingOut ? "Signing out..." : "Log Out"}
               </button>
-              <p className="mt-2 text-center text-[10px] text-slate-500">Made in India</p>
+              <p className="mt-2 text-center text-[10px] text-slate-500">
+                Made in India
+              </p>
             </div>
           </motion.aside>
         </>

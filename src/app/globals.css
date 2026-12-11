@@ -27,11 +27,18 @@
   box-sizing: border-box;
 }
 
-html,
+html {
+  height: 100%;
+  background-color: #070b16;
+  color-scheme: dark;
+  overscroll-behavior-y: none;
+}
+
 body {
-  min-height: 100%;
-  background: linear-gradient(165deg, var(--vajra-bg-start) 0%, var(--vajra-bg-end) 100%);
-  background-attachment: fixed;
+  min-height: 100dvh;
+  margin: 0;
+  background-color: #070b16;
+  background-image: linear-gradient(165deg, var(--vajra-bg-start) 0%, var(--vajra-bg-end) 100%);
   color: var(--vajra-ice);
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
@@ -63,11 +70,12 @@ body {
   pointer-events: none;
 }
 
-/* Subtle ambient background lighting */
 .vajra-facet-bg {
+  background-color: #070b16;
   background-image:
     radial-gradient(circle at 15% 12%, rgba(56, 189, 248, 0.05) 0%, transparent 45%),
-    radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.05) 0%, transparent 45%);
+    radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.05) 0%, transparent 45%),
+    linear-gradient(165deg, var(--vajra-bg-start) 0%, var(--vajra-bg-end) 100%);
 }
 
 .safe-top {
@@ -133,5 +141,36 @@ body {
 }
 *::-webkit-scrollbar-thumb:hover {
   background: #38bdf8;
+}
+
+@keyframes vajraEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes vajraTextEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vajra-enter {
+  animation: vajraEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.vajra-text-enter {
+  animation: vajraTextEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 /* ===== [END SECTION] ===== */

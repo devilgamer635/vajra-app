@@ -10,6 +10,8 @@ export interface Profile {
   username: string;
   coaching_institute: string;
   student_class: StudentClass;
+  stream?: string | null;
+  target_exams?: string[] | null;
   current_tier_id: string;
   vajra_gems_balance: number;
   lifetime_gems: number;

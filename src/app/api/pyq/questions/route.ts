@@ -2,6 +2,14 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
+function chunkArray<T>(arr: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) {
+    chunks.push(arr.slice(i, i + size));
+  }
+  return chunks;
+}
+
 export async function GET(request: Request) {
   const supabase = await createClient();
   const {
@@ -23,6 +31,7 @@ export async function GET(request: Request) {
   const selected = searchParams.get("selected") === "true";
   const repeated = searchParams.get("repeated") === "true";
   const beginner = searchParams.get("beginner") === "true";
+  const beginnerEasy = searchParams.get("beginnerEasy") === "true";
   const topicId = searchParams.get("topicId") || "";
   const difficulty = searchParams.get("difficulty") || "";
   const year = searchParams.get("year") || "";
@@ -32,28 +41,62 @@ export async function GET(request: Request) {
   const pageSize = Math.min(50, Math.max(5, Number(searchParams.get("pageSize") || "20")));
   const indexOnly = searchParams.get("indexOnly") === "true";
 
-  // Fetch user's bookmarks and latest attempts
-  const [{ data: bookmarkRows }, { data: attemptRows }] = await Promise.all([
-    supabase
-      .from("bookmarks")
-      .select("question_id, list_type")
-      .eq("user_id", user.id),
-    supabase
-      .from("question_attempts")
-      .select("question_id, is_correct, selected_answer, attempted_at")
-      .eq("user_id", user.id)
-      .order("attempted_at", { ascending: false }),
+  // 1. Fetch lightweight IDs for this chapter first so user lookups stay fast at scale
+  const { data: chapterIdRows, error: chapterIdErr } = await supabase
+    .from("questions")
+    .select("id")
+    .eq("chapter_id", chapterId)
+    .gte("year", minYear)
+    .limit(5000);
+
+  if (chapterIdErr) {
+    return NextResponse.json({ error: chapterIdErr.message }, { status: 500 });
+  }
+
+  const chapterQuestionIds = (chapterIdRows ?? []).map((r: { id: string }) => r.id);
+  if (chapterQuestionIds.length === 0) {
+    return NextResponse.json({ totalCount: 0, indexList: [], page, pageSize, questions: [] });
+  }
+
+  // 2. Fetch user's bookmarks & latest attempts scoped strictly to this chapter
+  const idChunks = chunkArray(chapterQuestionIds, 350);
+
+  const [bookmarkChunkResults, attemptChunkResults] = await Promise.all([
+    Promise.all(
+      idChunks.map((chunk) =>
+        supabase
+          .from("bookmarks")
+          .select("question_id, list_type")
+          .eq("user_id", user.id)
+          .in("question_id", chunk)
+      )
+    ),
+    Promise.all(
+      idChunks.map((chunk) =>
+        supabase
+          .from("question_attempts")
+          .select("question_id, is_correct, selected_answer, attempted_at")
+          .eq("user_id", user.id)
+          .in("question_id", chunk)
+          .order("attempted_at", { ascending: false })
+      )
+    ),
   ]);
 
+  const bookmarkRows = bookmarkChunkResults.flatMap((r) => r.data ?? []);
+  const attemptRows = attemptChunkResults
+    .flatMap((r) => r.data ?? [])
+    .sort((a, b) => (b.attempted_at || "").localeCompare(a.attempted_at || ""));
+
   const selectedIds = new Set(
-    (bookmarkRows ?? []).filter((b) => b.list_type === "selected").map((b) => b.question_id)
+    bookmarkRows.filter((b) => b.list_type === "selected").map((b) => b.question_id)
   );
   const importantUserIds = new Set(
-    (bookmarkRows ?? []).filter((b) => b.list_type === "important").map((b) => b.question_id)
+    bookmarkRows.filter((b) => b.list_type === "important").map((b) => b.question_id)
   );
 
   const latestAttemptMap = new Map<string, { is_correct: boolean; selected_answer: unknown }>();
-  for (const att of attemptRows ?? []) {
+  for (const att of attemptRows) {
     if (!latestAttemptMap.has(att.question_id)) {
       latestAttemptMap.set(att.question_id, {
         is_correct: att.is_correct,
@@ -62,14 +105,14 @@ export async function GET(request: Request) {
     }
   }
 
-  // Pre-compute ID lists for user-specific filters
+  // 3. Pre-compute ID filters for user-specific views
   let allowedIds: string[] | null = null;
   let excludedIds: string[] = [];
 
   if (selected) {
     allowedIds = Array.from(selectedIds);
     if (allowedIds.length === 0) {
-      return NextResponse.json({ totalCount: 0, indexList: [], questions: [] });
+      return NextResponse.json({ totalCount: 0, indexList: [], page, pageSize, questions: [] });
     }
   }
 
@@ -78,17 +121,17 @@ export async function GET(request: Request) {
       .filter(([, v]) => !v.is_correct)
       .map(([id]) => id);
     if (wrongIds.length === 0) {
-      return NextResponse.json({ totalCount: 0, indexList: [], questions: [] });
+      return NextResponse.json({ totalCount: 0, indexList: [], page, pageSize, questions: [] });
     }
     allowedIds = allowedIds ? allowedIds.filter((id) => wrongIds.includes(id)) : wrongIds;
     if (allowedIds.length === 0) {
-      return NextResponse.json({ totalCount: 0, indexList: [], questions: [] });
+      return NextResponse.json({ totalCount: 0, indexList: [], page, pageSize, questions: [] });
     }
   } else if (status === "unattempted") {
     excludedIds = Array.from(latestAttemptMap.keys());
   }
 
-  // Shared filter builder so count/index and paginated rows always match
+  // Shared filter builder so index list and paginated page stay 100% in sync
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const applyFilters = (q: any) => {
     let query = q
@@ -99,7 +142,11 @@ export async function GET(request: Request) {
 
     if (important) query = query.eq("is_important", true);
     if (repeated) query = query.eq("is_repeated", true);
-    if (beginner) query = query.eq("is_beginner", true);
+    if (beginnerEasy) {
+      query = query.or("is_beginner.eq.true,difficulty.eq.easy");
+    } else if (beginner) {
+      query = query.eq("is_beginner", true);
+    }
     if (topicId) query = query.eq("topic_id", topicId);
     if (difficulty) query = query.eq("difficulty", difficulty);
     if (year) query = query.eq("year", Number(year));
@@ -111,27 +158,33 @@ export async function GET(request: Request) {
     return query;
   };
 
-  // 1. Fetch lightweight ID list on page 1 (or when requested) for the top question strip
-  let indexList: { id: string; status: "correct" | "incorrect" | "unattempted" }[] = [];
+  // 4. Lightweight index list on page 1 for the Question Number Navigator popup
+  let indexList: {
+    id: string;
+    year: number;
+    status: "correct" | "incorrect" | "unattempted";
+  }[] = [];
+
   if (page === 1 || indexOnly) {
     const { data: idRows, error: idErr } = await applyFilters(
-      supabase.from("questions").select("id")
+      supabase.from("questions").select("id, year")
     ).limit(5000);
 
     if (idErr) {
       return NextResponse.json({ error: idErr.message }, { status: 500 });
     }
 
-    indexList = (idRows ?? []).map((row: { id: string }) => {
+    indexList = (idRows ?? []).map((row: { id: string; year: number }) => {
       const att = latestAttemptMap.get(row.id);
       return {
         id: row.id,
+        year: row.year,
         status: !att ? "unattempted" : att.is_correct ? "correct" : "incorrect",
       };
     });
   }
 
-  // 2. Fetch full KaTeX payload only for the active 20-question page
+  // 5. Fetch full KaTeX payload only for the active page
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 

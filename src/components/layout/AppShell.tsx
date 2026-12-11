@@ -45,7 +45,7 @@ export function AppShell({ profile, children }: AppShellProps) {
   }, [profile]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-[100dvh] flex flex-col overflow-x-clip">
       <Suspense fallback={null}>
         <TopProgressBar />
       </Suspense>
@@ -73,7 +73,7 @@ export function AppShell({ profile, children }: AppShellProps) {
 
       <GemBurstOverlay />
 
-      <main className="flex-1 w-full mx-auto max-w-7xl px-3 sm:px-6 py-5 sm:py-7">
+      <main className="flex-1 w-full mx-auto max-w-7xl px-3 sm:px-6 py-5 sm:py-7 safe-bottom">
         {children}
       </main>
     </div>
