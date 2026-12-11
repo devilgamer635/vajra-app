@@ -82,17 +82,19 @@ const getCachedSubjectAnalysis = unstable_cache(
       }
     }
 
-    const questionsMeta: SubjectQuestionMeta[] = rawRows.map((r) => ({
-      id: r.id,
-      chapter_id: r.chapter_id,
-      topic_id: r.topic_id,
-      topicName: r.topic_id ? (topicNameById.get(r.topic_id) ?? null) : null,
-      year: r.year,
-      difficulty: r.difficulty ?? "medium",
-      is_important: Boolean(r.is_important),
-      is_beginner: Boolean(r.is_beginner),
-      is_repeated: Boolean(r.is_repeated),
-    }));
+    const questionsMeta: SubjectQuestionMeta[] = rawRows
+      .filter((r): r is typeof r & { chapter_id: string } => Boolean(r.chapter_id))
+      .map((r) => ({
+        id: r.id,
+        chapter_id: r.chapter_id,
+        topic_id: r.topic_id,
+        topicName: r.topic_id ? (topicNameById.get(r.topic_id) ?? null) : null,
+        year: r.year,
+        difficulty: r.difficulty ?? "medium",
+        is_important: Boolean(r.is_important),
+        is_beginner: Boolean(r.is_beginner),
+        is_repeated: Boolean(r.is_repeated),
+      }));
 
     return {
       exam: exam as Exam,
