@@ -90,7 +90,10 @@ const getCachedSubjectAnalysis = unstable_cache(
         topic_id: r.topic_id,
         topicName: r.topic_id ? (topicNameById.get(r.topic_id) ?? null) : null,
         year: r.year,
-        difficulty: r.difficulty ?? "medium",
+        difficulty:
+          r.difficulty === "easy" || r.difficulty === "hard" || r.difficulty === "medium"
+            ? r.difficulty
+            : "medium",
         is_important: Boolean(r.is_important),
         is_beginner: Boolean(r.is_beginner),
         is_repeated: Boolean(r.is_repeated),
