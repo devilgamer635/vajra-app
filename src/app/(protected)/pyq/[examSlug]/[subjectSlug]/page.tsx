@@ -3,6 +3,7 @@ import React from "react";
 import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { fetchAllRowsInChunks } from "@/lib/supabase/paginate";
 import {
   SubjectAnalysis,
   type SubjectQuestionMeta,
@@ -41,24 +42,52 @@ const getCachedSubjectAnalysis = unstable_cache(
       return { exam: exam as Exam, subject: null, chapters: [], questionsMeta: [] };
     }
 
-    const [{ data: chapters }, { data: metaJson }] = await Promise.all([
+    const [{ data: chapters }, rawRows] = await Promise.all([
       supabase
         .from("chapters")
         .select("*")
         .eq("subject_id", subject.id)
         .order("sort_order", { ascending: true }),
-      supabase.rpc("get_subject_pyq_meta", { p_subject_id: subject.id }),
+      fetchAllRowsInChunks<{
+        id: string;
+        chapter_id: string | null;
+        topic_id: string | null;
+        year: number;
+        difficulty: string | null;
+        is_important: boolean | null;
+        is_beginner: boolean | null;
+        is_repeated: boolean | null;
+      }>((from, to) =>
+        supabase
+          .from("questions")
+          .select(
+            "id, chapter_id, topic_id, year, difficulty, is_important, is_beginner, is_repeated"
+          )
+          .eq("subject_id", subject.id)
+          .range(from, to)
+      ),
     ]);
+
+    const questionsMeta: SubjectQuestionMeta[] = rawRows.map((r) => ({
+      id: r.id,
+      chapter_id: r.chapter_id,
+      topic_id: r.topic_id,
+      year: r.year,
+      difficulty: r.difficulty ?? "medium",
+      is_important: Boolean(r.is_important),
+      is_beginner: Boolean(r.is_beginner),
+      is_repeated: Boolean(r.is_repeated),
+    }));
 
     return {
       exam: exam as Exam,
       subject: subject as Subject,
       chapters: (chapters ?? []) as Chapter[],
-      questionsMeta: Array.isArray(metaJson) ? (metaJson as SubjectQuestionMeta[]) : [],
+      questionsMeta,
     };
   },
   ["pyq-subject-analysis"],
-  { revalidate: 300 }
+  { revalidate: 30 }
 );
 
 export default async function PyqSubjectAnalysisPage({
