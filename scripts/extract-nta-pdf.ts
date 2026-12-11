@@ -837,7 +837,7 @@ async function main() {
       year,
       shift,
       is_repeated: isRepeatedAcrossShifts,
-      ...(isRepeatedAcrossShifts ? { is_important: true } : {}),
+      is_important: Boolean(isRepeatedAcrossShifts),
     });
   }
 
