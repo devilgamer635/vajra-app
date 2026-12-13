@@ -1,4 +1,4 @@
-// ===== [SECTION: API / mock_generate] =====
+﻿// ===== [SECTION: API / mock_generate] =====
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@/lib/supabase/server";
@@ -38,7 +38,10 @@ interface RawDbQuestion {
   shift: string | null;
 }
 
-const EXTRA_SUBJECT_LABELS: Record<string, string> = {
+const SUBJECT_LABELS: Record<string, string> = {
+  physics: "Physics",
+  chemistry: "Chemistry",
+  mathematics: "Mathematics",
   "english-lr": "English & Logical Reasoning",
   "english-aptitude": "English & Aptitude",
 };
@@ -50,6 +53,32 @@ function shuffleArray<T>(items: T[]): T[] {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+}
+
+function isCorruptedQuestion(text: string): boolean {
+  const t = (text || "").trim();
+  if (t.length < 8) return true;
+  return /skipping per instructions|this question is from .* not /i.test(t);
+}
+
+function safeParseAiJson(raw: string): unknown[] {
+  let cleaned = raw.trim();
+  // Strip markdown code fences if present
+  cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+  try {
+    const parsed = JSON.parse(cleaned);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    // Repair common unescaped LaTeX backslashes inside JSON strings
+    const repaired = cleaned.replace(/\\(?!["\\/bfnrtu])/g, "\\\\");
+    try {
+      const parsed = JSON.parse(repaired);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
 }
 
 async function generateSingleAiBatch(params: {
@@ -78,13 +107,13 @@ async function generateSingleAiBatch(params: {
         params.chapterNames.length > 0
           ? params.chapterNames.join(", ")
           : "Core syllabus chapters"
-      }. Mix single-choice MCQ ("mcq") and numerical value ("numerical") questions.`;
+      }. Use mostly single-choice MCQ ("mcq") and optionally numerical value ("numerical") questions.`;
 
-  const prompt = `Generate ${params.count} original ${params.examName} practice questions for ${params.subjectName}.
+  const prompt = `Generate ${params.count} original ${params.examName} practice questions strictly for ${params.subjectName}.
 ${topicInstruction}
 Difficulty: ${diffLabel}.
-Escape all LaTeX backslashes properly for JSON (e.g. "\\\\frac{1}{2}", "\\\\right)").
-Return a valid JSON array of objects with exact fields:
+IMPORTANT: Escape all LaTeX backslashes properly for JSON (e.g. "\\\\frac{1}{2}", "\\\\theta").
+Return ONLY a valid JSON array of objects with exact fields:
 - chapter_name: string
 - question_type: "mcq" | "numerical"
 - question_latex: string
@@ -102,13 +131,12 @@ Return a valid JSON array of objects with exact fields:
     },
   });
 
-  const rawText = response.text?.trim() ?? "";
-  const parsed = JSON.parse(rawText);
-  if (!Array.isArray(parsed)) return [];
+  const parsed = safeParseAiJson(response.text ?? "");
 
   return parsed
     .slice(0, params.count)
-    .map((item: Record<string, unknown>) => {
+    .map((rawItem) => {
+      const item = (rawItem ?? {}) as Record<string, unknown>;
       const qType: MockQuestionType =
         !isNonPcm && item.question_type === "numerical" ? "numerical" : "mcq";
       const opts: MockOptionItem[] =
@@ -145,7 +173,7 @@ Return a valid JSON array of objects with exact fields:
     })
     .filter(
       (q) =>
-        q.question_latex.length > 5 &&
+        !isCorruptedQuestion(q.question_latex) &&
         (q.question_type === "numerical" || q.options.length >= 2)
     );
 }
@@ -208,13 +236,26 @@ export async function POST(request: Request) {
     }
 
     const body = (await request.json()) as GenerateMockBody;
-    const examSlug = (body.examSlug || "jee-main").trim();
+    const examSlug = (body.examSlug || "jee-main").trim().toLowerCase();
     const pattern = MOCK_EXAM_PATTERNS[examSlug] ?? MOCK_EXAM_PATTERNS["jee-main"];
 
-    const requestedSubjects =
+    const allowedPatternSlugs = new Set(pattern.availableSubjects.map((s) => s.slug));
+    const rawRequested =
       Array.isArray(body.subjectSlugs) && body.subjectSlugs.length > 0
-        ? body.subjectSlugs
-        : ["physics", "chemistry", "mathematics"];
+        ? body.subjectSlugs.map((s) => String(s).trim().toLowerCase())
+        : pattern.availableSubjects.map((s) => s.slug);
+
+    // Strictly honor only the user's selected subjects that exist in this exam's pattern
+    const selectedSubjectSlugs = Array.from(
+      new Set(rawRequested.filter((slug) => allowedPatternSlugs.has(slug)))
+    );
+
+    if (selectedSubjectSlugs.length === 0) {
+      return NextResponse.json(
+        { error: "Please select at least one valid subject for this exam." },
+        { status: 400 }
+      );
+    }
 
     const questionCount = Math.min(Math.max(Number(body.questionCount) || 15, 5), 100);
     const durationMinutes = Math.min(
@@ -224,48 +265,37 @@ export async function POST(request: Request) {
     const difficulty = body.difficulty || "all";
     const includePyqs = body.includePyqs !== false;
 
-    const { data: exam } = await supabase
+    // Look up exam in DB; if not seeded yet (e.g. newly added exams), fall back to pattern config
+    const { data: dbExam } = await supabase
       .from("exams")
       .select("id, slug, name")
       .eq("slug", examSlug)
-      .single();
+      .maybeSingle();
 
-    if (!exam) {
-      return NextResponse.json({ error: "Selected exam not found." }, { status: 404 });
+    const examName = dbExam?.name ?? pattern.label;
+
+    // Fetch matching DB subjects if this exam exists in DB
+    const dbSubjectBySlug = new Map<string, { id: string; slug: string; name: string }>();
+    if (dbExam) {
+      const { data: dbSubjects } = await supabase
+        .from("subjects")
+        .select("id, slug, name")
+        .eq("exam_id", dbExam.id)
+        .in("slug", selectedSubjectSlugs);
+
+      for (const s of dbSubjects ?? []) {
+        dbSubjectBySlug.set(s.slug, s);
+      }
     }
 
-    const { data: dbSubjects } = await supabase
-      .from("subjects")
-      .select("id, slug, name, sort_order")
-      .eq("exam_id", exam.id)
-      .in("slug", requestedSubjects)
-      .order("sort_order", { ascending: true });
-
-    const activeDbSubjects = dbSubjects ?? [];
-    const dbSlugSet = new Set(activeDbSubjects.map((s) => s.slug));
-
-    const extraSubjects = requestedSubjects
-      .filter((slug) => !dbSlugSet.has(slug) && EXTRA_SUBJECT_LABELS[slug])
-      .map((slug) => ({
-        slug,
-        name: EXTRA_SUBJECT_LABELS[slug],
-      }));
-
-    const totalSubjectBuckets = activeDbSubjects.length + extraSubjects.length;
-    if (totalSubjectBuckets === 0) {
-      return NextResponse.json(
-        { error: "No matching subjects selected." },
-        { status: 400 }
-      );
-    }
-
-    const subjectIds = activeDbSubjects.map((s) => s.id);
+    // Fetch chapters for matched DB subjects
+    const matchedSubjectIds = Array.from(dbSubjectBySlug.values()).map((s) => s.id);
     const { data: chapters } =
-      subjectIds.length > 0
+      matchedSubjectIds.length > 0
         ? await supabase
             .from("chapters")
             .select("id, slug, name, subject_id")
-            .in("subject_id", subjectIds)
+            .in("subject_id", matchedSubjectIds)
         : { data: [] };
 
     const chapterList = chapters ?? [];
@@ -273,153 +303,136 @@ export async function POST(request: Request) {
       chapterList.map((c) => [c.id, c.name])
     );
 
-    let allowedChapterIds: string[] | null = null;
-    let selectedChapterNames: string[] = [];
-    if (Array.isArray(body.chapterSlugs) && body.chapterSlugs.length > 0) {
-      const slugSet = new Set(body.chapterSlugs);
-      const matchedChapters = chapterList.filter((c) => slugSet.has(c.slug));
-      allowedChapterIds = matchedChapters.map((c) => c.id);
-      selectedChapterNames = matchedChapters.map((c) => c.name);
+    const requestedChapterSlugs =
+      Array.isArray(body.chapterSlugs) && body.chapterSlugs.length > 0
+        ? new Set(body.chapterSlugs)
+        : null;
+
+    const selectedChapterNames = requestedChapterSlugs
+      ? chapterList.filter((c) => requestedChapterSlugs.has(c.slug)).map((c) => c.name)
+      : [];
+
+    // Compute exact per-subject target counts so subjects are balanced
+    const baseQuota = Math.floor(questionCount / selectedSubjectSlugs.length);
+    const remainderQuota = questionCount % selectedSubjectSlugs.length;
+    const subjectTargets = selectedSubjectSlugs.map((slug, idx) => ({
+      slug,
+      name:
+        dbSubjectBySlug.get(slug)?.name ??
+        pattern.availableSubjects.find((s) => s.slug === slug)?.label ??
+        SUBJECT_LABELS[slug] ??
+        slug,
+      dbSubjectId: dbSubjectBySlug.get(slug)?.id ?? null,
+      target: baseQuota + (idx < remainderQuota ? 1 : 0),
+    }));
+
+    // Query DB PER SUBJECT in parallel so PostgREST's 1,000-row cap never starves Maths/Chemistry
+    const dbPoolBySlug = new Map<string, RawDbQuestion[]>();
+    if (dbExam && matchedSubjectIds.length > 0) {
+      await Promise.all(
+        subjectTargets.map(async (sub) => {
+          if (!sub.dbSubjectId) return;
+
+          const subChapterIds = requestedChapterSlugs
+            ? chapterList
+                .filter(
+                  (c) =>
+                    c.subject_id === sub.dbSubjectId &&
+                    requestedChapterSlugs.has(c.slug)
+                )
+                .map((c) => c.id)
+            : null;
+
+          let query = supabase
+            .from("questions")
+            .select(
+              "id, subject_id, chapter_id, question_type, question_latex, question_image_url, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift"
+            )
+            .eq("exam_id", dbExam.id)
+            .eq("subject_id", sub.dbSubjectId)
+            .limit(400);
+
+          if (subChapterIds && subChapterIds.length > 0) {
+            query = query.in("chapter_id", subChapterIds);
+          }
+          if (difficulty !== "all") {
+            query = query.eq("difficulty", difficulty);
+          }
+
+          const { data: rawQs } = await query;
+          const cleanQs = ((rawQs ?? []) as RawDbQuestion[]).filter(
+            (q) => !isCorruptedQuestion(q.question_latex)
+          );
+          dbPoolBySlug.set(sub.slug, shuffleArray(cleanQs));
+        })
+      );
     }
 
-    let pool: RawDbQuestion[] = [];
-    if (subjectIds.length > 0) {
-      let query = supabase
-        .from("questions")
-        .select(
-          "id, subject_id, chapter_id, question_type, question_latex, question_image_url, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift"
-        )
-        .eq("exam_id", exam.id)
-        .in("subject_id", subjectIds)
-        .limit(3000);
-
-      if (allowedChapterIds && allowedChapterIds.length > 0) {
-        query = query.in("chapter_id", allowedChapterIds);
-      }
-      if (difficulty !== "all") {
-        query = query.eq("difficulty", difficulty);
-      }
-
-      const { data: rawQuestions, error: qErr } = await query;
-      if (qErr) {
-        return NextResponse.json({ error: qErr.message }, { status: 500 });
-      }
-      pool = (rawQuestions ?? []) as RawDbQuestion[];
-    }
-
-    const subjectById = new Map(activeDbSubjects.map((s) => [s.id, s]));
     const formattedQuestions: MockQuestionItem[] = [];
     const usedIds = new Set<string>();
 
-    const perSubjectTarget = Math.max(
-      1,
-      Math.floor(questionCount / totalSubjectBuckets)
-    );
+    const toMockItem = (
+      q: RawDbQuestion,
+      subSlug: string,
+      subName: string
+    ): MockQuestionItem => ({
+      id: q.id,
+      subject_slug: subSlug,
+      subject_name: subName,
+      chapter_name: chapterNameById.get(q.chapter_id) ?? "General",
+      question_type: q.question_type,
+      question_latex: q.question_latex,
+      question_image_url: q.question_image_url ?? null,
+      options: Array.isArray(q.options) ? q.options : [],
+      correct_answer: q.correct_answer,
+      solution_latex: q.solution_latex,
+      hint_latex: q.hint_latex,
+      difficulty: q.difficulty,
+      year: q.year,
+      shift: q.shift,
+    });
 
-    if (includePyqs && pool.length > 0) {
-      for (const sub of activeDbSubjects) {
-        const subPool = shuffleArray(pool.filter((q) => q.subject_id === sub.id));
-        for (const q of subPool.slice(0, perSubjectTarget)) {
-          if (formattedQuestions.length < questionCount && !usedIds.has(q.id)) {
-            formattedQuestions.push({
-              id: q.id,
-              subject_slug: sub.slug,
-              subject_name: sub.name,
-              chapter_name: chapterNameById.get(q.chapter_id) ?? "General",
-              question_type: q.question_type,
-              question_latex: q.question_latex,
-              question_image_url: q.question_image_url ?? null,
-              options: Array.isArray(q.options) ? q.options : [],
-              correct_answer: q.correct_answer,
-              solution_latex: q.solution_latex,
-              hint_latex: q.hint_latex,
-              difficulty: q.difficulty,
-              year: q.year,
-              shift: q.shift,
-            } as MockQuestionItem);
+    // Build each selected subject's bucket strictly according to includePyqs
+    for (const sub of subjectTargets) {
+      let pickedForSub = 0;
+      const subPool = dbPoolBySlug.get(sub.slug) ?? [];
+
+      // 1. If includePyqs is ON, take from official DB PYQs first
+      if (includePyqs && subPool.length > 0) {
+        for (const q of subPool) {
+          if (pickedForSub >= sub.target) break;
+          if (!usedIds.has(q.id)) {
+            formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
             usedIds.add(q.id);
+            pickedForSub++;
           }
         }
       }
-    }
 
-    for (const extra of extraSubjects) {
-      const remainingNeed = questionCount - formattedQuestions.length;
-      if (remainingNeed <= 0) break;
-      const aiItems = await generateFreshQuestionsWithAI({
-        examName: exam.name,
-        subjectSlug: extra.slug,
-        subjectName: extra.name,
-        chapterNames: [],
-        count: Math.min(perSubjectTarget, remainingNeed),
-        difficulty,
-      });
+      // 2. Fill remaining quota for this subject with fresh AI questions
+      const stillNeeded = sub.target - pickedForSub;
+      if (stillNeeded > 0) {
+        const subChapterNames = requestedChapterSlugs
+          ? chapterList
+              .filter(
+                (c) =>
+                  c.subject_id === sub.dbSubjectId &&
+                  requestedChapterSlugs.has(c.slug)
+              )
+              .map((c) => c.name)
+          : [];
 
-      aiItems.forEach((item, idx) => {
-        if (formattedQuestions.length >= questionCount) return;
-        formattedQuestions.push({
-          id: `ai_${extra.slug}_${Date.now()}_${idx}_${Math.random()
-            .toString(36)
-            .slice(2, 7)}`,
-          subject_slug: extra.slug,
-          subject_name: extra.name,
-          chapter_name: item.chapter_name,
-          question_type: item.question_type,
-          question_latex: item.question_latex,
-          options: item.options,
-          correct_answer: item.correct_answer,
-          solution_latex: item.solution_latex,
-          hint_latex: item.hint_latex,
-          difficulty: item.difficulty,
-          year: new Date().getFullYear(),
-          shift: `${exam.name} Pattern`,
-        });
-      });
-    }
-
-    if (formattedQuestions.length < questionCount && includePyqs && pool.length > 0) {
-      const remainder = shuffleArray(pool.filter((q) => !usedIds.has(q.id)));
-      for (const q of remainder) {
-        if (formattedQuestions.length >= questionCount) break;
-        const sub = subjectById.get(q.subject_id);
-        formattedQuestions.push({
-          id: q.id,
-          subject_slug: sub?.slug ?? "physics",
-          subject_name: sub?.name ?? "Physics",
-          chapter_name: chapterNameById.get(q.chapter_id) ?? "General",
-          question_type: q.question_type,
-          question_latex: q.question_latex,
-          question_image_url: q.question_image_url ?? null,
-          options: Array.isArray(q.options) ? q.options : [],
-          correct_answer: q.correct_answer,
-          solution_latex: q.solution_latex,
-          hint_latex: q.hint_latex,
-          difficulty: q.difficulty,
-          year: q.year,
-          shift: q.shift,
-        } as MockQuestionItem);
-        usedIds.add(q.id);
-      }
-    }
-
-    if (formattedQuestions.length < questionCount) {
-      const needed = questionCount - formattedQuestions.length;
-      const perSubAi = Math.ceil(needed / Math.max(1, activeDbSubjects.length));
-
-      for (const sub of activeDbSubjects) {
-        const remainingNeed = questionCount - formattedQuestions.length;
-        if (remainingNeed <= 0) break;
         const aiItems = await generateFreshQuestionsWithAI({
-          examName: exam.name,
+          examName,
           subjectSlug: sub.slug,
           subjectName: sub.name,
-          chapterNames: selectedChapterNames,
-          count: Math.min(perSubAi, remainingNeed),
+          chapterNames: subChapterNames,
+          count: stillNeeded,
           difficulty,
         });
 
         aiItems.forEach((item, idx) => {
-          if (formattedQuestions.length >= questionCount) return;
+          if (pickedForSub >= sub.target) return;
           formattedQuestions.push({
             id: `ai_${sub.slug}_${Date.now()}_${idx}_${Math.random()
               .toString(36)
@@ -435,37 +448,45 @@ export async function POST(request: Request) {
             hint_latex: item.hint_latex,
             difficulty: item.difficulty,
             year: new Date().getFullYear(),
-            shift: "AI Practice",
+            shift: includePyqs ? `${examName} Pattern` : "AI Practice",
           });
+          pickedForSub++;
         });
+      }
+
+      // 3. Fallback: if includePyqs was OFF and AI returned fewer than needed, top up from same subject's DB pool
+      if (pickedForSub < sub.target && subPool.length > 0) {
+        for (const q of subPool) {
+          if (pickedForSub >= sub.target) break;
+          if (!usedIds.has(q.id)) {
+            formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
+            usedIds.add(q.id);
+            pickedForSub++;
+          }
+        }
       }
     }
 
     if (formattedQuestions.length === 0) {
       return NextResponse.json(
         {
-          error: `No questions available for ${exam.name} with the selected filters yet. Try enabling Include PYQs or broadening your filters.`,
+          error: `Could not generate questions for ${examName} right now. Check GEMINI_API_KEY or broaden your chapter filters.`,
         },
         { status: 400 }
       );
     }
 
-    const allSubjectNames = [
-      ...activeDbSubjects.map((s) => s.name),
-      ...extraSubjects.map((s) => s.name),
-    ];
-
     const testTitle =
       body.title?.trim() ||
-      `${exam.name} ${includePyqs ? "PYQ" : "Practice"} Mock (${formattedQuestions.length} Qs)`;
+      `${examName} ${includePyqs ? "PYQ" : "Practice"} Mock (${formattedQuestions.length} Qs)`;
 
     const admin = createAdminClient();
     const { data: session, error: insertErr } = await admin
       .from("mock_sessions")
       .insert({
         user_id: user.id,
-        exam_slug: exam.slug,
-        exam_name: exam.name,
+        exam_slug: examSlug,
+        exam_name: examName,
         title: testTitle,
         duration_minutes: durationMinutes,
         positive_marks: pattern.positiveMarks,
@@ -488,12 +509,12 @@ export async function POST(request: Request) {
       testId: session.id,
       summary: {
         title: testTitle,
-        examName: exam.name,
+        examName,
         questionCount: formattedQuestions.length,
         durationMinutes,
         positiveMarks: pattern.positiveMarks,
         negativeMarks: pattern.negativeMarks,
-        subjects: allSubjectNames,
+        subjects: subjectTargets.map((s) => s.name),
         chapters: selectedChapterNames,
         includePyqs,
       },

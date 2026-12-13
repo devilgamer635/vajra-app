@@ -1,4 +1,4 @@
-// ===== [SECTION: LAYOUT / NavDrawer] =====
+﻿// ===== [SECTION: LAYOUT / NavDrawer] =====
 "use client";
 
 import React, { useState } from "react";
@@ -33,7 +33,6 @@ const NAV_ITEMS = [
   { href: "/home", label: "Home Dashboard", icon: Home },
   { href: "/pyq", label: "PYQ Arena", icon: BookOpen },
   { href: "/mock", label: "Mock Arena", icon: Swords },
-  { href: "/practice", label: "Tough Qs Network", tag: "Live", icon: Share2 },
   { href: "/study-corner", label: "Study Corner", tag: "New", icon: Library },
   { href: "/strike-ai", label: "Strike AI", tag: "AI", icon: Bot },
   { href: "/connect", label: "Connect", icon: MessageSquare },
@@ -106,7 +105,7 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
                     {profile.student_class === "Dropper"
                       ? "Dropper"
                       : `Class ${profile.student_class}`}{" "}
-                    · {profile.stream || "PCM"}
+                    Â· {profile.stream || "PCM"}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-slate-500 shrink-0" />

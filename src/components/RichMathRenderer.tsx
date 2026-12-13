@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo } from "react";
 import katex from "katex";
@@ -8,9 +8,25 @@ interface RichMathRendererProps {
   className?: string;
 }
 
+function normalizeLatexText(raw: string): string {
+  return raw
+    // Convert \( ... \) and \[ ... \] to $...$ and $$...$$
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, expr) => `$$${expr}$$`)
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, expr) => `$${expr}$`)
+    // Convert runs of \textunderscore into a clean fill-in-the-blank underline
+    .replace(/(?:\\textunderscore\s*){2,}/g, '<span class="inline-block min-w-[3.5rem] border-b-2 border-slate-400 mx-1 align-baseline">&nbsp;</span>')
+    .replace(/\\textunderscore/g, "_")
+    // Clean escaped plain-text punctuation outside math
+    .replace(/(?<!\\)\\%/g, "%")
+    .replace(/(?<!\\)\\&/g, "&")
+    .replace(/(?<!\\)\\_/g, "_");
+}
+
 function renderInlineMath(text: string): string {
+  const normalized = normalizeLatexText(text);
+
   // Display math $$...$$
-  let html = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+  let html = normalized.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
     try {
       return katex.renderToString(expr.trim(), {
         displayMode: true,
@@ -56,7 +72,6 @@ function parseBlocks(raw: string): Block[] {
     const line = lines[i].trim();
     const nextLine = lines[i + 1]?.trim() ?? "";
 
-    // Detect Markdown table header + separator row (| --- | --- |)
     const isTableStart =
       line.includes("|") &&
       /^\|?[\s:-]+\|[\s|:-]+$/.test(nextLine);
@@ -71,7 +86,7 @@ function parseBlocks(raw: string): Block[] {
           .map((c) => c.trim());
 
       const headers = splitRow(line);
-      i += 2; // skip header + separator
+      i += 2;
 
       const rows: string[][] = [];
       while (i < lines.length && lines[i].trim().includes("|")) {
