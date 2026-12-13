@@ -70,7 +70,7 @@ const QUICK_NAV_ITEMS = [
   },
   {
     label: "Mock Arena",
-    sub: "Exam-Adaptive CBT",
+    sub: "17-Exam Adaptive CBT",
     href: "/mock",
     icon: FileSpreadsheet,
     badge: "CBT",
@@ -87,7 +87,7 @@ const QUICK_NAV_ITEMS = [
     glowHover: "hover:border-cyan-400/50 hover:shadow-[0_0_20px_-6px_rgba(34,211,238,0.28)]",
   },
   {
-    label: "Tough Questions",
+    label: "NETWORK",
     sub: "Peer Problem Network",
     href: "/practice",
     icon: Share2,
@@ -106,7 +106,7 @@ const QUICK_NAV_ITEMS = [
   },
   {
     label: "Study Corner",
-    sub: "Flashcards, Books & Timer",
+    sub: "Coaching, Mentors, Syllabus & Tools",
     href: "/study-corner",
     icon: Library,
     badge: "TOOLS",

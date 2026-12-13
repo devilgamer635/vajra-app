@@ -52,52 +52,122 @@ const PREDICTOR_EXAMS: ExamPredictorSpec[] = [
 ];
 
 const COLLEGE_DATABASE: CollegeCutoff[] = [
-  // JEE Main
+  // JEE Main (12)
+  { id: "nitt-cse", examSlug: "jee-main", college: "NIT Trichy", branch: "Computer Science (CSE)", cutoffPct: 78, location: "Tamil Nadu" },
+  { id: "nitt-ece", examSlug: "jee-main", college: "NIT Trichy", branch: "Electronics & Comm. (ECE)", cutoffPct: 70, location: "Tamil Nadu" },
+  { id: "nitk-cse", examSlug: "jee-main", college: "NIT Surathkal", branch: "Computer Science (CSE)", cutoffPct: 76, location: "Karnataka" },
   { id: "nitw-cse", examSlug: "jee-main", college: "NIT Warangal", branch: "Computer Science (CSE)", cutoffPct: 74, location: "Telangana" },
   { id: "nitw-ece", examSlug: "jee-main", college: "NIT Warangal", branch: "Electronics & Comm. (ECE)", cutoffPct: 66, location: "Telangana" },
   { id: "nitw-eee", examSlug: "jee-main", college: "NIT Warangal", branch: "Electrical & Electronics (EEE)", cutoffPct: 58, location: "Telangana" },
-  { id: "nitt-cse", examSlug: "jee-main", college: "NIT Trichy", branch: "Computer Science (CSE)", cutoffPct: 78, location: "Tamil Nadu" },
-  { id: "nitk-cse", examSlug: "jee-main", college: "NIT Surathkal", branch: "Computer Science (CSE)", cutoffPct: 75, location: "Karnataka" },
-  { id: "iiita-it", examSlug: "jee-main", college: "IIIT Allahabad", branch: "Information Technology (IT)", cutoffPct: 67, location: "Uttar Pradesh" },
+  { id: "iiita-it", examSlug: "jee-main", college: "IIIT Allahabad", branch: "Information Technology (IT)", cutoffPct: 68, location: "Uttar Pradesh" },
+  { id: "mnnit-cse", examSlug: "jee-main", college: "MNNIT Allahabad", branch: "Computer Science (CSE)", cutoffPct: 67, location: "Uttar Pradesh" },
   { id: "mnit-cse", examSlug: "jee-main", college: "MNIT Jaipur", branch: "Computer Science (CSE)", cutoffPct: 64, location: "Rajasthan" },
+  { id: "dtu-cse", examSlug: "jee-main", college: "DTU Delhi", branch: "Computer Engineering", cutoffPct: 62, location: "Delhi" },
   { id: "vnit-ece", examSlug: "jee-main", college: "VNIT Nagpur", branch: "Electronics & Comm. (ECE)", cutoffPct: 55, location: "Maharashtra" },
   { id: "nit-calicut-mech", examSlug: "jee-main", college: "NIT Calicut", branch: "Mechanical Engineering", cutoffPct: 48, location: "Kerala" },
-  // JEE Advanced
+  // JEE Advanced (8)
   { id: "iitb-cse", examSlug: "jee-advanced", college: "IIT Bombay", branch: "Computer Science (CSE)", cutoffPct: 76, location: "Maharashtra" },
-  { id: "iitd-mnc", examSlug: "jee-advanced", college: "IIT Delhi", branch: "Mathematics & Computing", cutoffPct: 68, location: "Delhi" },
+  { id: "iitd-cse", examSlug: "jee-advanced", college: "IIT Delhi", branch: "Computer Science (CSE)", cutoffPct: 73, location: "Delhi" },
+  { id: "iitd-mnc", examSlug: "jee-advanced", college: "IIT Delhi", branch: "Mathematics & Computing", cutoffPct: 67, location: "Delhi" },
   { id: "iitm-ee", examSlug: "jee-advanced", college: "IIT Madras", branch: "Electrical Engineering", cutoffPct: 56, location: "Tamil Nadu" },
-  { id: "iitk-mech", examSlug: "jee-advanced", college: "IIT Kanpur", branch: "Mechanical Engineering", cutoffPct: 44, location: "Uttar Pradesh" },
   { id: "iith-ai", examSlug: "jee-advanced", college: "IIT Hyderabad", branch: "Artificial Intelligence", cutoffPct: 60, location: "Telangana" },
-  // BITSAT
-  { id: "bits-pilani-cse", examSlug: "bitsat", college: "BITS Pilani", branch: "B.E. Computer Science", cutoffPct: 83, location: "Rajasthan" },
-  { id: "bits-goa-ece", examSlug: "bitsat", college: "BITS Goa", branch: "B.E. Electronics & Comm.", cutoffPct: 72, location: "Goa" },
-  { id: "bits-hyd-eee", examSlug: "bitsat", college: "BITS Hyderabad", branch: "B.E. Electrical & Electronics", cutoffPct: 66, location: "Telangana" },
+  { id: "iitk-mech", examSlug: "jee-advanced", college: "IIT Kanpur", branch: "Mechanical Engineering", cutoffPct: 44, location: "Uttar Pradesh" },
+  { id: "iitkgp-ece", examSlug: "jee-advanced", college: "IIT Kharagpur", branch: "Electronics & ECE", cutoffPct: 52, location: "West Bengal" },
+  { id: "iitr-civil", examSlug: "jee-advanced", college: "IIT Roorkee", branch: "Civil Engineering", cutoffPct: 36, location: "Uttarakhand" },
+  // BITSAT (6)
+  { id: "bits-pilani-cse", examSlug: "bitsat", college: "BITS Pilani", branch: "B.E. Computer Science", cutoffPct: 84, location: "Rajasthan" },
+  { id: "bits-pilani-ece", examSlug: "bitsat", college: "BITS Pilani", branch: "B.E. Electronics & Comm.", cutoffPct: 77, location: "Rajasthan" },
+  { id: "bits-goa-cse", examSlug: "bitsat", college: "BITS Goa", branch: "B.E. Computer Science", cutoffPct: 76, location: "Goa" },
+  { id: "bits-goa-ece", examSlug: "bitsat", college: "BITS Goa", branch: "B.E. Electronics & Comm.", cutoffPct: 71, location: "Goa" },
+  { id: "bits-hyd-cse", examSlug: "bitsat", college: "BITS Hyderabad", branch: "B.E. Computer Science", cutoffPct: 74, location: "Telangana" },
   { id: "bits-hyd-msc", examSlug: "bitsat", college: "BITS Hyderabad", branch: "M.Sc. Economics Dual", cutoffPct: 61, location: "Telangana" },
-  // TG & AP EAPCET
-  { id: "cbit-cse", examSlug: "tg-eapcet", college: "CBIT Hyderabad", branch: "Computer Science (CSE)", cutoffPct: 66, location: "Telangana" },
-  { id: "vnr-cse", examSlug: "tg-eapcet", college: "VNR VJIET Hyderabad", branch: "CSE / AI & ML", cutoffPct: 60, location: "Telangana" },
-  { id: "vasavi-it", examSlug: "tg-eapcet", college: "Vasavi College of Engg", branch: "Information Technology", cutoffPct: 56, location: "Telangana" },
-  { id: "jntuh-ece", examSlug: "tg-eapcet", college: "JNTUH College of Engg", branch: "ECE", cutoffPct: 63, location: "Telangana" },
-  { id: "au-cse", examSlug: "ap-eapcet", college: "Andhra University (AUCE)", branch: "Computer Science (CSE)", cutoffPct: 64, location: "Andhra Pradesh" },
-  { id: "svu-ece", examSlug: "ap-eapcet", college: "SVU College of Engg", branch: "ECE", cutoffPct: 54, location: "Andhra Pradesh" },
-  // MHT CET
-  { id: "coep-cse", examSlug: "mht-cet", college: "COEP Technological Univ", branch: "Computer Engineering", cutoffPct: 84, location: "Pune" },
-  { id: "vjti-it", examSlug: "mht-cet", college: "VJTI Mumbai", branch: "Information Technology", cutoffPct: 81, location: "Mumbai" },
-  { id: "pict-entc", examSlug: "mht-cet", college: "PICT Pune", branch: "Electronics & Telecom", cutoffPct: 72, location: "Pune" },
-  // VITEEE / SRMJEEE / AEEE / MET / COMEDK / KCET / WBJEE / UGEE / KEAM / GUJCET / KIITEE
-  { id: "vit-vellore-cse", examSlug: "viteee", college: "VIT Vellore (Cat 1–2)", branch: "CSE Core", cutoffPct: 72, location: "Tamil Nadu" },
-  { id: "vit-chennai-ai", examSlug: "viteee", college: "VIT Chennai (Cat 1–2)", branch: "CSE (AI & Robotics)", cutoffPct: 62, location: "Tamil Nadu" },
-  { id: "srm-ktr-cse", examSlug: "srmjeee", college: "SRM Kattankulathur", branch: "CSE Core", cutoffPct: 65, location: "Tamil Nadu" },
-  { id: "amrita-cbe-cse", examSlug: "aeee", college: "Amrita Coimbatore", branch: "CSE", cutoffPct: 64, location: "Tamil Nadu" },
-  { id: "mit-manipal-cse", examSlug: "met", college: "MIT Manipal", branch: "Computer Science", cutoffPct: 66, location: "Karnataka" },
-  { id: "rvce-cse", examSlug: "comedk", college: "RV College of Engg (RVCE)", branch: "CSE", cutoffPct: 76, location: "Bengaluru" },
-  { id: "bmsce-ise", examSlug: "comedk", college: "BMS College of Engg", branch: "Information Science", cutoffPct: 66, location: "Bengaluru" },
-  { id: "rvce-kcet", examSlug: "kcet", college: "RVCE Bengaluru (KCET)", branch: "CSE / ISE", cutoffPct: 78, location: "Karnataka" },
-  { id: "ju-cse", examSlug: "wbjee", college: "Jadavpur University", branch: "Computer Science (CSE)", cutoffPct: 72, location: "West Bengal" },
-  { id: "iiith-csd", examSlug: "ugee", college: "IIIT Hyderabad", branch: "B.Tech + MS (CSD/ECD)", cutoffPct: 68, location: "Telangana" },
-  { id: "cet-tvm-cse", examSlug: "keam", college: "CET Trivandrum", branch: "Computer Science (CSE)", cutoffPct: 72, location: "Kerala" },
-  { id: "daiict-ict", examSlug: "gujcet", college: "DA-IICT Gandhinagar", branch: "ICT", cutoffPct: 74, location: "Gujarat" },
-  { id: "kiit-cse", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "Computer Science (CSE)", cutoffPct: 58, location: "Odisha" },
+  // TG EAPCET (6)
+  { id: "jntuh-cse", examSlug: "tg-eapcet", college: "JNTUH College of Engg", branch: "Computer Science (CSE)", cutoffPct: 70, location: "Hyderabad" },
+  { id: "ouce-cse", examSlug: "tg-eapcet", college: "Osmania Univ (OUCE)", branch: "Computer Science (CSE)", cutoffPct: 68, location: "Hyderabad" },
+  { id: "cbit-cse", examSlug: "tg-eapcet", college: "CBIT Hyderabad", branch: "Computer Science (CSE)", cutoffPct: 65, location: "Hyderabad" },
+  { id: "vnr-cse", examSlug: "tg-eapcet", college: "VNR VJIET Hyderabad", branch: "CSE / AI & ML", cutoffPct: 60, location: "Hyderabad" },
+  { id: "vasavi-it", examSlug: "tg-eapcet", college: "Vasavi College of Engg", branch: "Information Technology", cutoffPct: 56, location: "Hyderabad" },
+  { id: "griet-ece", examSlug: "tg-eapcet", college: "GRIET Hyderabad", branch: "ECE / Data Science", cutoffPct: 49, location: "Hyderabad" },
+  // AP EAPCET (6)
+  { id: "au-cse", examSlug: "ap-eapcet", college: "Andhra University (AUCE)", branch: "Computer Science (CSE)", cutoffPct: 66, location: "Visakhapatnam" },
+  { id: "jntuk-cse", examSlug: "ap-eapcet", college: "JNTU Kakinada (UCEK)", branch: "Computer Science (CSE)", cutoffPct: 63, location: "Kakinada" },
+  { id: "svu-cse", examSlug: "ap-eapcet", college: "SVU College of Engg", branch: "Computer Science (CSE)", cutoffPct: 59, location: "Tirupati" },
+  { id: "vrsec-cse", examSlug: "ap-eapcet", college: "VR Siddhartha (SAHE)", branch: "CSE / AI & DS", cutoffPct: 55, location: "Vijayawada" },
+  { id: "gvp-it", examSlug: "ap-eapcet", college: "Gayatri Vidya Parishad", branch: "Information Technology", cutoffPct: 51, location: "Visakhapatnam" },
+  { id: "vitap-cse", examSlug: "ap-eapcet", college: "VIT-AP (Convener Quota)", branch: "Computer Science (CSE)", cutoffPct: 57, location: "Amaravati" },
+  // MHT CET (6)
+  { id: "coep-cse", examSlug: "mht-cet", college: "COEP Technological Univ", branch: "Computer Engineering", cutoffPct: 85, location: "Pune" },
+  { id: "vjti-cse", examSlug: "mht-cet", college: "VJTI Mumbai", branch: "Computer Engineering", cutoffPct: 84, location: "Mumbai" },
+  { id: "spit-cse", examSlug: "mht-cet", college: "SPIT Mumbai", branch: "Computer Engineering", cutoffPct: 80, location: "Mumbai" },
+  { id: "pict-cse", examSlug: "mht-cet", college: "PICT Pune", branch: "Computer Engineering", cutoffPct: 79, location: "Pune" },
+  { id: "walchand-it", examSlug: "mht-cet", college: "Walchand College Sangli", branch: "Information Technology", cutoffPct: 73, location: "Sangli" },
+  { id: "vitp-entc", examSlug: "mht-cet", college: "VIT Pune", branch: "AI & Data Science", cutoffPct: 70, location: "Pune" },
+  // VITEEE (5)
+  { id: "vit-vellore-cse", examSlug: "viteee", college: "VIT Vellore (Cat 1)", branch: "CSE Core", cutoffPct: 78, location: "Tamil Nadu" },
+  { id: "vit-vellore-spec", examSlug: "viteee", college: "VIT Vellore (Cat 2)", branch: "CSE (AI & ML / Data Sci)", cutoffPct: 70, location: "Tamil Nadu" },
+  { id: "vit-vellore-ece", examSlug: "viteee", college: "VIT Vellore (Cat 1–2)", branch: "Electronics & Comm.", cutoffPct: 62, location: "Tamil Nadu" },
+  { id: "vit-chennai-cse", examSlug: "viteee", college: "VIT Chennai (Cat 1–2)", branch: "CSE Core", cutoffPct: 64, location: "Tamil Nadu" },
+  { id: "vit-ap-bhopal", examSlug: "viteee", college: "VIT-AP / VIT Bhopal (Cat 1)", branch: "Computer Science (CSE)", cutoffPct: 52, location: "AP / MP" },
+  // SRMJEEE (5)
+  { id: "srm-ktr-cse", examSlug: "srmjeee", college: "SRM Kattankulathur", branch: "CSE Core", cutoffPct: 72, location: "Chennai" },
+  { id: "srm-ktr-ai", examSlug: "srmjeee", college: "SRM Kattankulathur", branch: "CSE (AI & ML)", cutoffPct: 66, location: "Chennai" },
+  { id: "srm-ktr-ece", examSlug: "srmjeee", college: "SRM Kattankulathur", branch: "Electronics & Comm.", cutoffPct: 55, location: "Chennai" },
+  { id: "srm-rmp-cse", examSlug: "srmjeee", college: "SRM Ramapuram", branch: "Computer Science (CSE)", cutoffPct: 58, location: "Chennai" },
+  { id: "srm-ap-cse", examSlug: "srmjeee", college: "SRM University AP", branch: "Computer Science (CSE)", cutoffPct: 54, location: "Amaravati" },
+  // AEEE (5)
+  { id: "amrita-cbe-cse", examSlug: "aeee", college: "Amrita Coimbatore (Slab 1)", branch: "Computer Science (CSE)", cutoffPct: 72, location: "Tamil Nadu" },
+  { id: "amrita-cbe-ai", examSlug: "aeee", college: "Amrita Coimbatore (Slab 2)", branch: "AI & Data Science", cutoffPct: 62, location: "Tamil Nadu" },
+  { id: "amrita-blr-cse", examSlug: "aeee", college: "Amrita Bengaluru (Slab 1–2)", branch: "Computer Science (CSE)", cutoffPct: 64, location: "Karnataka" },
+  { id: "amrita-amp-cse", examSlug: "aeee", college: "Amrita Amritapuri (Slab 1–2)", branch: "Computer Science (CSE)", cutoffPct: 58, location: "Kerala" },
+  { id: "amrita-chn-ece", examSlug: "aeee", college: "Amrita Chennai", branch: "ECE / Cyber Security", cutoffPct: 48, location: "Tamil Nadu" },
+  // MET (5)
+  { id: "mit-manipal-cse", examSlug: "met", college: "MIT Manipal (Main)", branch: "Computer Science (CSE)", cutoffPct: 72, location: "Karnataka" },
+  { id: "mit-manipal-ai", examSlug: "met", college: "MIT Manipal (Main)", branch: "CSE (AI & ML / FinTech)", cutoffPct: 66, location: "Karnataka" },
+  { id: "mit-manipal-ece", examSlug: "met", college: "MIT Manipal (Main)", branch: "Electronics & Comm.", cutoffPct: 56, location: "Karnataka" },
+  { id: "mit-blr-cse", examSlug: "met", college: "MIT Bengaluru", branch: "Computer Science (CSE)", cutoffPct: 58, location: "Bengaluru" },
+  { id: "muj-cse", examSlug: "met", college: "Manipal Univ Jaipur (MUJ)", branch: "Computer Science (CSE)", cutoffPct: 45, location: "Jaipur" },
+  // COMEDK (5)
+  { id: "rvce-cse", examSlug: "comedk", college: "RV College of Engg (RVCE)", branch: "Computer Science (CSE)", cutoffPct: 77, location: "Bengaluru" },
+  { id: "bmsce-cse", examSlug: "comedk", college: "BMS College of Engg", branch: "Computer Science (CSE)", cutoffPct: 70, location: "Bengaluru" },
+  { id: "msrit-ise", examSlug: "comedk", college: "MS Ramaiah (MSRIT)", branch: "Information Science (ISE)", cutoffPct: 68, location: "Bengaluru" },
+  { id: "dsce-cse", examSlug: "comedk", college: "Dayananda Sagar (DSCE)", branch: "Computer Science (CSE)", cutoffPct: 60, location: "Bengaluru" },
+  { id: "nie-ece", examSlug: "comedk", college: "NIE Mysuru", branch: "CSE / ECE", cutoffPct: 53, location: "Mysuru" },
+  // KCET (5)
+  { id: "rvce-kcet", examSlug: "kcet", college: "RVCE Bengaluru", branch: "Computer Science (CSE)", cutoffPct: 80, location: "Bengaluru" },
+  { id: "pes-kcet", examSlug: "kcet", college: "PES University (Ring Road)", branch: "Computer Science (CSE)", cutoffPct: 76, location: "Bengaluru" },
+  { id: "bms-kcet", examSlug: "kcet", college: "BMSCE Bengaluru", branch: "CSE / ISE", cutoffPct: 73, location: "Bengaluru" },
+  { id: "msrit-kcet", examSlug: "kcet", college: "MSRIT Bengaluru", branch: "CSE / AI & ML", cutoffPct: 71, location: "Bengaluru" },
+  { id: "uvce-kcet", examSlug: "kcet", college: "UVCE Bengaluru", branch: "Computer Science (CSE)", cutoffPct: 65, location: "Bengaluru" },
+  // WBJEE (5)
+  { id: "ju-cse", examSlug: "wbjee", college: "Jadavpur University", branch: "Computer Science (CSE)", cutoffPct: 76, location: "Kolkata" },
+  { id: "ju-it", examSlug: "wbjee", college: "Jadavpur University", branch: "IT / Electronics (ETCE)", cutoffPct: 68, location: "Kolkata" },
+  { id: "ju-ee", examSlug: "wbjee", college: "Jadavpur University", branch: "Electrical / Mechanical", cutoffPct: 58, location: "Kolkata" },
+  { id: "cu-cse", examSlug: "wbjee", college: "Calcutta University", branch: "Computer Science (CSE)", cutoffPct: 54, location: "Kolkata" },
+  { id: "iem-cse", examSlug: "wbjee", college: "IEM / Heritage Kolkata", branch: "Computer Science (CSE)", cutoffPct: 46, location: "Kolkata" },
+  // IIIT-H UGEE (5)
+  { id: "iiith-csd", examSlug: "ugee", college: "IIIT Hyderabad", branch: "B.Tech CSE + MS (CSD)", cutoffPct: 72, location: "Hyderabad" },
+  { id: "iiith-ecd", examSlug: "ugee", college: "IIIT Hyderabad", branch: "B.Tech ECE + MS (ECD)", cutoffPct: 67, location: "Hyderabad" },
+  { id: "iiith-cnd", examSlug: "ugee", college: "IIIT Hyderabad", branch: "Computational Natural Sci (CND)", cutoffPct: 63, location: "Hyderabad" },
+  { id: "iiith-cld", examSlug: "ugee", college: "IIIT Hyderabad", branch: "Computational Linguistics (CLD)", cutoffPct: 61, location: "Hyderabad" },
+  { id: "iiith-chd", examSlug: "ugee", college: "IIIT Hyderabad", branch: "Computing & Human Sci (CHD)", cutoffPct: 58, location: "Hyderabad" },
+  // KEAM (5)
+  { id: "cet-tvm-cse", examSlug: "keam", college: "CET Trivandrum", branch: "Computer Science (CSE)", cutoffPct: 76, location: "Thiruvananthapuram" },
+  { id: "cet-tvm-ece", examSlug: "keam", college: "CET Trivandrum", branch: "Electronics & Comm.", cutoffPct: 68, location: "Thiruvananthapuram" },
+  { id: "tkm-cse", examSlug: "keam", college: "TKM College of Engg", branch: "Computer Science (CSE)", cutoffPct: 66, location: "Kollam" },
+  { id: "mec-cse", examSlug: "keam", college: "Govt. Model Engg College", branch: "Computer Science (CSE)", cutoffPct: 70, location: "Kochi" },
+  { id: "gect-cse", examSlug: "keam", college: "GEC Thrissur", branch: "Computer Science (CSE)", cutoffPct: 64, location: "Thrissur" },
+  // GUJCET (5)
+  { id: "daiict-ict", examSlug: "gujcet", college: "DA-IICT Gandhinagar", branch: "ICT / MnC", cutoffPct: 78, location: "Gandhinagar" },
+  { id: "nirma-cse", examSlug: "gujcet", college: "Nirma University", branch: "Computer Science (CSE)", cutoffPct: 72, location: "Ahmedabad" },
+  { id: "ldce-cse", examSlug: "gujcet", college: "LD College of Engg", branch: "Computer Engineering", cutoffPct: 66, location: "Ahmedabad" },
+  { id: "msu-cse", examSlug: "gujcet", college: "MSU Baroda", branch: "Computer Science (CSE)", cutoffPct: 64, location: "Vadodara" },
+  { id: "pdeu-cse", examSlug: "gujcet", college: "PDEU Gandhinagar", branch: "Computer Engineering", cutoffPct: 58, location: "Gandhinagar" },
+  // KIITEE (5)
+  { id: "kiit-cse", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "CSE Core", cutoffPct: 64, location: "Odisha" },
+  { id: "kiit-csce", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "CSCE / CSSE", cutoffPct: 58, location: "Odisha" },
+  { id: "kiit-it", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "Information Technology", cutoffPct: 54, location: "Odisha" },
+  { id: "kiit-ece", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "Electronics & Comm.", cutoffPct: 48, location: "Odisha" },
+  { id: "kiit-mech", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "Mechanical / Aerospace", cutoffPct: 40, location: "Odisha" },
 ];
 
 export default function PredictorsPage() {
@@ -121,7 +191,7 @@ export default function PredictorsPage() {
     setSelectedExamSlug(slug);
     const nextExam = PREDICTOR_EXAMS.find((e) => e.slug === slug) ?? PREDICTOR_EXAMS[0];
     setMarks(nextExam.defaultMarks);
-    const defaults = COLLEGE_DATABASE.filter((c) => c.examSlug === slug).map((c) => c.id);
+    const defaults = COLLEGE_DATABASE.filter((c) => c.examSlug === slug).slice(0, 4).map((c) => c.id);
     setWatchlistIds(defaults);
     setCollegeToAdd("");
   };

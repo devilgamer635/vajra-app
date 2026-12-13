@@ -1,7 +1,7 @@
 // ===== [SECTION: AUTH / AuthScreen] =====
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Eye,
@@ -12,6 +12,7 @@ import {
   Search,
   ChevronDown,
   ArrowRight,
+  Sparkles,
 } from "lucide-react";
 import { VajraLogo } from "@/components/ui/VajraLogo";
 import { COACHING_INSTITUTES } from "@/config/institutes.config";
@@ -33,6 +34,178 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
   if (score === 2) return { score: 2, label: "Fair", color: "bg-amber-400" };
   if (score === 3) return { score: 3, label: "Strong", color: "bg-sky-400" };
   return { score: 4, label: "Very Strong", color: "bg-emerald-400" };
+}
+
+async function generateNoncePair(): Promise<{ rawNonce: string; hashedNonce: string }> {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  const rawNonce = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  const encoder = new TextEncoder();
+  const hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(rawNonce));
+  const hashedNonce = Array.from(new Uint8Array(hashBuffer), (b) =>
+    b.toString(16).padStart(2, "0")
+  ).join("");
+  return { rawNonce, hashedNonce };
+}
+
+interface GoogleButtonProps {
+  mode: "login" | "signup";
+  onError: (msg: string) => void;
+  onBusy: (busy: boolean, status?: string | null) => void;
+}
+
+function GoogleDirectButton({ mode, onError, onBusy }: GoogleButtonProps) {
+  const btnContainerRef = useRef<HTMLDivElement | null>(null);
+  const clientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "").trim();
+  const [gsiReady, setGsiReady] = useState(false);
+
+  useEffect(() => {
+    if (!clientId || typeof window === "undefined") return;
+    let cancelled = false;
+
+    async function mountGoogleButton() {
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const existing = document.getElementById("google-gsi-sdk") as HTMLScriptElement | null;
+          if (existing) {
+            if ((window as unknown as { google?: { accounts?: { id?: unknown } } }).google?.accounts?.id) {
+              return resolve();
+            }
+            existing.addEventListener("load", () => resolve(), { once: true });
+            existing.addEventListener("error", () => reject(new Error("GSI load failed")), { once: true });
+            return;
+          }
+          const script = document.createElement("script");
+          script.id = "google-gsi-sdk";
+          script.src = "https://accounts.google.com/gsi/client";
+          script.async = true;
+          script.defer = true;
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error("GSI load failed"));
+          document.head.appendChild(script);
+        });
+
+        if (cancelled || !btnContainerRef.current) return;
+
+        const { rawNonce, hashedNonce } = await generateNoncePair();
+        const googleApi = (
+          window as unknown as {
+            google?: {
+              accounts?: {
+                id?: {
+                  initialize: (cfg: Record<string, unknown>) => void;
+                  renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
+                };
+              };
+            };
+          }
+        ).google;
+
+        if (!googleApi?.accounts?.id) return;
+
+        googleApi.accounts.id.initialize({
+          client_id: clientId,
+          nonce: hashedNonce,
+          ux_mode: "popup",
+          callback: async (response: { credential?: string }) => {
+            if (!response?.credential) return;
+            onError("");
+            onBusy(true, "Signing in with Google...");
+            try {
+              const supabase = createClient();
+              let { error } = await supabase.auth.signInWithIdToken({
+                provider: "google",
+                token: response.credential,
+                nonce: rawNonce,
+              });
+              // Fallback without nonce if Skip Nonce Checks is enabled in Supabase
+              if (error && /nonce/i.test(error.message)) {
+                const retry = await supabase.auth.signInWithIdToken({
+                  provider: "google",
+                  token: response.credential,
+                });
+                error = retry.error;
+              }
+              if (error) {
+                onError(`Google Sign-In error: ${error.message}`);
+                onBusy(false, null);
+                return;
+              }
+              await fetch("/api/auth/google-bootstrap", { method: "POST" });
+              window.location.assign("/home");
+            } catch {
+              onError("Network error completing Google Sign-In.");
+              onBusy(false, null);
+            }
+          },
+        });
+
+        btnContainerRef.current.innerHTML = "";
+        const width = Math.min(380, Math.max(260, btnContainerRef.current.offsetWidth || 340));
+        googleApi.accounts.id.renderButton(btnContainerRef.current, {
+          type: "standard",
+          theme: "filled_black",
+          size: "large",
+          shape: "pill",
+          text: mode === "signup" ? "signup_with" : "continue_with",
+          width,
+        });
+        setGsiReady(true);
+      } catch {
+        setGsiReady(false);
+      }
+    }
+
+    void mountGoogleButton();
+    return () => {
+      cancelled = true;
+    };
+  }, [clientId, mode, onBusy, onError]);
+
+  const handleLegacyOAuth = async () => {
+    onError("");
+    const supabase = createClient();
+    const redirectTo = `${window.location.origin}/auth/callback`;
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo },
+    });
+    if (error) {
+      onError(`Google Sign-In error: ${error.message}`);
+      return;
+    }
+    if (data?.url) window.location.href = data.url;
+  };
+
+  if (clientId) {
+    return (
+      <div className="w-full space-y-2">
+        <div
+          ref={btnContainerRef}
+          className="flex min-h-[44px] w-full items-center justify-center rounded-xl overflow-hidden"
+        />
+        {!gsiReady && (
+          <div className="flex h-11 w-full items-center justify-center rounded-xl border border-white/10 bg-slate-900/70 text-xs text-slate-400">
+            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin text-sky-400" />
+            Loading Google Sign-In...
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={handleLegacyOAuth}
+        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/10 bg-slate-900/80 px-4 py-2.5 text-sm font-medium text-slate-100 hover:bg-slate-800 hover:border-sky-400/30 active:scale-[0.99] transition-all"
+      >
+        <GoogleIcon />
+        {mode === "signup" ? "Sign Up with Google" : "Continue with Google"}
+      </button>
+    </div>
+  );
 }
 
 export function AuthScreen() {
@@ -64,6 +237,15 @@ export function AuthScreen() {
     oauthError ? "Google sign-in could not be completed. Please try again." : null
   );
   const [failedLoginCount, setFailedLoginCount] = useState(0);
+
+  const handleGoogleError = useCallback((msg: string) => {
+    setErrorMsg(msg || null);
+  }, []);
+
+  const handleGoogleBusy = useCallback((busy: boolean, status?: string | null) => {
+    setSubmitting(busy);
+    setStatusMessage(status ?? null);
+  }, []);
 
   const resetFormState = useCallback(() => {
     setUsername("");
@@ -284,54 +466,43 @@ export function AuthScreen() {
     }
   };
 
-  const handleGoogleAuth = async () => {
-    setErrorMsg(null);
-    const supabase = createClient();
-    const redirectTo = `${window.location.origin}/auth/callback`;
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo },
-    });
-    if (error) {
-      setErrorMsg(`Google Sign-In error: ${error.message}`);
-      return;
-    }
-    if (data?.url) {
-      window.location.href = data.url;
-    }
-  };
-
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between bg-[radial-gradient(ellipse_at_top,_#111c38_0%,_#070B14_55%,_#04070D_100%)] text-slate-100 safe-top safe-bottom">
-      {/* Minimal Header */}
-      <header className="w-full border-b border-slate-800/60 bg-[#070B14]/80 backdrop-blur-md">
+    <div className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-[#050811] text-slate-100 safe-top safe-bottom">
+      {/* Ambient Background Glows */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -top-40 left-1/2 -translate-x-1/2 h-[420px] w-[720px] rounded-full bg-sky-500/15 blur-[130px]" />
+        <div className="absolute bottom-0 right-0 h-[320px] w-[420px] rounded-full bg-indigo-500/12 blur-[120px]" />
+      </div>
+
+      {/* Header */}
+      <header className="relative z-10 w-full border-b border-white/[0.06] bg-[#060A15]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <VajraLogo size="md" />
-          <span className="hidden sm:inline-block text-xs tracking-wide text-slate-400">
-            JEE Main · JEE Advanced · BITSAT · EAPCET
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-sky-400/20 bg-sky-500/10 px-3 py-1 text-[11px] font-medium text-sky-300">
+            <Sparkles className="h-3 w-3" /> 17 Engineering Exams · NTA CBT Engine
           </span>
         </div>
       </header>
 
-      {/* Main Centered Auth Card */}
-      <main className="flex-1 flex flex-col items-center justify-center px-4 py-10">
+      {/* Centered Glass Auth Card */}
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-10">
         <div className="mb-7 flex flex-col items-center text-center max-w-md vajra-fade-up">
           <VajraLogo size="lg" className="mb-3" />
           <p className="text-xs sm:text-sm text-slate-400">
-            Focused PYQ archive and NTA-pattern mock testing.
+            Precision PYQ archive, 17-exam mock arena, and AI mentorship.
           </p>
         </div>
 
-        <div className="w-full max-w-md rounded-3xl border border-sky-400/20 bg-[#0D1424]/90 backdrop-blur-xl p-6 sm:p-8 shadow-[0_20px_70px_-15px_rgba(14,165,233,0.18)] vajra-fade-up">
+        <div className="w-full max-w-md rounded-3xl border border-white/[0.1] bg-[#0B1120]/90 backdrop-blur-2xl p-6 sm:p-8 shadow-[0_24px_80px_-20px_rgba(14,165,233,0.22)] vajra-fade-up">
           {mode !== "google_onboarding" ? (
-            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/90 p-1 border border-slate-800/90">
+            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/90 p-1 border border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => switchMode("login")}
                 className={cn(
                   "rounded-lg py-2 text-xs sm:text-sm font-display font-semibold transition-all duration-200",
                   mode === "login"
-                    ? "bg-slate-800 text-white shadow-sm"
+                    ? "bg-sky-500/20 text-sky-200 border border-sky-400/30 shadow-sm"
                     : "text-slate-400 hover:text-white"
                 )}
               >
@@ -343,7 +514,7 @@ export function AuthScreen() {
                 className={cn(
                   "rounded-lg py-2 text-xs sm:text-sm font-display font-semibold transition-all duration-200",
                   mode === "signup"
-                    ? "bg-slate-800 text-white shadow-sm"
+                    ? "bg-sky-500/20 text-sky-200 border border-sky-400/30 shadow-sm"
                     : "text-slate-400 hover:text-white"
                 )}
               >
@@ -368,7 +539,6 @@ export function AuthScreen() {
             </div>
           )}
 
-          {/* LOGIN FORM (Zero Browser Password-Generator Popups) */}
           {mode === "login" && (
             <form onSubmit={handleLogin} autoComplete="off" className="space-y-4">
               <div>
@@ -388,7 +558,7 @@ export function AuthScreen() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter your username"
-                  className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                  className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                 />
               </div>
 
@@ -411,7 +581,7 @@ export function AuthScreen() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                    className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                   />
                   <button
                     type="button"
@@ -427,7 +597,7 @@ export function AuthScreen() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-400 active:scale-[0.99] disabled:opacity-50 transition-all"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 px-4 py-3 text-sm font-bold text-slate-950 shadow-[0_8px_24px_-6px_rgba(56,189,248,0.5)] hover:brightness-110 active:scale-[0.99] disabled:opacity-50 transition-all"
               >
                 {submitting ? (
                   <>
@@ -443,21 +613,18 @@ export function AuthScreen() {
               </button>
 
               <div className="relative my-4 flex items-center justify-center">
-                <span className="h-px w-full bg-slate-800" />
-                <span className="bg-[#0D1424] px-3 text-[11px] uppercase tracking-wider text-slate-500">
+                <span className="h-px w-full bg-white/[0.08]" />
+                <span className="bg-[#0B1120] px-3 text-[11px] uppercase tracking-wider text-slate-500">
                   or
                 </span>
-                <span className="h-px w-full bg-slate-800" />
+                <span className="h-px w-full bg-white/[0.08]" />
               </div>
 
-              <button
-                type="button"
-                onClick={handleGoogleAuth}
-                className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-700/80 bg-slate-900/80 px-4 py-2.5 text-sm font-medium text-slate-100 hover:bg-slate-800 active:scale-[0.99] transition-all"
-              >
-                <GoogleIcon />
-                Continue with Google
-              </button>
+              <GoogleDirectButton
+                mode="login"
+                onError={handleGoogleError}
+                onBusy={handleGoogleBusy}
+              />
 
               <p className="pt-2 text-center text-xs text-slate-400">
                 New to VAJRA?{" "}
@@ -472,7 +639,6 @@ export function AuthScreen() {
             </form>
           )}
 
-          {/* SIGN UP / GOOGLE ONBOARDING FORM */}
           {(mode === "signup" || mode === "google_onboarding") && (
             <form
               onSubmit={mode === "signup" ? handleSignup : handleCompleteGoogleProfile}
@@ -491,7 +657,7 @@ export function AuthScreen() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                  className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                 />
               </div>
 
@@ -508,7 +674,7 @@ export function AuthScreen() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ""))}
                     placeholder="Choose a unique username"
-                    className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                    className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2">
                     {usernameStatus.state === "checking" && (
@@ -552,7 +718,7 @@ export function AuthScreen() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                      className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                     />
                     <button
                       type="button"
@@ -591,7 +757,7 @@ export function AuthScreen() {
                   id="signup-class"
                   value={studentClass}
                   onChange={(e) => setStudentClass(e.target.value as StudentClass)}
-                  className="w-full rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
                 >
                   <option value="11th">Class 11th</option>
                   <option value="12th">Class 12th</option>
@@ -606,7 +772,7 @@ export function AuthScreen() {
                 <button
                   type="button"
                   onClick={() => setInstituteDropdownOpen((o) => !o)}
-                  className="flex w-full items-center justify-between rounded-xl border border-slate-700/80 bg-slate-950/90 px-3.5 py-2.5 text-left text-sm text-white hover:border-slate-600 focus:outline-none"
+                  className="flex w-full items-center justify-between rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 text-left text-sm text-white hover:border-slate-600 focus:outline-none"
                 >
                   <span className="truncate">{institute}</span>
                   <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
@@ -664,7 +830,7 @@ export function AuthScreen() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-sky-400 active:scale-[0.99] disabled:opacity-50 transition-all mt-2"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-400 to-cyan-400 px-4 py-3 text-sm font-bold text-slate-950 shadow-[0_8px_24px_-6px_rgba(56,189,248,0.5)] hover:brightness-110 active:scale-[0.99] disabled:opacity-50 transition-all mt-2"
               >
                 {submitting ? (
                   <>
@@ -681,21 +847,18 @@ export function AuthScreen() {
               {mode === "signup" && (
                 <>
                   <div className="relative my-3 flex items-center justify-center">
-                    <span className="h-px w-full bg-slate-800" />
-                    <span className="bg-[#0D1424] px-3 text-[11px] uppercase tracking-wider text-slate-500">
+                    <span className="h-px w-full bg-white/[0.08]" />
+                    <span className="bg-[#0B1120] px-3 text-[11px] uppercase tracking-wider text-slate-500">
                       or
                     </span>
-                    <span className="h-px w-full bg-slate-800" />
+                    <span className="h-px w-full bg-white/[0.08]" />
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={handleGoogleAuth}
-                    className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-700/80 bg-slate-900/80 px-4 py-2.5 text-sm font-medium text-slate-100 hover:bg-slate-800 active:scale-[0.99] transition-all"
-                  >
-                    <GoogleIcon />
-                    Sign Up with Google
-                  </button>
+                  <GoogleDirectButton
+                    mode="signup"
+                    onError={handleGoogleError}
+                    onBusy={handleGoogleBusy}
+                  />
                 </>
               )}
             </form>
@@ -703,7 +866,7 @@ export function AuthScreen() {
         </div>
       </main>
 
-      <footer className="py-5 text-center text-xs text-slate-500">
+      <footer className="relative z-10 py-5 text-center text-xs text-slate-500">
         Made in India <span className="text-pink-400">♥</span>
       </footer>
     </div>
@@ -713,22 +876,10 @@ export function AuthScreen() {
 function GoogleIcon() {
   return (
     <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#EA4335"
-        d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"
-      />
-      <path
-        fill="#4285F4"
-        d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"
-      />
+      <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z" />
+      <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z" />
+      <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z" />
+      <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z" />
     </svg>
   );
 }

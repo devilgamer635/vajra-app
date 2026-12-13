@@ -1,7 +1,8 @@
-﻿// ===== [SECTION: API / tough-questions / route] =====
+// ===== [SECTION: API / tough-questions / route] =====
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { makeUniqueVajraId } from "@/lib/vajra/socialStorage";
 
 export interface ToughThought {
   id: string;
@@ -232,17 +233,20 @@ export async function DELETE(req: Request) {
     const admin = createAdminClient();
     const [{ data: existing }, { data: profile }] = await Promise.all([
       admin.from("tough_questions").select("id, author_vajra_id").eq("id", id).single(),
-      admin.from("profiles").select("vajra_id").eq("id", user.id).maybeSingle(),
+      admin.from("profiles").select("user_code").eq("id", user.id).maybeSingle(),
     ]);
 
     if (!existing) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }
 
-    const userVajraId = (profile?.vajra_id || requesterVajraId || "").trim();
-    const isAuthor =
-      (userVajraId && existing.author_vajra_id === userVajraId) ||
-      existing.author_vajra_id === user.id.slice(0, 10);
+    const serverVajraId = makeUniqueVajraId(user.id);
+    const allowedIds = new Set(
+      [serverVajraId, profile?.user_code, user.id.slice(0, 10), requesterVajraId]
+        .filter((v): v is string => Boolean(v && v.trim()))
+        .map((v) => v.trim().toUpperCase())
+    );
+    const isAuthor = allowedIds.has((existing.author_vajra_id || "").trim().toUpperCase());
 
     if (!isAuthor) {
       return NextResponse.json(

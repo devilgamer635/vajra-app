@@ -111,13 +111,20 @@ export async function GET(request: Request) {
 
   const tools = STUDY_TOOLS.filter((t) => t.title.toLowerCase().includes(ql)).slice(0, 5);
 
-  return NextResponse.json({
-    chapters: chapters ?? [],
-    topics: topics ?? [],
-    pyqs: pyqs ?? [],
-    coaching,
-    mentors,
-    exams,
-    tools,
-  });
+  return NextResponse.json(
+    {
+      chapters: chapters ?? [],
+      topics: topics ?? [],
+      pyqs: pyqs ?? [],
+      coaching,
+      mentors,
+      exams,
+      tools,
+    },
+    {
+      headers: {
+        "Cache-Control": "private, max-age=30, stale-while-revalidate=60",
+      },
+    }
+  );
 }

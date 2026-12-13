@@ -139,9 +139,11 @@ function ConnectWorkspace() {
 
   useEffect(() => {
     void loadSocial(activeTarget?.channelId);
-    const intervalMs = activeTarget?.channelId ? 2500 : 5000;
+    const intervalMs = activeTarget?.channelId ? 12000 : 30000;
     const timer = setInterval(() => {
-      void loadSocial(activeTarget?.channelId);
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        void loadSocial(activeTarget?.channelId);
+      }
     }, intervalMs);
     const onVisible = () => {
       if (document.visibilityState === "visible") {
