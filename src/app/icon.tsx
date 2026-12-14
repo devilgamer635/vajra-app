@@ -14,14 +14,15 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #070C18 0%, #0F172A 100%)",
-          borderRadius: 112,
+          background: "linear-gradient(145deg, #050811 0%, #0D162C 100%)",
+          borderRadius: 116,
+          border: "8px solid rgba(56, 189, 248, 0.28)",
         }}
       >
         <svg width="360" height="360" viewBox="0 0 40 40" fill="none">
-          <path d="M20 5L34 20L20 35L6 20L20 5Z" stroke="#38BDF8" strokeOpacity="0.35" strokeWidth="1.4" />
-          <path d="M11 11.5H16.2L20 21.2L23.8 11.5H29L21.8 29.5H18.2L11 11.5Z" fill="#38BDF8" />
-          <path d="M20 7.5L22.3 11L20 14.5L17.7 11L20 7.5Z" fill="#F8FAFC" />
+          <path d="M20 4L35 20L20 36L5 20L20 4Z" stroke="#38BDF8" strokeOpacity="0.45" strokeWidth="1.5" />
+          <path d="M10.5 11.5H16L20 22L24 11.5H29.5L21.8 30H18.2L10.5 11.5Z" fill="#F8FAFC" />
+          <path d="M20 6.8L22.6 10.6L20 14.4L17.4 10.6L20 6.8Z" fill="#F59E0B" />
         </svg>
       </div>
     ),

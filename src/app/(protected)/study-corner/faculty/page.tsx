@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { EducatorPortraitBadge } from "@/components/study/ResourceVisuals";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -363,7 +364,7 @@ function OnlineFacultyPageInner() {
                 <div className="space-y-4">
                   {/* Card Top: Portrait Avatar + Name + Action Pills */}
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
+                    <div className="flex items-center gap-3.5"><EducatorPortraitBadge name={faculty.name} subject={faculty.subject} size="md" />
                       <div
                         className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${faculty.avatarGradient} font-display text-lg font-extrabold text-white shadow-lg ring-1 ring-white/15`}
                       >

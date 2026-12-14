@@ -384,7 +384,7 @@ function ConnectWorkspace() {
               : "flex w-full md:w-[330px] shrink-0 flex-col border-r border-slate-800 bg-[#080D1A]"
           }
         >
-          <div className="border-b border-slate-800 p-3.5 space-y-2.5">
+          <div className="border-b border-white/[0.08] bg-[#060A15]/90 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Link
@@ -848,7 +848,7 @@ function ConnectWorkspace() {
 
               <form
                 onSubmit={handleSendMessage}
-                className="border-t border-slate-800 p-2.5 flex items-center gap-2 bg-[#080D1A] safe-bottom"
+                className="border-t border-white/[0.08] p-3 flex items-center gap-2 bg-[#060A15]/95 backdrop-blur-xl safe-bottom"
               >
                 <label
                   title="Send image"

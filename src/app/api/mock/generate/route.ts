@@ -1,9 +1,9 @@
-﻿// ===== [SECTION: API / mock_generate] =====
+// ===== [SECTION: API / mock_generate] =====
 import { NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MOCK_EXAM_PATTERNS } from "@/config/mock.config";
+import { generateWithFailover } from "@/lib/ai/providerPool";
 import type {
   MockDifficulty,
   MockOptionItem,
@@ -38,6 +38,17 @@ interface RawDbQuestion {
   shift: string | null;
 }
 
+interface GeneratedCandidate {
+  chapter_name: string;
+  question_type: MockQuestionType;
+  question_latex: string;
+  options: MockOptionItem[];
+  correct_answer: MockQuestionItem["correct_answer"];
+  solution_latex: string;
+  hint_latex: string;
+  difficulty: MockDifficulty;
+}
+
 const SUBJECT_LABELS: Record<string, string> = {
   physics: "Physics",
   chemistry: "Chemistry",
@@ -63,14 +74,19 @@ function isCorruptedQuestion(text: string): boolean {
 
 function safeParseAiJson(raw: string): unknown[] {
   let cleaned = raw.trim();
-  // Strip markdown code fences if present
   cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+
+  // Extract first JSON array if wrapped in prose or object
+  const firstBracket = cleaned.indexOf("[");
+  const lastBracket = cleaned.lastIndexOf("]");
+  if (firstBracket !== -1 && lastBracket > firstBracket) {
+    cleaned = cleaned.slice(firstBracket, lastBracket + 1);
+  }
 
   try {
     const parsed = JSON.parse(cleaned);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
-    // Repair common unescaped LaTeX backslashes inside JSON strings
     const repaired = cleaned.replace(/\\(?!["\\/bfnrtu])/g, "\\\\");
     try {
       const parsed = JSON.parse(repaired);
@@ -82,16 +98,13 @@ function safeParseAiJson(raw: string): unknown[] {
 }
 
 async function generateSingleAiBatch(params: {
-  ai: GoogleGenAI;
   examName: string;
   subjectSlug: string;
   subjectName: string;
   chapterNames: string[];
   count: number;
   difficulty: "all" | MockDifficulty;
-}): Promise<
-  Omit<MockQuestionItem, "id" | "subject_slug" | "subject_name" | "year" | "shift">[]
-> {
+}): Promise<GeneratedCandidate[]> {
   const isNonPcm =
     params.subjectSlug === "english-lr" ||
     params.subjectSlug === "english-aptitude";
@@ -103,17 +116,19 @@ async function generateSingleAiBatch(params: {
 
   const topicInstruction = isNonPcm
     ? `Cover realistic ${params.examName} ${params.subjectName} topics (grammar, vocabulary, reading comprehension, syllogisms, series, quantitative aptitude). Use single-choice MCQ ("mcq") with 4 options.`
-    : `Covering: ${
+    : `Strictly cover these chapters: ${
         params.chapterNames.length > 0
           ? params.chapterNames.join(", ")
           : "Core syllabus chapters"
-      }. Use mostly single-choice MCQ ("mcq") and optionally numerical value ("numerical") questions.`;
+      }. Use mostly single-choice MCQ ("mcq") with 4 distinct options and optionally numerical value ("numerical") questions.`;
 
-  const prompt = `Generate ${params.count} original ${params.examName} practice questions strictly for ${params.subjectName}.
+  const prompt = `Generate ${params.count} original, exam-grade ${params.examName} practice questions strictly for ${params.subjectName}.
 ${topicInstruction}
 Difficulty: ${diffLabel}.
-IMPORTANT: Escape all LaTeX backslashes properly for JSON (e.g. "\\\\frac{1}{2}", "\\\\theta").
-Return ONLY a valid JSON array of objects with exact fields:
+Rules:
+1. Escape all LaTeX backslashes properly for JSON (e.g. "\\\\frac{1}{2}", "\\\\theta", "\\\\vec{F}").
+2. Every MCQ must have 4 options with keys "A", "B", "C", "D" and unambiguous step-by-step solution_latex.
+3. Return ONLY a raw JSON array of objects with exact fields:
 - chapter_name: string
 - question_type: "mcq" | "numerical"
 - question_latex: string
@@ -123,15 +138,13 @@ Return ONLY a valid JSON array of objects with exact fields:
 - hint_latex: string
 - difficulty: "easy" | "medium" | "hard"`;
 
-  const response = await params.ai.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: prompt,
-    config: {
-      responseMimeType: "application/json",
-    },
+  const rawText = await generateWithFailover({
+    prompt,
+    jsonMode: true,
+    maxTokens: 4096,
   });
 
-  const parsed = safeParseAiJson(response.text ?? "");
+  const parsed = safeParseAiJson(rawText);
 
   return parsed
     .slice(0, params.count)
@@ -160,7 +173,8 @@ Return ONLY a valid JSON array of objects with exact fields:
 
       return {
         chapter_name: String(
-          item.chapter_name ?? (isNonPcm ? params.subjectName : "General")
+          item.chapter_name ??
+            (params.chapterNames[0] || (isNonPcm ? params.subjectName : "General"))
         ),
         question_type: qType,
         question_latex: String(item.question_latex ?? ""),
@@ -185,14 +199,10 @@ async function generateFreshQuestionsWithAI(params: {
   chapterNames: string[];
   count: number;
   difficulty: "all" | MockDifficulty;
-}): Promise<
-  Omit<MockQuestionItem, "id" | "subject_slug" | "subject_name" | "year" | "shift">[]
-> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || params.count <= 0) return [];
+}): Promise<GeneratedCandidate[]> {
+  if (params.count <= 0) return [];
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
     const BATCH_SIZE = 10;
     const batches: number[] = [];
     let remaining = params.count;
@@ -205,7 +215,6 @@ async function generateFreshQuestionsWithAI(params: {
     const results = await Promise.allSettled(
       batches.map((batchCount) =>
         generateSingleAiBatch({
-          ai,
           examName: params.examName,
           subjectSlug: params.subjectSlug,
           subjectName: params.subjectName,
@@ -235,6 +244,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    const admin = createAdminClient();
     const body = (await request.json()) as GenerateMockBody;
     const examSlug = (body.examSlug || "jee-main").trim().toLowerCase();
     const pattern = MOCK_EXAM_PATTERNS[examSlug] ?? MOCK_EXAM_PATTERNS["jee-main"];
@@ -245,7 +255,6 @@ export async function POST(request: Request) {
         ? body.subjectSlugs.map((s) => String(s).trim().toLowerCase())
         : pattern.availableSubjects.map((s) => s.slug);
 
-    // Strictly honor only the user's selected subjects that exist in this exam's pattern
     const selectedSubjectSlugs = Array.from(
       new Set(rawRequested.filter((slug) => allowedPatternSlugs.has(slug)))
     );
@@ -265,22 +274,22 @@ export async function POST(request: Request) {
     const difficulty = body.difficulty || "all";
     const includePyqs = body.includePyqs !== false;
 
-    // Look up exam in DB; if not seeded yet (e.g. newly added exams), fall back to pattern config
-    const { data: dbExam } = await supabase
-      .from("exams")
-      .select("id, slug, name")
-      .eq("slug", examSlug)
-      .maybeSingle();
+    // Look up exam in DB (fallback to jee-main exam_id for harvesting if new exam slug isn't seeded in exams table yet)
+    const [{ data: dbExam }, { data: fallbackExam }] = await Promise.all([
+      admin.from("exams").select("id, slug, name").eq("slug", examSlug).maybeSingle(),
+      admin.from("exams").select("id, slug, name").eq("slug", "jee-main").maybeSingle(),
+    ]);
 
     const examName = dbExam?.name ?? pattern.label;
+    const storageExamId = dbExam?.id ?? fallbackExam?.id ?? null;
 
-    // Fetch matching DB subjects if this exam exists in DB
+    // Fetch matching subjects for storageExamId
     const dbSubjectBySlug = new Map<string, { id: string; slug: string; name: string }>();
-    if (dbExam) {
-      const { data: dbSubjects } = await supabase
+    if (storageExamId) {
+      const { data: dbSubjects } = await admin
         .from("subjects")
         .select("id, slug, name")
-        .eq("exam_id", dbExam.id)
+        .eq("exam_id", storageExamId)
         .in("slug", selectedSubjectSlugs);
 
       for (const s of dbSubjects ?? []) {
@@ -288,11 +297,10 @@ export async function POST(request: Request) {
       }
     }
 
-    // Fetch chapters for matched DB subjects
     const matchedSubjectIds = Array.from(dbSubjectBySlug.values()).map((s) => s.id);
     const { data: chapters } =
       matchedSubjectIds.length > 0
-        ? await supabase
+        ? await admin
             .from("chapters")
             .select("id, slug, name, subject_id")
             .in("subject_id", matchedSubjectIds)
@@ -312,7 +320,6 @@ export async function POST(request: Request) {
       ? chapterList.filter((c) => requestedChapterSlugs.has(c.slug)).map((c) => c.name)
       : [];
 
-    // Compute exact per-subject target counts so subjects are balanced
     const baseQuota = Math.floor(questionCount / selectedSubjectSlugs.length);
     const remainderQuota = questionCount % selectedSubjectSlugs.length;
     const subjectTargets = selectedSubjectSlugs.map((slug, idx) => ({
@@ -326,9 +333,9 @@ export async function POST(request: Request) {
       target: baseQuota + (idx < remainderQuota ? 1 : 0),
     }));
 
-    // Query DB PER SUBJECT in parallel so PostgREST's 1,000-row cap never starves Maths/Chemistry
+    // 1. Query DB PER SUBJECT first (official PYQs + previously harvested AI bank questions)
     const dbPoolBySlug = new Map<string, RawDbQuestion[]>();
-    if (dbExam && matchedSubjectIds.length > 0) {
+    if (storageExamId && matchedSubjectIds.length > 0) {
       await Promise.all(
         subjectTargets.map(async (sub) => {
           if (!sub.dbSubjectId) return;
@@ -343,15 +350,17 @@ export async function POST(request: Request) {
                 .map((c) => c.id)
             : null;
 
-          let query = supabase
+          let query = admin
             .from("questions")
             .select(
               "id, subject_id, chapter_id, question_type, question_latex, question_image_url, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift"
             )
-            .eq("exam_id", dbExam.id)
             .eq("subject_id", sub.dbSubjectId)
-            .limit(400);
+            .limit(500);
 
+          if (dbExam) {
+            query = query.eq("exam_id", dbExam.id);
+          }
           if (subChapterIds && subChapterIds.length > 0) {
             query = query.in("chapter_id", subChapterIds);
           }
@@ -370,6 +379,7 @@ export async function POST(request: Request) {
 
     const formattedQuestions: MockQuestionItem[] = [];
     const usedIds = new Set<string>();
+    const rowsToPersist: Record<string, unknown>[] = [];
 
     const toMockItem = (
       q: RawDbQuestion,
@@ -392,47 +402,86 @@ export async function POST(request: Request) {
       shift: q.shift,
     });
 
-    // Build each selected subject's bucket strictly according to includePyqs
+    // Continuous Harvest Bonus: every mock generation harvests at least 6 fresh questions across the request
+    const harvestBonusPerSub = Math.max(2, Math.ceil(6 / subjectTargets.length));
+
     for (const sub of subjectTargets) {
       let pickedForSub = 0;
       const subPool = dbPoolBySlug.get(sub.slug) ?? [];
 
-      // 1. If includePyqs is ON, take from official DB PYQs first
-      if (includePyqs && subPool.length > 0) {
-        for (const q of subPool) {
-          if (pickedForSub >= sub.target) break;
-          if (!usedIds.has(q.id)) {
-            formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
-            usedIds.add(q.id);
-            pickedForSub++;
-          }
+      // Prioritize official PYQs when includePyqs is ON; otherwise prefer AI-harvested bank first
+      const orderedPool = includePyqs
+        ? [
+            ...subPool.filter((q) => q.shift !== "AI Harvested"),
+            ...subPool.filter((q) => q.shift === "AI Harvested"),
+          ]
+        : [
+            ...subPool.filter((q) => q.shift === "AI Harvested"),
+            ...subPool.filter((q) => q.shift !== "AI Harvested"),
+          ];
+
+      for (const q of orderedPool) {
+        if (pickedForSub >= sub.target) break;
+        if (!usedIds.has(q.id)) {
+          formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
+          usedIds.add(q.id);
+          pickedForSub++;
         }
       }
 
-      // 2. Fill remaining quota for this subject with fresh AI questions
-      const stillNeeded = sub.target - pickedForSub;
-      if (stillNeeded > 0) {
-        const subChapterNames = requestedChapterSlugs
-          ? chapterList
-              .filter(
-                (c) =>
-                  c.subject_id === sub.dbSubjectId &&
-                  requestedChapterSlugs.has(c.slug)
-              )
-              .map((c) => c.name)
-          : [];
+      // Compute exact shortfall + continuous harvest bonus (+2 to +6 fresh questions per subject)
+      const deficit = Math.max(0, sub.target - pickedForSub);
+      const generateCount = deficit + harvestBonusPerSub;
 
-        const aiItems = await generateFreshQuestionsWithAI({
-          examName,
-          subjectSlug: sub.slug,
-          subjectName: sub.name,
-          chapterNames: subChapterNames,
-          count: stillNeeded,
-          difficulty,
-        });
+      const subChapters = chapterList.filter((c) => c.subject_id === sub.dbSubjectId);
+      const matchedSubChapters = requestedChapterSlugs
+        ? subChapters.filter((c) => requestedChapterSlugs.has(c.slug))
+        : subChapters;
+      const subChapterNames = matchedSubChapters.map((c) => c.name);
 
-        aiItems.forEach((item, idx) => {
-          if (pickedForSub >= sub.target) return;
+      const aiItems = await generateFreshQuestionsWithAI({
+        examName,
+        subjectSlug: sub.slug,
+        subjectName: sub.name,
+        chapterNames: subChapterNames,
+        count: generateCount,
+        difficulty,
+      });
+
+      const currentYear = new Date().getFullYear();
+
+      aiItems.forEach((item, idx) => {
+        // Prepare permanent DB row so future mocks reuse it immediately
+        if (storageExamId && sub.dbSubjectId && matchedSubChapters.length > 0) {
+          const matchedChap =
+            matchedSubChapters.find(
+              (c) => c.name.toLowerCase() === item.chapter_name.toLowerCase()
+            ) ?? matchedSubChapters[idx % matchedSubChapters.length];
+
+          if (matchedChap) {
+            rowsToPersist.push({
+              exam_id: storageExamId,
+              subject_id: sub.dbSubjectId,
+              chapter_id: matchedChap.id,
+              question_type: item.question_type,
+              question_latex: item.question_latex,
+              options: item.options,
+              correct_answer: item.correct_answer,
+              solution_latex: item.solution_latex || "Refer to standard derivation.",
+              hint_latex: item.hint_latex || "Apply core chapter formula.",
+              difficulty: item.difficulty,
+              year: currentYear,
+              shift: "AI Harvested",
+              tags: [examSlug, "ai-harvested"],
+              is_important: false,
+              is_repeated: false,
+              is_beginner: item.difficulty === "easy",
+            });
+          }
+        }
+
+        // Fill remaining user mock quota from freshly generated items
+        if (pickedForSub < sub.target) {
           formattedQuestions.push({
             id: `ai_${sub.slug}_${Date.now()}_${idx}_${Math.random()
               .toString(36)
@@ -447,30 +496,23 @@ export async function POST(request: Request) {
             solution_latex: item.solution_latex,
             hint_latex: item.hint_latex,
             difficulty: item.difficulty,
-            year: new Date().getFullYear(),
-            shift: includePyqs ? `${examName} Pattern` : "AI Practice",
+            year: currentYear,
+            shift: "AI Harvested",
           });
           pickedForSub++;
-        });
-      }
-
-      // 3. Fallback: if includePyqs was OFF and AI returned fewer than needed, top up from same subject's DB pool
-      if (pickedForSub < sub.target && subPool.length > 0) {
-        for (const q of subPool) {
-          if (pickedForSub >= sub.target) break;
-          if (!usedIds.has(q.id)) {
-            formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
-            usedIds.add(q.id);
-            pickedForSub++;
-          }
         }
-      }
+      });
+    }
+
+    // Permanently save newly harvested questions into Supabase `questions` table
+    if (rowsToPersist.length > 0) {
+      await admin.from("questions").insert(rowsToPersist);
     }
 
     if (formattedQuestions.length === 0) {
       return NextResponse.json(
         {
-          error: `Could not generate questions for ${examName} right now. Check GEMINI_API_KEY or broaden your chapter filters.`,
+          error: `Could not generate questions for ${examName} right now. Ensure GEMINI_API_KEYS, GROQ_API_KEY, or OPENROUTER_API_KEY is configured.`,
         },
         { status: 400 }
       );
@@ -478,9 +520,8 @@ export async function POST(request: Request) {
 
     const testTitle =
       body.title?.trim() ||
-      `${examName} ${includePyqs ? "PYQ" : "Practice"} Mock (${formattedQuestions.length} Qs)`;
+      `${examName} ${includePyqs ? "PYQ + Bank" : "Practice"} Mock (${formattedQuestions.length} Qs)`;
 
-    const admin = createAdminClient();
     const { data: session, error: insertErr } = await admin
       .from("mock_sessions")
       .insert({
@@ -507,6 +548,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       testId: session.id,
+      harvestedCount: rowsToPersist.length,
       summary: {
         title: testTitle,
         examName,

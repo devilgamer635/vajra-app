@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: LAYOUT / NavDrawer] =====
+// ===== [SECTION: LAYOUT / NavDrawer] =====
 "use client";
 
 import React, { useState } from "react";
@@ -10,7 +10,6 @@ import {
   Home,
   BookOpen,
   Swords,
-  Share2,
   Bot,
   Library,
   MessageSquare,
@@ -21,6 +20,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { VajraLogo } from "@/components/ui/VajraLogo";
+import { VajraDiamondIcon } from "@/components/ui/VajraDiamondIcon";
 import type { Profile } from "@/types/database.types";
 
 interface NavDrawerProps {
@@ -77,7 +77,7 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
             transition={{ type: "tween", duration: 0.18, ease: "easeOut" }}
-            className="fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[84vw] flex-col border-r border-slate-800 bg-[#080D1A] shadow-2xl"
+            className="fixed inset-y-0 left-0 z-50 flex w-[288px] max-w-[85vw] flex-col border-r border-white/[0.08] bg-[#060A15]/95 backdrop-blur-2xl shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
           >
             <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-3.5">
               <VajraLogo size="sm" />
@@ -105,7 +105,7 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
                     {profile.student_class === "Dropper"
                       ? "Dropper"
                       : `Class ${profile.student_class}`}{" "}
-                    Â· {profile.stream || "PCM"}
+                    · {profile.stream || "PCM"}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-slate-500 shrink-0" />

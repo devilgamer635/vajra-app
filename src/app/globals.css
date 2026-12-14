@@ -10,8 +10,8 @@
 @tailwind utilities;
 
 :root {
-  --vajra-bg-start: #070b16;
-  --vajra-bg-end: #0c1326;
+  --vajra-bg-start: #050811;
+  --vajra-bg-end: #090f1f;
   --vajra-surface: rgba(15, 23, 42, 0.72);
   --vajra-surface-hover: rgba(30, 41, 59, 0.82);
   --vajra-cyan: #38bdf8;
@@ -19,7 +19,7 @@
   --vajra-blue: #3b82f6;
   --vajra-pink: #f472b6;
   --vajra-green: #34d399;
-  --vajra-amber: #fbbf24;
+  --vajra-amber: #f59e0b;
   --vajra-ice: #f1f5f9;
 }
 
@@ -174,3 +174,27 @@ body {
   animation: vajraTextEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 /* ===== [END SECTION] ===== */
+/* ===== [VAJRA V3 BRAND PALETTE: Obsidian, Sapphire & Vajra Gold] ===== */
+.vajra-gold-ring {
+  border-color: rgba(245, 158, 11, 0.32);
+  box-shadow: 0 0 24px -10px rgba(245, 158, 11, 0.35);
+}
+
+@keyframes vajraPopCelebrate {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translateY(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.vajra-celebrate {
+  animation: vajraPopCelebrate 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}

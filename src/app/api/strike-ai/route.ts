@@ -1,5 +1,6 @@
-﻿// ===== [SECTION: API / strike_ai] =====
+// ===== [SECTION: API / strike_ai] =====
 import { NextRequest, NextResponse } from "next/server";
+import { generateWithFailover } from "@/lib/ai/providerPool";
 
 interface ChatTurn {
   role: "user" | "assistant";
@@ -23,55 +24,6 @@ function buildSystemPrompt(): string {
   ].join(" ");
 }
 
-async function callGeminiModel(
-  model: string,
-  apiKey: string,
-  turns: ChatTurn[],
-  useSearch: boolean
-): Promise<string | null> {
-  const endpoint =
-    "https://generativelanguage.googleapis.com/v1beta/models/" +
-    encodeURIComponent(model) +
-    ":generateContent?key=" +
-    encodeURIComponent(apiKey);
-
-  const contents = turns.map((t) => ({
-    role: t.role === "assistant" ? "model" : "user",
-    parts: [{ text: t.content }],
-  }));
-
-  const payload: Record<string, unknown> = {
-    system_instruction: { parts: [{ text: buildSystemPrompt() }] },
-    contents,
-    generationConfig: {
-      temperature: 0.4,
-      maxOutputTokens: 1600,
-    },
-  };
-
-  if (useSearch) {
-    payload.tools = [{ google_search: {} }];
-  }
-
-  const res = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-
-  if (!res.ok) return null;
-  const json = await res.json();
-  const parts = json?.candidates?.[0]?.content?.parts;
-  if (!Array.isArray(parts)) return null;
-
-  const text = parts
-    .map((p: { text?: string }) => (typeof p?.text === "string" ? p.text : ""))
-    .join("")
-    .trim();
-
-  return text || null;
-}
-
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -89,49 +41,32 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Message is required." }, { status: 400 });
     }
 
-    const rawKeys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || "")
-      .split(",")
-      .map((k) => k.trim())
-      .filter(Boolean);
+    const transcript = cleaned
+      .map((m) => `${m.role === "assistant" ? "Strike AI" : "Student"}: ${m.content}`)
+      .join("\n\n");
 
-    if (rawKeys.length === 0) {
-      return NextResponse.json(
-        { reply: "Strike AI is missing its Gemini API key configuration." },
-        { status: 500 }
-      );
-    }
+    const prompt =
+      cleaned.length === 1
+        ? cleaned[0].content
+        : `Conversation history:\n${transcript}\n\nRespond to the student's latest message above.`;
 
-    const lastUserMsg = cleaned[cleaned.length - 1]?.content ?? "";
-    const needsLiveSearch =
-      /\b(2025|2026|2027|latest|date|schedule|cutoff|cut-off|syllabus|registration|result|admit card|notification|news|rank|percentile)\b/i.test(
-        lastUserMsg
-      );
-
-    const modelCandidates = Array.from(
-      new Set([
-        process.env.GEMINI_PRIMARY_MODEL?.trim() || "gemini-2.5-flash",
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
-      ])
-    );
-
-    for (const apiKey of rawKeys) {
-      for (const model of modelCandidates) {
-        if (needsLiveSearch) {
-          const grounded = await callGeminiModel(model, apiKey, cleaned, true);
-          if (grounded) return NextResponse.json({ reply: grounded });
-        }
-        const reply = await callGeminiModel(model, apiKey, cleaned, false);
-        if (reply) return NextResponse.json({ reply });
-      }
-    }
-
-    return NextResponse.json({
-      reply:
-        "I hit a quick connection delay reaching Gemini — please try sending your question again in a few seconds!",
+    const reply = await generateWithFailover({
+      systemInstruction: buildSystemPrompt(),
+      prompt,
+      useGoogleSearch: true,
+      maxTokens: 1800,
     });
-  } catch {
-    return NextResponse.json({ error: "Failed to process Strike AI request." }, { status: 500 });
+
+    return NextResponse.json({ reply });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error:
+          (err as Error).message ||
+          "Strike AI is momentarily busy across providers. Please retry in a few seconds.",
+      },
+      { status: 503 }
+    );
   }
 }
 // ===== [END SECTION] =====

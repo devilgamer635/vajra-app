@@ -3,7 +3,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, Search, Gem } from "lucide-react";
+import { Menu, Search } from "lucide-react";
+import { VajraDiamondIcon } from "@/components/ui/VajraDiamondIcon";
 import { VajraLogo } from "@/components/ui/VajraLogo";
 import type { GemCreditEventDetail } from "./GemBurstOverlay";
 
@@ -93,7 +94,7 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
             title="Vajra Diamonds"
             className="flex items-center gap-2 rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-3 py-1.5 sm:px-3.5 shadow-[0_0_20px_-8px_rgba(34,211,238,0.45)] hover:border-cyan-400/45 transition"
           >
-            <Gem className="h-4 w-4 text-cyan-300" aria-hidden="true" />
+            <VajraDiamondIcon className="h-4 w-4" />
             <span className="font-mono text-sm font-bold text-cyan-100">
               {displayGems.toLocaleString("en-IN")}
             </span>

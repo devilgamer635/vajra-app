@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { BookCoverArtwork } from "@/components/study/ResourceVisuals";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -304,7 +305,7 @@ function BestBooksLibraryPageInner() {
                     : "rounded-2xl border border-slate-800 bg-[#0D1424] p-5 flex flex-col justify-between space-y-4 hover:border-sky-400/40 transition shadow-xl"
                 }
               >
-                <div className="space-y-3.5">
+                <div className="space-y-3.5"><div className="flex items-center gap-3.5"><BookCoverArtwork title={book.title} author={book.author} subject={book.subject} /><div className="min-w-0 flex-1"><p className="font-display text-sm font-bold text-white line-clamp-2">{book.title}</p><p className="text-[11px] text-slate-400 truncate mt-0.5">{book.author}</p></div></div>
                   {/* Top Badges & Reading Tracker Button */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
