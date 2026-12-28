@@ -146,7 +146,7 @@ function GoogleDirectButton({ mode, onError, onBusy }: GoogleButtonProps) {
           type: "standard",
           theme: "filled_black",
           size: "large",
-          shape: "pill",
+          shape: "rectangular",
           text: mode === "signup" ? "signup_with" : "continue_with",
           width,
         });
@@ -182,7 +182,7 @@ function GoogleDirectButton({ mode, onError, onBusy }: GoogleButtonProps) {
       <div className="w-full space-y-2">
         <div
           ref={btnContainerRef}
-          className="flex min-h-[44px] w-full items-center justify-center rounded-xl overflow-hidden"
+          style={{ colorScheme: "dark" }} className="flex min-h-[44px] w-full items-center justify-center rounded-xl overflow-hidden bg-[#131314] border border-white/10"
         />
         {!gsiReady && (
           <div className="flex h-11 w-full items-center justify-center rounded-xl border border-white/10 bg-slate-900/70 text-xs text-slate-400">
@@ -467,33 +467,31 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-[#050811] text-slate-100 safe-top safe-bottom">
-      {/* Ambient Background Glows */}
+    <div className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between bg-[#050507] text-slate-100 safe-top safe-bottom">
+      {/* Flagship Obsidian-Sapphire-Gold Ambient Layer */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 h-[420px] w-[720px] rounded-full bg-sky-500/15 blur-[130px]" />
-        <div className="absolute bottom-0 right-0 h-[320px] w-[420px] rounded-full bg-indigo-500/12 blur-[120px]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.04)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_20%,#000_65%,transparent_100%)]" />
+        <div className="absolute -top-44 left-1/2 -translate-x-1/2 h-[460px] w-[760px] rounded-full bg-white/[0.07] blur-[140px]" />
+        <div className="absolute top-1/3 -left-24 h-[300px] w-[340px] rounded-full bg-sky-400/[0.06] blur-[130px]" />
+        <div className="absolute bottom-0 right-0 h-[340px] w-[440px] rounded-full bg-zinc-400/[0.06] blur-[130px]" />
       </div>
 
       {/* Header */}
-      <header className="relative z-10 w-full border-b border-white/[0.06] bg-[#060A15]/80 backdrop-blur-xl">
+      <header className="relative z-10 w-full border-b border-white/[0.06] bg-[#050507]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <VajraLogo size="md" />
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-sky-400/20 bg-sky-500/10 px-3 py-1 text-[11px] font-medium text-sky-300">
-            <Sparkles className="h-3 w-3" /> 17 Engineering Exams · NTA CBT Engine
-          </span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[11px] font-medium tracking-wide text-zinc-400">Built for the Top 1%</span>
         </div>
       </header>
 
       {/* Centered Glass Auth Card */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-10">
         <div className="mb-7 flex flex-col items-center text-center max-w-md vajra-fade-up">
-          <VajraLogo size="lg" className="mb-3" />
-          <p className="text-xs sm:text-sm text-slate-400">
-            Precision PYQ archive, 17-exam mock arena, and AI mentorship.
-          </p>
-        </div>
+          <VajraLogo size="lg" className="mb-3 drop-shadow-[0_0_24px_rgba(56,189,248,0.28)]" />
+          <p className="text-sm sm:text-[15px] font-medium tracking-tight text-zinc-300">Forged for those who aim higher.</p></div>
 
-        <div className="w-full max-w-md rounded-3xl border border-white/[0.1] bg-[#0B1120]/90 backdrop-blur-2xl p-6 sm:p-8 shadow-[0_24px_80px_-20px_rgba(14,165,233,0.22)] vajra-fade-up">
+        <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0B0C10]/90 backdrop-blur-2xl p-6 sm:p-8 shadow-[0_30px_90px_-25px_rgba(255,255,255,0.12)] vajra-fade-up">
+          <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
           {mode !== "google_onboarding" ? (
             <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/90 p-1 border border-white/[0.08]">
               <button

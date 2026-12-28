@@ -1,4 +1,4 @@
-// ===== [SECTION: PYQ / ChapterWorkspace] =====
+﻿// ===== [SECTION: PYQ / ChapterWorkspace] =====
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -32,6 +32,7 @@ import {
   Flag,
 } from "lucide-react";
 import { QuestionReportModal } from "@/components/pyq/QuestionReportModal";
+import { StrikeAIDrawer } from "@/components/pyq/StrikeAIDrawer";
 import { DiagramImage } from "@/components/DiagramImage";
 import { NumericalKeypad } from "@/components/NumericalKeypad";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
@@ -150,7 +151,7 @@ export function ChapterWorkspace({
     () => new Set(solvedQuestionIds)
   );
 
-  // Dashboard metrics — update instantaneously when yearWindow changes
+  // Dashboard metrics â€” update instantaneously when yearWindow changes
   const windowQuestions = useMemo(
     () => chapterQuestions.filter((q) => q.year >= minYear),
     [chapterQuestions, minYear]
@@ -250,6 +251,7 @@ export function ChapterWorkspace({
 
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [strikeOpen, setStrikeOpen] = useState(false);
   const [jumpInput, setJumpInput] = useState("");
 
   const [selectedMcq, setSelectedMcq] = useState<string>("");
@@ -606,7 +608,7 @@ export function ChapterWorkspace({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                 <span className="rounded-md border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-mono font-semibold text-sky-300">
-                  {exam.short_name} · {subject.name}
+                  {exam.short_name} Â· {subject.name}
                 </span>
                 <span className="rounded-md border border-slate-800 bg-slate-950 px-2 py-0.5 text-[10px] font-medium text-slate-300">
                   Class {chapter.class_level}
@@ -631,7 +633,7 @@ export function ChapterWorkspace({
           </div>
         </div>
 
-        {/* YEAR RANGE SELECTOR (1Y, 3Y, 5Y, 7Y, 10Y, ALL — INSTANTLY UPDATES ALL COUNTS) */}
+        {/* YEAR RANGE SELECTOR (1Y, 3Y, 5Y, 7Y, 10Y, ALL â€” INSTANTLY UPDATES ALL COUNTS) */}
         <section className="rounded-2xl border border-slate-800 bg-[#0D1424] p-3.5 sm:p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200">
@@ -641,7 +643,7 @@ export function ChapterWorkspace({
             <span className="text-[11px] font-mono text-slate-400">
               {yearWindow === "all"
                 ? `Showing all years (${dashboardCounts.all} PYQs)`
-                : `${minYear} – ${latestDataYear} (${dashboardCounts.all} PYQs)`}
+                : `${minYear} â€“ ${latestDataYear} (${dashboardCounts.all} PYQs)`}
             </span>
           </div>
 
@@ -1108,8 +1110,8 @@ export function ChapterWorkspace({
                   </span>
                   <span className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-sky-300">
                     {exam.short_name} {currentQ.year}
-                    {currentQ.exam_date ? ` · ${currentQ.exam_date}` : ""}
-                    {currentQ.shift ? ` · ${currentQ.shift}` : ""}
+                    {currentQ.exam_date ? ` Â· ${currentQ.exam_date}` : ""}
+                    {currentQ.shift ? ` Â· ${currentQ.shift}` : ""}
                   </span>
                 </div>
 
@@ -1156,6 +1158,14 @@ export function ChapterWorkspace({
                   </button>
 
                   <button
+                  type="button"
+                  onClick={() => setStrikeOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-100 transition hover:bg-white/15"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Ask Strike AI
+                </button>
+                <button
                     type="button"
                     onClick={() => setReportModalOpen(true)}
                     aria-label="Report issue"
@@ -1303,7 +1313,7 @@ export function ChapterWorkspace({
                       <>
                         <XCircle className="h-4 w-4 text-red-400 shrink-0" />
                         <span>
-                          Incorrect — Correct Answer:{" "}
+                          Incorrect â€” Correct Answer:{" "}
                           <strong className="font-mono text-white">
                             {formattedCorrectAnswer}
                           </strong>
@@ -1368,7 +1378,7 @@ export function ChapterWorkspace({
               {showSolution && (
                 <div className="rounded-xl border border-sky-400/30 bg-sky-950/25 p-4 text-xs sm:text-sm text-slate-100 space-y-2">
                   <p className="font-display font-semibold text-sky-300">
-                    Solution · Answer:{" "}
+                    Solution Â· Answer:{" "}
                     <span className="font-mono text-white">
                       {formattedCorrectAnswer}
                     </span>
@@ -1389,6 +1399,17 @@ export function ChapterWorkspace({
           onClose={() => setReportModalOpen(false)}
         />
       )}
+      {currentQ && (
+        <StrikeAIDrawer
+          open={strikeOpen}
+          onClose={() => setStrikeOpen(false)}
+          questionId={currentQ.id}
+          questionLabel={`${chapter.name} • Q${currentIndex + 1} (${currentQ.year}${currentQ.shift ? " " + currentQ.shift : ""})`}
+          questionLatex={currentQ.question_latex}
+          options={Array.isArray(currentQ.options) ? currentQ.options : []}
+          solutionLatex={currentQ.solution_latex}
+        />
+      )}
 
       {/* TOP-LEFT QUESTION NUMBER NAVIGATOR POPUP */}
       {navigatorOpen && (
@@ -1406,7 +1427,7 @@ export function ChapterWorkspace({
                   Jump to Question
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  {indexList.length} questions · {activeModeLabel} ({activeWindowLabel})
+                  {indexList.length} questions Â· {activeModeLabel} ({activeWindowLabel})
                 </p>
               </div>
               <button
@@ -1427,7 +1448,7 @@ export function ChapterWorkspace({
                   max={indexList.length}
                   value={jumpInput}
                   onChange={(e) => setJumpInput(e.target.value)}
-                  placeholder={`Enter Q# (1–${indexList.length})`}
+                  placeholder={`Enter Q# (1â€“${indexList.length})`}
                   className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white focus:border-sky-400 focus:outline-none"
                 />
                 <button

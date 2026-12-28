@@ -1,3 +1,4 @@
+﻿import { auditSubjectClassification, resolveVerifiedChapterSlug, sanitizeLatexNewlines, verifyAnswerAgainstSolution } from "./lib/pyq-verifier";
 // ===== [SECTION: SCRIPTS / extract-nta-pdf] =====
 import { createRequire } from "module";
 import dotenv from "dotenv";
@@ -86,13 +87,19 @@ function getAllGeminiKeys(): string[] {
 
 function parseMetaFromFilename(filePath: string): { year: number; shift: string; slug: string } {
   const base = path.basename(filePath, path.extname(filePath)).toLowerCase();
-  const match = base.match(/^(\d{4})-([a-z]+)-(\d{1,2})-s(\d)$/i);
-  if (match) {
-    const year = Number(match[1]);
-    const mon = match[2].charAt(0).toUpperCase() + match[2].slice(1, 3);
-    const day = match[3].padStart(2, "0");
-    const shiftNum = match[4];
-    return { year, shift: `${mon} ${day} Shift ${shiftNum}`, slug: base };
+  const withShift = base.match(/^(\d{4})-([a-z]+)-(\d{1,2})-s(\d)$/i);
+  if (withShift) {
+    const year = Number(withShift[1]);
+    const mon = withShift[2].charAt(0).toUpperCase() + withShift[2].slice(1, 3);
+    const day = withShift[3].padStart(2, "0");
+    return { year, shift: `${mon} ${day} Shift ${withShift[4]}`, slug: base };
+  }
+  const noShift = base.match(/^(\d{4})-([a-z]+)-(\d{1,2})$/i);
+  if (noShift) {
+    const year = Number(noShift[1]);
+    const mon = noShift[2].charAt(0).toUpperCase() + noShift[2].slice(1, 3);
+    const day = noShift[3].padStart(2, "0");
+    return { year, shift: `${mon} ${day}`, slug: base };
   }
   const yearMatch = base.match(/(\d{4})/);
   return {
@@ -122,21 +129,32 @@ function buildSubjectRangePrompt(
       : subjectSlug === "chemistry"
       ? "Chemistry"
       : "Mathematics";
+  const otherSubjects =
+    subjectSlug === "physics"
+      ? "Chemistry or Mathematics"
+      : subjectSlug === "chemistry"
+      ? "Physics or Mathematics"
+      : "Physics or Chemistry";
 
   const chapters = FULL_SYLLABUS[subjectSlug].map((c) => `"${c.slug}"`).join(", ");
 
-  return `Digitize JEE Main (${year}, ${shift}) ${label} questions ONLY for question numbers [${qNumbers.join(", ")}].
-Extract ALL ${qNumbers.length} of those ${label} questions in order. Do NOT include other subjects or other question numbers.
+  return `Digitize JEE Main / AIEEE (${year}, ${shift}) ${label.toUpperCase()} questions ONLY.
+CRITICAL SECTION & NUMBERING RULE:
+- First locate the "${label}" section in this PDF. NEVER read questions from ${otherSubjects}.
+- Some PDFs number each subject 1-30; older PDFs number the whole paper continuously 1-90 (e.g., 31-60 or 61-90).
+- Regardless of the printed number in the PDF, count the questions INSIDE the ${label} section starting from 1, and extract ONLY the ${label} questions at 1-based positions [${qNumbers.join(", ")}] within the ${label} section.
+- Set "question_number" in your JSON to that 1-based position within ${label} (${qNumbers[0]}..${qNumbers[qNumbers.length - 1]}).
+Extract ALL ${qNumbers.length} of those ${label} questions in order.
 
 RULES:
 1. Ignore cover pages, instructions, watermarks, headers, footers.
-2. Format math/chemistry cleanly in KaTeX ($...$ inline, $$...$$ display). Write temperatures as $140^\\circ\\text{C}$. Preserve tables as Markdown | col1 | col2 |.
-3. Pick "chapter_slug" strictly from: [${chapters}] and set concise "topic_name".
+2. Format math/chemistry cleanly in KaTeX ($...$ inline, $...$ display). Write temperatures as $140^\circ\text{C}$. Preserve tables as Markdown | col1 | col2 |.
+3. Pick "chapter_slug" strictly from this ${label} list: [${chapters}] and set concise "topic_name".
 4. If question has a figure/graph/circuit/scheme, set "has_diagram": true, "page_number" (1-indexed PDF page), "diagram_box": [ymin, xmin, ymax, xmax] (0-1000 scale). Else set "has_diagram": false.
 5. For MCQs, return 4 options ("A","B","C","D"). If an option is a diagram/graph/structure, set "has_image": true, "page_number", "image_box": [ymin, xmin, ymax, xmax].
 6. For Numericals, set "question_type": "numerical", "options": [], and exact numeric string in "correct_answer_raw".
 7. Keep "solution_latex" concise (1-2 steps) and "hint_latex" (1 short line).
-8. Double-escape all LaTeX backslashes in JSON strings (\\\\frac, \\\\right, \\\\rho, \\\\rightarrow) and quote all JSON keys.
+8. Double-escape all LaTeX backslashes in JSON strings (\\frac, \\right, \\rho, \\rightarrow) and quote all JSON keys.
 
 Return ONLY a valid JSON array:
 [{"question_number":${qNumbers[0]},"chapter_slug":"slug","topic_name":"Topic","question_type":"mcq","question_latex":"...","options":[{"key":"A","text":"..."},{"key":"B","text":"..."},{"key":"C","text":"..."},{"key":"D","text":"..."}],"correct_answer_raw":"A","solution_latex":"...","hint_latex":"...","difficulty":"medium","has_diagram":false}]`;
@@ -214,9 +232,32 @@ function parseCorrectAnswer(q: ExtractedQuestion):
   | { numeric: number; tolerance: number } {
   const raw = String(q.correct_answer_raw ?? "").trim();
   if (q.question_type === "numerical") {
-    const cleaned = raw.replace(/[^0-9.\-]/g, "");
-    const num = Number(cleaned);
-    return { numeric: Number.isNaN(num) ? NaN : num, tolerance: 0.01 };
+    const clean = raw.replace(/\$/g, "").trim();
+
+    // 1. LaTeX / plain scientific notation: e.g. "4 \times 10^{-4}", "7.5 * 10^-3", "4e-4"
+    const sciMatch = clean.match(
+      /(-?\d+(?:\.\d+)?)\s*(?:\\times|x|\*)\s*10\s*\^\s*\{?\s*(-?\d+)\s*\}?/i
+    );
+    if (sciMatch) {
+      const val = Number(sciMatch[1]) * Math.pow(10, Number(sciMatch[2]));
+      const tol = Math.abs(val) < 0.01 ? Math.max(Math.abs(val) * 0.05, 1e-6) : 0.01;
+      return { numeric: val, tolerance: tol };
+    }
+
+    // 2. LaTeX or plain fraction: e.g. "\frac{3}{2}" or "3/2"
+    const fracMatch =
+      clean.match(/\\(?:d|t)?frac\{\s*(-?\d+(?:\.\d+)?)\s*\}\{\s*(-?\d+(?:\.\d+)?)\s*\}/) ??
+      clean.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/);
+    if (fracMatch && Number(fracMatch[2]) !== 0) {
+      const val = Number(fracMatch[1]) / Number(fracMatch[2]);
+      return { numeric: Number(val.toFixed(4)), tolerance: 0.01 };
+    }
+
+    // 3. Standard number or e-notation (ignores trailing units like "m/s")
+    const numMatch = clean.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/i);
+    const num = numMatch ? Number(numMatch[0]) : NaN;
+    const tol = !Number.isNaN(num) && Math.abs(num) < 0.01 ? Math.max(Math.abs(num) * 0.05, 1e-6) : 0.01;
+    return { numeric: Number.isNaN(num) ? NaN : num, tolerance: tol };
   }
   const letterMatch = raw.toUpperCase().match(/[ABCD]/);
   if (letterMatch) return { value: letterMatch[0] };
@@ -407,7 +448,7 @@ async function extractSubjectInHalves(
   shift: string,
   keys: string[]
 ): Promise<ExtractedQuestion[]> {
-  const totalPerSub = year <= 2024 ? 30 : 25;
+  const totalPerSub = year >= 2025 || year === 2020 ? 25 : 30;
   const mid = Math.ceil(totalPerSub / 2);
   const firstHalf = Array.from({ length: mid }, (_, i) => i + 1);
   const secondHalf = Array.from({ length: totalPerSub - mid }, (_, i) => mid + i + 1);
@@ -428,33 +469,54 @@ async function extractSubjectInHalves(
   ]);
 
   const byNum = new Map<number, ExtractedQuestion>();
-  for (const q of [...part1, ...part2]) {
-    const n = Number(q.question_number);
-    if (n >= 1 && n <= totalPerSub + 2 && !byNum.has(n)) {
+  const acceptValid = (items: ExtractedQuestion[]) => {
+    for (const q of items) {
+      let n = Number(q.question_number);
+      // Normalize continuous 1-90 PDF numbering back to 1..30 if model still output 31..90
+      if (n > totalPerSub && n <= totalPerSub * 3) {
+        n = ((n - 1) % totalPerSub) + 1;
+        q.question_number = n;
+      }
+      if (n < 1 || n > totalPerSub || byNum.has(n)) continue;
+      const check = resolveVerifiedChapterSlug(
+        q.chapter_slug,
+        q.topic_name,
+        String(q.question_latex ?? ""),
+        String(q.solution_latex ?? ""),
+        FULL_SYLLABUS[subjectSlug]
+      );
+      if (!check.slug) continue;
+      q.chapter_slug = check.slug;
       byNum.set(n, q);
     }
-  }
+  };
 
-  const missing = Array.from({ length: totalPerSub }, (_, i) => i + 1).filter(
-    (n) => !byNum.has(n)
-  );
+  acceptValid([...part1, ...part2]);
 
-  if (missing.length > 0 && missing.length <= 12) {
-    const extra = await extractRangeBatch(
-      pdfPath,
-      pdfPart,
-      subjectSlug,
-      year,
-      shift,
-      keys,
-      missing,
-      baseOffset + 2
+  for (let retry = 1; retry <= 3; retry++) {
+    const missing = Array.from({ length: totalPerSub }, (_, i) => i + 1).filter(
+      (n) => !byNum.has(n)
     );
-    for (const q of extra) {
-      const n = Number(q.question_number);
-      if (n >= 1 && n <= totalPerSub + 2 && !byNum.has(n)) {
-        byNum.set(n, q);
-      }
+    if (missing.length === 0) break;
+
+    console.log(
+      `   [${subjectSlug.toUpperCase()}] Re-scanning ${missing.length} missing Q(s) in small batches (retry ${retry}/3)...`
+    );
+
+    // Chunk missing questions into batches of 5 so the model never truncates
+    for (let i = 0; i < missing.length; i += 5) {
+      const slice = missing.slice(i, i + 5);
+      const extra = await extractRangeBatch(
+        pdfPath,
+        pdfPart,
+        subjectSlug,
+        year,
+        shift,
+        keys,
+        slice,
+        baseOffset + retry + i
+      );
+      acceptValid(extra);
     }
   }
 
@@ -462,7 +524,7 @@ async function extractSubjectInHalves(
     (a, b) => Number(a.question_number) - Number(b.question_number)
   );
   console.log(`   [${subjectSlug.toUpperCase()}] collected ${merged.length}/${totalPerSub} Qs`);
-  return merged;
+  return await auditSubjectClassification(subjectSlug, merged, FULL_SYLLABUS[subjectSlug], keys);
 }
 
 async function renderNeededPages(pdfPath: string, neededPages: Set<number>) {
@@ -741,10 +803,19 @@ async function main() {
       }
     }
 
-    const validChapterSlugs = new Set(FULL_SYLLABUS[subjectSlug].map((c) => c.slug));
-    const fallbackSlug = FULL_SYLLABUS[subjectSlug][0].slug;
-    const safeChapterSlug = validChapterSlugs.has(q.chapter_slug) ? q.chapter_slug : fallbackSlug;
-    const chapterId = chapterIdBySubAndSlug.get(`${subjectId}:${safeChapterSlug}`);
+        const resolvedCh = resolveVerifiedChapterSlug(
+      q.chapter_slug,
+      q.topic_name,
+      stem,
+      String(q.solution_latex ?? ""),
+      FULL_SYLLABUS[subjectSlug]
+    );
+    if (!resolvedCh.slug) {
+      blockedByGuard++;
+      console.log(`   [Chapter Guard | ${subjectSlug} Q${q.question_number}] Rejected unmatched chapter_slug="${q.chapter_slug}"`);
+      continue;
+    }
+    const chapterId = chapterIdBySubAndSlug.get(`${subjectId}:${resolvedCh.slug}`);
     if (!chapterId) continue;
 
     const chTopics = topicsByChapterId.get(chapterId) ?? [];
@@ -811,7 +882,22 @@ async function main() {
       }
     }
 
-    const parsedAnswer = parseCorrectAnswer(q);
+    const cleanSolution = sanitizeLatexNewlines(fixUnbalancedDollars(cleanLatexText(String(q.solution_latex ?? ""))));
+    const cleanHint = sanitizeLatexNewlines(fixUnbalancedDollars(cleanLatexText(String(q.hint_latex ?? ""))));
+    const rawParsedAnswer = parseCorrectAnswer(q);
+    let parsedAnswer = rawParsedAnswer;
+    if ("value" in rawParsedAnswer) {
+      const verifiedAns = verifyAnswerAgainstSolution(
+        q.question_type === "numerical" ? "numerical" : "mcq",
+        rawParsedAnswer.value,
+        storedOptions,
+        cleanSolution
+      );
+      if (verifiedAns.corrected && verifiedAns.note) {
+        console.log(`   [Verifier | ${subjectSlug} Q${q.question_number}] ${verifiedAns.note}`);
+        parsedAnswer = { value: verifiedAns.answer };
+      }
+    }
     const guard = runQualityGuard(q, stem, storedOptions, questionImageUrl, parsedAnswer);
     if (!guard.ok) {
       blockedByGuard++;
@@ -831,8 +917,8 @@ async function main() {
       question_image_url: questionImageUrl,
       options: storedOptions,
       correct_answer: parsedAnswer,
-      solution_latex: fixUnbalancedDollars(cleanLatexText(String(q.solution_latex ?? ""))),
-      hint_latex: fixUnbalancedDollars(cleanLatexText(String(q.hint_latex ?? ""))),
+      solution_latex: cleanSolution,
+      hint_latex: cleanHint,
       difficulty: ["easy", "medium", "hard"].includes(q.difficulty) ? q.difficulty : "medium",
       year,
       shift,
@@ -882,3 +968,11 @@ main().catch((err) => {
   process.exit(1);
 });
 // ===== [END SECTION] =====
+
+
+
+
+
+
+
+

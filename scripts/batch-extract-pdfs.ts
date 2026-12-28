@@ -1,4 +1,4 @@
-// ===== [SECTION: SCRIPTS / batch-extract-pdfs] =====
+﻿// ===== [SECTION: SCRIPTS / batch-extract-pdfs] =====
 import fs from "fs";
 import path from "path";
 import { spawnSync } from "child_process";
@@ -24,19 +24,27 @@ const supabase = createClient(supabaseUrl, serviceKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-function parseMetaFromFilename(filePath: string): { year: number; shift: string } {
+function parseMetaFromFilename(filePath: string): { year: number; shift: string; slug: string } {
   const base = path.basename(filePath, path.extname(filePath)).toLowerCase();
-  const match = base.match(/^(\d{4})-([a-z]+)-(\d{1,2})-s(\d)$/i);
-  if (match) {
-    const year = Number(match[1]);
-    const mon = match[2].charAt(0).toUpperCase() + match[2].slice(1, 3);
-    const day = match[3].padStart(2, "0");
-    return { year, shift: `${mon} ${day} Shift ${match[4]}` };
+  const withShift = base.match(/^(\d{4})-([a-z]+)-(\d{1,2})-s(\d)$/i);
+  if (withShift) {
+    const year = Number(withShift[1]);
+    const mon = withShift[2].charAt(0).toUpperCase() + withShift[2].slice(1, 3);
+    const day = withShift[3].padStart(2, "0");
+    return { year, shift: `${mon} ${day} Shift ${withShift[4]}`, slug: base };
+  }
+  const noShift = base.match(/^(\d{4})-([a-z]+)-(\d{1,2})$/i);
+  if (noShift) {
+    const year = Number(noShift[1]);
+    const mon = noShift[2].charAt(0).toUpperCase() + noShift[2].slice(1, 3);
+    const day = noShift[3].padStart(2, "0");
+    return { year, shift: `${mon} ${day}`, slug: base };
   }
   const yearMatch = base.match(/(\d{4})/);
   return {
     year: yearMatch ? Number(yearMatch[1]) : new Date().getFullYear(),
     shift: base,
+    slug: base,
   };
 }
 
@@ -76,6 +84,8 @@ async function main() {
   const examSlug =
     examFlagIdx !== -1 && args[examFlagIdx + 1] ? args[examFlagIdx + 1] : "jee-main";
   const forceReplace = args.includes("--replace");
+  const limitFlagIdx = args.indexOf("--limit");
+  const batchLimit = limitFlagIdx !== -1 && Number(args[limitFlagIdx + 1]) > 0 ? Number(args[limitFlagIdx + 1]) : Infinity;
 
   const pdfDir = path.resolve("data/nta-pdfs");
   if (!fs.existsSync(pdfDir)) {
@@ -108,7 +118,7 @@ async function main() {
   for (const file of files) {
     const { year, shift } = parseMetaFromFilename(file);
     const existingCount = shiftCounts[`${year}::${shift}`] ?? 0;
-    const minComplete = year <= 2024 ? 90 : 75;
+    const minComplete = (year >= 2025 || year === 2020) ? 75 : 90;
 
     if (!forceReplace && existingCount >= minComplete) {
       alreadyDone++;
@@ -118,6 +128,10 @@ async function main() {
   }
 
   console.log(`\n=============================================================`);
+  if (Number.isFinite(batchLimit) && pendingFiles.length > batchLimit) {
+    pendingFiles.splice(batchLimit);
+  }
+
   console.log(`VAJRA SELF-HEALING PYQ PIPELINE | Exam: ${examSlug.toUpperCase()}`);
   console.log(`Total PDFs in folder : ${files.length}`);
   console.log(`Already complete     : ${alreadyDone} (skipped automatically)`);
@@ -206,3 +220,5 @@ main().catch((err) => {
   process.exit(1);
 });
 // ===== [END SECTION] =====
+
+

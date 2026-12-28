@@ -1,10 +1,29 @@
-// ===== [SECTION: API / strike_ai] =====
+﻿// ===== [SECTION: API / strike_ai] =====
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 import { generateWithFailover } from "@/lib/ai/providerPool";
 
 interface ChatTurn {
   role: "user" | "assistant";
   content: string;
+}
+
+function getAdminSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
+function makeCacheKey(questionId: string | null, prompt: string): string {
+  const normalized = prompt.toLowerCase().replace(/\s+/g, " ").trim();
+  return crypto
+    .createHash("sha256")
+    .update(`${questionId ?? "global"}::${normalized}`)
+    .digest("hex");
 }
 
 function buildSystemPrompt(): string {
@@ -27,6 +46,41 @@ function buildSystemPrompt(): string {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+    const questionId =
+      typeof body?.questionId === "string" && body.questionId.trim()
+        ? body.questionId.trim()
+        : null;
+    const mode =
+      body?.mode === "hint" || body?.mode === "solution" || body?.mode === "doubt"
+        ? (body.mode as "hint" | "solution" | "doubt")
+        : "doubt";
+
+    const supabase = getAdminSupabase();
+
+    // 1. ZERO-API-CALL PYQ MODE: Serve stored hint/solution directly from Supabase
+    if (supabase && questionId && (mode === "hint" || mode === "solution")) {
+      const { data: q } = await supabase
+        .from("questions")
+        .select("hint_latex, solution_latex, correct_answer")
+        .eq("id", questionId)
+        .single();
+
+      if (q) {
+        const stored =
+          mode === "hint"
+            ? q.hint_latex?.trim()
+            : q.solution_latex?.trim();
+
+        if (stored && stored.length > 10) {
+          return NextResponse.json({
+            reply: stored,
+            source: "database",
+            cached: true,
+          });
+        }
+      }
+    }
+
     const messages = Array.isArray(body?.messages) ? (body.messages as ChatTurn[]) : [];
     const cleaned = messages
       .filter(
@@ -41,6 +95,35 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Message is required." }, { status: 400 });
     }
 
+    const latestUserMsg = cleaned[cleaned.length - 1].content.trim();
+    const isCacheable = cleaned.length === 1 && latestUserMsg.length >= 12;
+    const cacheKey = isCacheable ? makeCacheKey(questionId, latestUserMsg) : null;
+
+    // 2. SHARED DOUBT CACHE: Return instantly if another student already asked this
+    if (supabase && cacheKey) {
+      const { data: hit } = await supabase
+        .from("strike_ai_cache")
+        .select("reply, hit_count")
+        .eq("cache_key", cacheKey)
+        .maybeSingle();
+
+      if (hit?.reply) {
+        void supabase
+          .from("strike_ai_cache")
+          .update({
+            hit_count: (hit.hit_count ?? 1) + 1,
+            last_hit_at: new Date().toISOString(),
+          })
+          .eq("cache_key", cacheKey);
+
+        return NextResponse.json({
+          reply: hit.reply,
+          source: "cache",
+          cached: true,
+        });
+      }
+    }
+
     const transcript = cleaned
       .map((m) => `${m.role === "assistant" ? "Strike AI" : "Student"}: ${m.content}`)
       .join("\n\n");
@@ -50,14 +133,26 @@ export async function POST(req: NextRequest) {
         ? cleaned[0].content
         : `Conversation history:\n${transcript}\n\nRespond to the student's latest message above.`;
 
+    // 3. MULTI-PROVIDER FAILOVER: Only hit external AI when not in DB/cache
     const reply = await generateWithFailover({
       systemInstruction: buildSystemPrompt(),
       prompt,
-      useGoogleSearch: true,
+      useGoogleSearch: !questionId,
       maxTokens: 1800,
     });
 
-    return NextResponse.json({ reply });
+    if (supabase && cacheKey && reply && reply.trim().length > 20) {
+      void supabase.from("strike_ai_cache").upsert({
+        cache_key: cacheKey,
+        question_id: questionId,
+        prompt_preview: latestUserMsg.slice(0, 200),
+        reply,
+        hit_count: 1,
+        last_hit_at: new Date().toISOString(),
+      });
+    }
+
+    return NextResponse.json({ reply, source: "ai", cached: false });
   } catch (err) {
     return NextResponse.json(
       {
