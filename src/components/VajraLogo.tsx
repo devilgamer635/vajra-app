@@ -46,8 +46,8 @@ export function VajraLogo({
         <img
           src={
             variant === "light"
-              ? "/images/VIRTUS-logo-black.png"
-              : "/images/VIRTUS-logo-white.png"
+              ? "/images/vajra-logo-black.png"
+              : "/images/vajra-logo-white.png"
           }
           alt="VIRTUS"
           width={cfg.icon}
