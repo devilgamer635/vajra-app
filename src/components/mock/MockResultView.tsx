@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 /* eslint-disable jsx-a11y/alt-text */
 "use client";
+import { getQuestionMarking } from "@/lib/mock/marking";
+import { DiagramImage } from "@/components/DiagramImage";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -169,7 +171,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
         correct: number;
         incorrect: number;
         unattempted: number;
-        marks: number;
+        marks: number; maxMarks: number;
       }
     >();
 
@@ -182,14 +184,22 @@ export default function MockResultView({ session }: MockResultViewProps) {
         incorrect: 0,
         unattempted: 0,
         marks: 0,
+        maxMarks: 0,
       };
+      const { pos, neg } = getQuestionMarking(
+        session.exam_slug,
+        item.question.question_type,
+        session.positive_marks,
+        session.negative_marks
+      );
       cur.total++;
+      cur.maxMarks += pos;
       if (item.outcome === "correct") {
         cur.correct++;
-        cur.marks += session.positive_marks;
+        cur.marks += pos;
       } else if (item.outcome === "incorrect") {
         cur.incorrect++;
-        cur.marks -= session.negative_marks;
+        cur.marks -= neg;
       } else {
         cur.unattempted++;
       }
@@ -197,7 +207,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
     }
 
     return Array.from(map.values());
-  }, [evaluated, session.negative_marks, session.positive_marks]);
+  }, [evaluated, session.exam_slug, session.negative_marks, session.positive_marks]);
 
   const chapterBreakdown = useMemo(() => {
     const map = new Map<
@@ -215,18 +225,24 @@ export default function MockResultView({ session }: MockResultViewProps) {
         incorrect: 0,
         marks: 0,
       };
+      const { pos, neg } = getQuestionMarking(
+        session.exam_slug,
+        item.question.question_type,
+        session.positive_marks,
+        session.negative_marks
+      );
       cur.total++;
       if (item.outcome === "correct") {
         cur.correct++;
-        cur.marks += session.positive_marks;
+        cur.marks += pos;
       } else if (item.outcome === "incorrect") {
         cur.incorrect++;
-        cur.marks -= session.negative_marks;
+        cur.marks -= neg;
       }
       map.set(key, cur);
     }
     return Array.from(map.values()).sort((a, b) => a.marks - b.marks);
-  }, [evaluated, session.negative_marks, session.positive_marks]);
+  }, [evaluated, session.exam_slug, session.negative_marks, session.positive_marks]);
 
   const filteredItems = evaluated.filter((item) =>
     filter === "all" ? true : item.outcome === filter
@@ -270,7 +286,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
           <div className="mt-2 text-2xl font-extrabold text-white dark:text-white">
             {session.score ?? 0}{" "}
             <span className="text-sm font-medium text-slate-400">
-              / {session.max_score ?? session.questions.length * session.positive_marks}
+              / {session.max_score ?? evaluated.reduce((s, item) => s + getQuestionMarking(session.exam_slug, item.question.question_type, session.positive_marks, session.negative_marks).pos, 0)}
             </span>
           </div>
         </div>
@@ -349,7 +365,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
                     {row.unattempted}
                   </td>
                   <td className="px-6 py-3.5 font-bold text-white dark:text-white">
-                    {row.marks} / {row.total * session.positive_marks}
+                    {row.marks} / {row.maxMarks}
                   </td>
                 </tr>
               ))}
@@ -447,13 +463,13 @@ export default function MockResultView({ session }: MockResultViewProps) {
                   {outcome === "correct" && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 font-semibold text-emerald-300 dark:bg-emerald-950/70 dark:text-emerald-300">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      +{session.positive_marks}
+                      +{getQuestionMarking(session.exam_slug, question.question_type, session.positive_marks, session.negative_marks).pos}
                     </span>
                   )}
                   {outcome === "incorrect" && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2.5 py-0.5 font-semibold text-rose-300 dark:bg-rose-950/70 dark:text-rose-300">
                       <XCircle className="h-3.5 w-3.5" />
-                      {session.negative_marks > 0 ? `-${session.negative_marks}` : "0"}
+                      {(() => { const n = getQuestionMarking(session.exam_slug, question.question_type, session.positive_marks, session.negative_marks).neg; return n > 0 ? `-${n}` : "0"; })()}
                     </span>
                   )}
                   {outcome === "unattempted" && (
@@ -469,11 +485,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
                 <MathText content={question.question_latex} />
                 {question.question_image_url && (
                   <div className="inline-block rounded-xl border border-slate-800 bg-white p-2">
-                    <img
-                      src={question.question_image_url}
-                      alt={`Question ${index + 1} figure`}
-                      className="max-h-64 w-auto object-contain"
-                    />
+                    <DiagramImage src={question.question_image_url} alt={`Question ${index + 1} figure`} />
                   </div>
                 )}
               </div>
@@ -494,11 +506,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
                         )}
                         {opt.image_url && (
                           <div className="inline-block rounded-lg border border-slate-800 bg-white p-1.5">
-                            <img
-                              src={opt.image_url}
-                              alt={`Option ${opt.key}`}
-                              className="max-h-36 w-auto object-contain"
-                            />
+                            <DiagramImage src={opt.image_url} alt={`Option ${opt.key}`} compact />
                           </div>
                         )}
                       </div>

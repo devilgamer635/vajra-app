@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { estimatePercentile } from "@/config/mock.config";
+import { getQuestionMarking } from "@/lib/mock/marking";
 import type { MockQuestionItem, MockResponseEntry } from "@/types/mock.types";
 
 interface SubmitMockBody {
@@ -10,42 +11,48 @@ interface SubmitMockBody {
   responses?: Record<string, MockResponseEntry>;
 }
 
+
 function isAnswerCorrect(
   question: MockQuestionItem,
   rawAnswer: string | string[] | null | undefined
 ): boolean {
   if (rawAnswer === null || rawAnswer === undefined) return false;
-  const correct = question.correct_answer;
+  const correct = question.correct_answer as unknown as Record<string, unknown> | null | undefined;
+  if (!correct || typeof correct !== "object") return false;
 
   if (question.question_type === "numerical" && "numeric" in correct) {
-    const str = Array.isArray(rawAnswer) ? rawAnswer[0] : rawAnswer;
-    if (!str || str.trim() === "") return false;
-    const userNum = Number(str.trim());
-    if (Number.isNaN(userNum)) return false;
-    const tol = correct.tolerance ?? 0.01;
-    return Math.abs(userNum - correct.numeric) <= tol;
+    const expectedRaw = correct.numeric;
+    if (expectedRaw === null || expectedRaw === undefined || expectedRaw === "") return false;
+    const expectedNum = Number(expectedRaw);
+    if (!Number.isFinite(expectedNum)) return false;
+
+    const str = String(Array.isArray(rawAnswer) ? (rawAnswer[0] ?? "") : rawAnswer).trim();
+    if (!str) return false;
+    const userNum = Number(str);
+    if (!Number.isFinite(userNum)) return false;
+
+    const rawTol = Number(correct.tolerance);
+    const tol = Number.isFinite(rawTol) && rawTol >= 0 ? rawTol : 0.01;
+    return Math.abs(userNum - expectedNum) <= tol;
   }
 
-  if (question.question_type === "multi_correct" && "values" in correct) {
-    const userArr = Array.isArray(rawAnswer)
-      ? rawAnswer.map((s) => s.trim().toUpperCase()).filter(Boolean)
-      : rawAnswer
-          .split(",")
-          .map((s) => s.trim().toUpperCase())
-          .filter(Boolean);
+  if (question.question_type === "multi_correct" && Array.isArray(correct.values)) {
+    const userArr = (Array.isArray(rawAnswer) ? rawAnswer : String(rawAnswer).split(","))
+      .map((s) => String(s ?? "").trim().toUpperCase())
+      .filter(Boolean);
     if (userArr.length === 0) return false;
-    const expected = [...correct.values].map((s) => s.trim().toUpperCase()).sort();
+    const expected = Array.from(
+      new Set(correct.values.map((s) => String(s ?? "").trim().toUpperCase()).filter(Boolean))
+    ).sort();
+    if (expected.length === 0) return false;
     const actual = Array.from(new Set(userArr)).sort();
-    return (
-      expected.length === actual.length &&
-      expected.every((val, idx) => val === actual[idx])
-    );
+    return expected.length === actual.length && expected.every((val, idx) => val === actual[idx]);
   }
 
-  if ("value" in correct) {
-    const str = Array.isArray(rawAnswer) ? rawAnswer[0] : rawAnswer;
-    if (!str || str.trim() === "") return false;
-    return str.trim().toUpperCase() === correct.value.trim().toUpperCase();
+  if (typeof correct.value === "string" && correct.value.trim().length > 0) {
+    const str = String(Array.isArray(rawAnswer) ? (rawAnswer[0] ?? "") : rawAnswer).trim();
+    if (!str) return false;
+    return str.toUpperCase() === correct.value.trim().toUpperCase();
   }
 
   return false;
@@ -82,32 +89,43 @@ export async function POST(request: Request) {
 
     const questions = (session.questions ?? []) as MockQuestionItem[];
     const responses = body.responses ?? {};
-    const posMarks = Number(session.positive_marks) || 4;
-    const negMarks = Number(session.negative_marks) || 0;
+    const examSlug = String(session.exam_slug ?? "").trim().toLowerCase();
+    const rawPos = session.positive_marks;
+    const rawNeg = session.negative_marks;
+    const defaultPos =
+      rawPos !== null && rawPos !== undefined && Number.isFinite(Number(rawPos))
+        ? Math.abs(Number(rawPos))
+        : 4;
+    const defaultNeg =
+      rawNeg !== null && rawNeg !== undefined && Number.isFinite(Number(rawNeg))
+        ? Math.abs(Number(rawNeg))
+        : 0;
 
     let score = 0;
+    let maxScore = 0;
     let correctCount = 0;
     let attemptedCount = 0;
 
     for (const q of questions) {
+      const { pos, neg } = getQuestionMarking(examSlug, q.question_type, defaultPos, defaultNeg);
+      maxScore += pos;
+
       const entry = responses[q.id];
       const ans = entry?.answer;
       const hasAttempt = Array.isArray(ans)
-        ? ans.length > 0
-        : typeof ans === "string" && ans.trim().length > 0;
+        ? ans.some((s) => String(s ?? "").trim().length > 0)
+        : ans !== null && ans !== undefined && String(ans).trim().length > 0;
 
       if (!hasAttempt) continue;
       attemptedCount++;
 
       if (isAnswerCorrect(q, ans)) {
         correctCount++;
-        score += posMarks;
+        score += pos;
       } else {
-        score -= negMarks;
+        score -= neg;
       }
     }
-
-    const maxScore = questions.length * posMarks;
     const accuracyPct =
       attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 1000) / 10 : 0;
     const scorePct = maxScore > 0 ? Math.max(0, (score / maxScore) * 100) : 0;

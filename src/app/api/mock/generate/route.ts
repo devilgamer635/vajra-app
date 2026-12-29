@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MOCK_EXAM_PATTERNS } from "@/config/mock.config";
 import { generateProceduralQuestions } from "@/lib/mock/proceduralEngine";
+import { isValidMockQuestion, sanitizeMockQuestionItem } from "@/lib/mock/questionQualityGuard";
 import type {
   MockDifficulty,
   MockOptionItem,
@@ -55,11 +56,12 @@ function shuffleArray<T>(arr: T[]): T[] {
   return copy;
 }
 
-function isCorruptedQuestion(latex: string | null | undefined): boolean {
-  if (!latex) return true;
-  const trimmed = latex.trim();
-  if (trimmed.length < 10) return true;
-  return /undefined|\[object Object\]/i.test(trimmed);
+function normalizeStem(latex: string | null | undefined): string {
+  return String(latex ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 140);
+}
+
+function isCorruptedQuestion(q: { question_latex?: string | null; options?: MockOptionItem[] | null; correct_answer?: MockQuestionItem["correct_answer"] | null; solution_latex?: string | null; question_type?: string }): boolean {
+  return !isValidMockQuestion(q);
 }
 
 export async function POST(request: Request) {
@@ -177,6 +179,7 @@ export async function POST(request: Request) {
 
     const formattedQuestions: MockQuestionItem[] = [];
     const usedIds = new Set<string>();
+    const usedStems = new Set<string>();
     let localGeneratedCount = 0;
 
     const toMockItem = (
@@ -229,9 +232,11 @@ export async function POST(request: Request) {
           const { data: t1Data } = await tier1;
           for (const q of shuffleArray((t1Data ?? []) as RawDbQuestion[])) {
             if (pickedForSub >= sub.target) break;
-            if (!usedIds.has(q.id) && !isCorruptedQuestion(q.question_latex)) {
-              formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
+            const stemKey = normalizeStem(q.question_latex);
+            if (!usedIds.has(q.id) && (stemKey.length < 20 || !usedStems.has(stemKey)) && !isCorruptedQuestion(q)) {
+              formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, sub.slug, sub.name)));
               usedIds.add(q.id);
+              if (stemKey.length >= 20) usedStems.add(stemKey);
               pickedForSub++;
             }
           }
@@ -249,9 +254,11 @@ export async function POST(request: Request) {
           const { data: t2Data } = await tier2;
           for (const q of shuffleArray((t2Data ?? []) as RawDbQuestion[])) {
             if (pickedForSub >= sub.target) break;
-            if (!usedIds.has(q.id) && !isCorruptedQuestion(q.question_latex)) {
-              formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
+            const stemKey = normalizeStem(q.question_latex);
+            if (!usedIds.has(q.id) && (stemKey.length < 20 || !usedStems.has(stemKey)) && !isCorruptedQuestion(q)) {
+              formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, sub.slug, sub.name)));
               usedIds.add(q.id);
+              if (stemKey.length >= 20) usedStems.add(stemKey);
               pickedForSub++;
             }
           }
@@ -285,9 +292,11 @@ export async function POST(request: Request) {
 
           for (const q of shuffleArray((t3Data ?? []) as RawDbQuestion[])) {
             if (pickedForSub >= sub.target) break;
-            if (!usedIds.has(q.id) && !isCorruptedQuestion(q.question_latex)) {
-              formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
+            const stemKey = normalizeStem(q.question_latex);
+            if (!usedIds.has(q.id) && (stemKey.length < 20 || !usedStems.has(stemKey)) && !isCorruptedQuestion(q)) {
+              formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, sub.slug, sub.name)));
               usedIds.add(q.id);
+              if (stemKey.length >= 20) usedStems.add(stemKey);
               pickedForSub++;
             }
           }

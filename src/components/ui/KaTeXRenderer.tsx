@@ -52,7 +52,39 @@ function sanitizeLatexExpr(expr: string): string {
     .replace(/\t(?=heta|imes|au|an|ext|o|riangle)/g, "\\t")
     .replace(/\f(?=rac|orall)/g, "\\f")
     .replace(/\\text\{\s*\^\\circ\s*([CFK]?)\s*\}/g, "^\\circ\\text{$1}")
+    .replace(/\\text\{\s*[_\u2014\u2013\s-]*_{2,}[_\u2014\u2013\s-]*\s*\}/g, "\\underline{\\hspace{2.5em}}")
+    .replace(/\bL{3,}(?=\s|\\|[^A-Za-z]|$)/g, "\\underline{\\hspace{2.5em}}")
     .trim();
+}
+
+function cleanPlainTextSegment(rawText: string): string {
+  return rawText
+    .replace(/\\\\\s*/g, "\n")
+    .replace(/\\text\{\s*[_\s\u2013\u2014-]*_{2,}[_\s\u2013\u2014-]*\s*\}/g, "______")
+    .replace(/\\(?:dots|ldots)(?=\s*(?:\\[,;:!]\s*)?(?:\\text\{|%|\u00b0|\u03bc|\u03a9|(?:m\/s|cm|mm|km|kg|Hz|eV|MeV|[mJsNAVWK])\b))/g, "______ ")
+    .replace(/\\(?:dots|ldots)/g, "...")
+    .replace(/\\text\{\s*\^\\circ\s*([CFK]?)\s*\}/g, "\u00b0$1")
+    .replace(/\\text\{([^{}]*)\}/g, "$1")
+    .replace(/\\[,;:!]/g, " ")
+    .replace(/\\%/g, "%")
+    .replace(/\\mu\b/g, "\u03bc")
+    .replace(/\\Omega\b/g, "\u03a9")
+    .replace(/\\alpha\b/g, "\u03b1")
+    .replace(/\\beta\b/g, "\u03b2")
+    .replace(/\\gamma\b/g, "\u03b3")
+    .replace(/\\theta\b/g, "\u03b8")
+    .replace(/\\lambda\b/g, "\u03bb")
+    .replace(/\\pi\b/g, "\u03c0")
+    .replace(/\\times\b/g, "\u00d7")
+    .replace(/\\pm\b/g, "\u00b1")
+    .replace(/\\approx\b/g, "\u2248")
+    .replace(/\\leq?\b/g, "\u2264")
+    .replace(/\\geq?\b/g, "\u2265")
+    .replace(/\\neq\b/g, "\u2260")
+    .replace(/\\infty\b/g, "\u221e")
+    .replace(/\\degree\b/g, "\u00b0")
+    .replace(/\\circ\b/g, "\u00b0")
+    .replace(/\bL{3,}(?=\s|[.,;:!?)%$\u03bc\u03a9\u00b0]|(?:m\/s|cm|mm|km|kg|Hz|eV|MeV)\b|$)/g, "______");
 }
 
 function renderLatexSegment(
@@ -125,7 +157,7 @@ function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
     }
 
     // Handle literal "\\\\" line breaks left in solution strings
-    const withLineBreaks = part.replace(/\\\\\s*/g, "\n");
+    const withLineBreaks = cleanPlainTextSegment(part);
     return withLineBreaks.split("\n").map((line, lineIdx, arr) => (
       <React.Fragment key={`${prefix}-${idx}-${lineIdx}`}>
         {line}

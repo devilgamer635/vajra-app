@@ -1,5 +1,6 @@
 // ===== [SECTION: COMPONENTS / mock / MockTestPlayer] =====
 "use client";
+import { getQuestionMarking } from "@/lib/mock/marking";
 
 import { DiagramImage } from "@/components/DiagramImage";
 import { NumericalKeypad } from "@/components/NumericalKeypad";
@@ -627,10 +628,10 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
                     : "Single MCQ"}
                 </span>
                 <span className="font-mono font-bold text-emerald-400">
-                  +{session.positive_marks}
+                  +{getQuestionMarking(session.exam_slug, activeQuestion.question_type, session.positive_marks, session.negative_marks).pos}
                 </span>
                 <span className="font-mono font-bold text-rose-400">
-                  {session.negative_marks > 0 ? `-${session.negative_marks}` : "0"}
+                  {(() => { const n = getQuestionMarking(session.exam_slug, activeQuestion.question_type, session.positive_marks, session.negative_marks).neg; return n > 0 ? `-${n}` : "0"; })()}
                 </span>
               </div>
             </div>
