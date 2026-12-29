@@ -28,14 +28,14 @@ export function VajraLogo({
       {variant === "auto" ? (
         <>
           <img
-            src="/images/VIRTUS-logo-black.png"
+            src="/images/vajra-logo-black.png"
             alt="VIRTUS"
             width={cfg.icon}
             height={cfg.icon}
             className="block dark:hidden shrink-0 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
           />
           <img
-            src="/images/VIRTUS-logo-white.png"
+            src="/images/vajra-logo-white.png"
             alt="VIRTUS"
             width={cfg.icon}
             height={cfg.icon}

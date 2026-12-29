@@ -745,7 +745,7 @@ export function AuthScreen() {
       </main>
 
       <footer className="relative z-10 py-5 text-center text-xs text-slate-500">
-        Made in India <span className="text-pink-400">â™¥</span>
+        Made in India {"\u2665"}<span className="text-pink-400">â™¥</span>
       </footer>
     </div>
   );
