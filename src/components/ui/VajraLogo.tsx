@@ -10,9 +10,9 @@ interface VajraLogoProps {
 }
 
 const SIZE_MAP = {
-  sm: { icon: 28, text: "text-base tracking-tight" },
-  md: { icon: 34, text: "text-lg tracking-tight" },
-  lg: { icon: 46, text: "text-2xl tracking-tight" },
+  sm: { icon: 28, text: "text-base tracking-tight", src: "/images/logo-transparent-256.png" },
+  md: { icon: 34, text: "text-lg tracking-tight", src: "/images/logo-transparent-256.png" },
+  lg: { icon: 46, text: "text-2xl tracking-tight", src: "/images/logo-transparent.png" },
 };
 
 export function VajraLogo({
@@ -25,36 +25,13 @@ export function VajraLogo({
 
   return (
     <span className={cn("inline-flex items-center gap-2.5 select-none group", className)}>
-      {variant === "auto" ? (
-        <>
-          <img
-            src="/images/vajra-logo-black.png"
-            alt="VIRTUS"
-            width={cfg.icon}
-            height={cfg.icon}
-            className="block dark:hidden shrink-0 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
-          />
-          <img
-            src="/images/vajra-logo-white.png"
-            alt="VIRTUS"
-            width={cfg.icon}
-            height={cfg.icon}
-            className="hidden dark:block shrink-0 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
-          />
-        </>
-      ) : (
-        <img
-          src={
-            variant === "light"
-              ? "/images/vajra-logo-black.png"
-              : "/images/vajra-logo-white.png"
-          }
-          alt="VIRTUS"
-          width={cfg.icon}
-          height={cfg.icon}
-          className="shrink-0 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
-        />
-      )}
+      <img
+        src={cfg.src}
+        alt="VIRTUS"
+        width={cfg.icon}
+        height={cfg.icon}
+        className="shrink-0 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
+      />
 
       {showText && (
         <span
