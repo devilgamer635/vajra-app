@@ -42,6 +42,7 @@ import {
 import { RANK_TIERS, computeRankTier } from "@/config/gems.config";
 import { loadSocialState, saveSocialState } from "@/lib/vajra/socialStorage";
 import { copyToClipboard } from "@/lib/vajra/copyToClipboard";
+import { ReferAndEarnCard } from "@/components/settings/ReferAndEarnCard";
 import type { Profile, UserStats } from "@/types/database.types";
 
 function formatFocusedTime(totalMins: number): string {
@@ -1162,6 +1163,8 @@ export default function SettingsPage() {
               )}
             </div>
           </section>
+
+          <ReferAndEarnCard referralCode={vajraId} onSuccess={() => void loadAll(false)} />
 
           {/* SECTION 4: ACCOUNT CONTROL (#account) */}
           <section

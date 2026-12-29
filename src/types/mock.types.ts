@@ -16,6 +16,8 @@ export interface MockQuestionItem {
   question_type: MockQuestionType;
   question_latex: string;
   question_image_url?: string | null;
+  diagram_svg?: string | null;
+  data_table?: { headers: string[]; rows: string[][] } | null;
   options: MockOptionItem[];
   correct_answer:
     | { value: string }

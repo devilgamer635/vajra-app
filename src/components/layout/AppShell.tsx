@@ -8,6 +8,7 @@ import { NavDrawer } from "./NavDrawer";
 import { GemBurstOverlay, emitGemCredit } from "./GemBurstOverlay";
 import { GlobalSearch } from "@/components/ui/GlobalSearch";
 import { TopProgressBar } from "@/components/ui/TopProgressBar";
+import { AppTourModal } from "@/components/tour/AppTourModal";
 import type { Profile } from "@/types/database.types";
 
 interface AppShellProps {
@@ -72,6 +73,7 @@ export function AppShell({ profile, children }: AppShellProps) {
       )}
 
       <GemBurstOverlay />
+      <AppTourModal />
 
       <main className="flex-1 w-full mx-auto max-w-7xl px-3 sm:px-6 py-5 sm:py-7 safe-bottom">
         {children}
