@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { QuestionReportModal } from "@/components/pyq/QuestionReportModal";
 import { StrikeAIDrawer } from "@/components/pyq/StrikeAIDrawer";
+import { ENABLE_STRIKE_AI } from "@/lib/features";
 import { DiagramImage } from "@/components/DiagramImage";
 import { NumericalKeypad } from "@/components/NumericalKeypad";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
@@ -1157,14 +1158,14 @@ export function ChapterWorkspace({
                     </span>
                   </button>
 
-                  <button
+                  {ENABLE_STRIKE_AI && (<button
                   type="button"
                   onClick={() => setStrikeOpen(true)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-100 transition hover:bg-white/15"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   Ask Strike AI
-                </button>
+                </button>)}
                 <button
                     type="button"
                     onClick={() => setReportModalOpen(true)}
@@ -1399,7 +1400,7 @@ export function ChapterWorkspace({
           onClose={() => setReportModalOpen(false)}
         />
       )}
-      {currentQ && (
+      {ENABLE_STRIKE_AI && currentQ && (
         <StrikeAIDrawer
           open={strikeOpen}
           onClose={() => setStrikeOpen(false)}
@@ -1515,3 +1516,5 @@ export function ChapterWorkspace({
   );
 }
 // ===== [END SECTION] =====
+
+

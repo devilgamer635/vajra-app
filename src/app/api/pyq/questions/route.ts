@@ -1,4 +1,4 @@
-// ===== [SECTION: API / pyq_questions] =====
+﻿// ===== [SECTION: API / pyq_questions] =====
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 

@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   AlertCircle,
   Sparkles,
+  TrendingUp,
 } from "lucide-react";
 
 interface CollegeCutoff {
@@ -19,7 +20,7 @@ interface CollegeCutoff {
   examSlug: string;
   college: string;
   branch: string;
-  cutoffPct: number; // minimum score % needed in moderate shift
+  cutoffPct: number;
   location: string;
 }
 
@@ -31,8 +32,25 @@ interface ExamPredictorSpec {
   totalCandidates: number;
 }
 
+type ShiftDifficulty = "tough" | "moderate" | "easy";
+type CategoryKey = "GEN" | "EWS" | "OBC" | "SC" | "ST";
+
+const CATEGORY_MULT: Record<CategoryKey, number> = {
+  GEN: 1,
+  EWS: 0.88,
+  OBC: 0.85,
+  SC: 0.65,
+  ST: 0.56,
+};
+
+const SHIFT_OFFSET_PCT: Record<ShiftDifficulty, number> = {
+  tough: -3.2,
+  moderate: 0,
+  easy: 3.2,
+};
+
 const PREDICTOR_EXAMS: ExamPredictorSpec[] = [
-  { slug: "jee-main", name: "JEE Main", maxMarks: 300, defaultMarks: 175, totalCandidates: 1400000 },
+  { slug: "jee-main", name: "JEE Main", maxMarks: 300, defaultMarks: 175, totalCandidates: 1538468 },
   { slug: "jee-advanced", name: "JEE Advanced", maxMarks: 360, defaultMarks: 145, totalCandidates: 185000 },
   { slug: "bitsat", name: "BITSAT", maxMarks: 390, defaultMarks: 265, totalCandidates: 300000 },
   { slug: "tg-eapcet", name: "TG EAPCET", maxMarks: 160, defaultMarks: 95, totalCandidates: 250000 },
@@ -89,350 +107,605 @@ const COLLEGE_DATABASE: CollegeCutoff[] = [
   { id: "vasavi-it", examSlug: "tg-eapcet", college: "Vasavi College of Engg", branch: "Information Technology", cutoffPct: 56, location: "Hyderabad" },
   { id: "griet-ece", examSlug: "tg-eapcet", college: "GRIET Hyderabad", branch: "ECE / Data Science", cutoffPct: 49, location: "Hyderabad" },
   // AP EAPCET (6)
-  { id: "au-cse", examSlug: "ap-eapcet", college: "Andhra University (AUCE)", branch: "Computer Science (CSE)", cutoffPct: 66, location: "Visakhapatnam" },
-  { id: "jntuk-cse", examSlug: "ap-eapcet", college: "JNTU Kakinada (UCEK)", branch: "Computer Science (CSE)", cutoffPct: 63, location: "Kakinada" },
-  { id: "svu-cse", examSlug: "ap-eapcet", college: "SVU College of Engg", branch: "Computer Science (CSE)", cutoffPct: 59, location: "Tirupati" },
-  { id: "vrsec-cse", examSlug: "ap-eapcet", college: "VR Siddhartha (SAHE)", branch: "CSE / AI & DS", cutoffPct: 55, location: "Vijayawada" },
-  { id: "gvp-it", examSlug: "ap-eapcet", college: "Gayatri Vidya Parishad", branch: "Information Technology", cutoffPct: 51, location: "Visakhapatnam" },
-  { id: "vitap-cse", examSlug: "ap-eapcet", college: "VIT-AP (Convener Quota)", branch: "Computer Science (CSE)", cutoffPct: 57, location: "Amaravati" },
-  // MHT CET (6)
-  { id: "coep-cse", examSlug: "mht-cet", college: "COEP Technological Univ", branch: "Computer Engineering", cutoffPct: 85, location: "Pune" },
-  { id: "vjti-cse", examSlug: "mht-cet", college: "VJTI Mumbai", branch: "Computer Engineering", cutoffPct: 84, location: "Mumbai" },
-  { id: "spit-cse", examSlug: "mht-cet", college: "SPIT Mumbai", branch: "Computer Engineering", cutoffPct: 80, location: "Mumbai" },
-  { id: "pict-cse", examSlug: "mht-cet", college: "PICT Pune", branch: "Computer Engineering", cutoffPct: 79, location: "Pune" },
-  { id: "walchand-it", examSlug: "mht-cet", college: "Walchand College Sangli", branch: "Information Technology", cutoffPct: 73, location: "Sangli" },
-  { id: "vitp-entc", examSlug: "mht-cet", college: "VIT Pune", branch: "AI & Data Science", cutoffPct: 70, location: "Pune" },
-  // VITEEE (5)
-  { id: "vit-vellore-cse", examSlug: "viteee", college: "VIT Vellore (Cat 1)", branch: "CSE Core", cutoffPct: 78, location: "Tamil Nadu" },
-  { id: "vit-vellore-spec", examSlug: "viteee", college: "VIT Vellore (Cat 2)", branch: "CSE (AI & ML / Data Sci)", cutoffPct: 70, location: "Tamil Nadu" },
-  { id: "vit-vellore-ece", examSlug: "viteee", college: "VIT Vellore (Cat 1–2)", branch: "Electronics & Comm.", cutoffPct: 62, location: "Tamil Nadu" },
-  { id: "vit-chennai-cse", examSlug: "viteee", college: "VIT Chennai (Cat 1–2)", branch: "CSE Core", cutoffPct: 64, location: "Tamil Nadu" },
-  { id: "vit-ap-bhopal", examSlug: "viteee", college: "VIT-AP / VIT Bhopal (Cat 1)", branch: "Computer Science (CSE)", cutoffPct: 52, location: "AP / MP" },
-  // SRMJEEE (5)
-  { id: "srm-ktr-cse", examSlug: "srmjeee", college: "SRM Kattankulathur", branch: "CSE Core", cutoffPct: 72, location: "Chennai" },
-  { id: "srm-ktr-ai", examSlug: "srmjeee", college: "SRM Kattankulathur", branch: "CSE (AI & ML)", cutoffPct: 66, location: "Chennai" },
-  { id: "srm-ktr-ece", examSlug: "srmjeee", college: "SRM Kattankulathur", branch: "Electronics & Comm.", cutoffPct: 55, location: "Chennai" },
-  { id: "srm-rmp-cse", examSlug: "srmjeee", college: "SRM Ramapuram", branch: "Computer Science (CSE)", cutoffPct: 58, location: "Chennai" },
-  { id: "srm-ap-cse", examSlug: "srmjeee", college: "SRM University AP", branch: "Computer Science (CSE)", cutoffPct: 54, location: "Amaravati" },
-  // AEEE (5)
-  { id: "amrita-cbe-cse", examSlug: "aeee", college: "Amrita Coimbatore (Slab 1)", branch: "Computer Science (CSE)", cutoffPct: 72, location: "Tamil Nadu" },
-  { id: "amrita-cbe-ai", examSlug: "aeee", college: "Amrita Coimbatore (Slab 2)", branch: "AI & Data Science", cutoffPct: 62, location: "Tamil Nadu" },
-  { id: "amrita-blr-cse", examSlug: "aeee", college: "Amrita Bengaluru (Slab 1–2)", branch: "Computer Science (CSE)", cutoffPct: 64, location: "Karnataka" },
-  { id: "amrita-amp-cse", examSlug: "aeee", college: "Amrita Amritapuri (Slab 1–2)", branch: "Computer Science (CSE)", cutoffPct: 58, location: "Kerala" },
-  { id: "amrita-chn-ece", examSlug: "aeee", college: "Amrita Chennai", branch: "ECE / Cyber Security", cutoffPct: 48, location: "Tamil Nadu" },
-  // MET (5)
-  { id: "mit-manipal-cse", examSlug: "met", college: "MIT Manipal (Main)", branch: "Computer Science (CSE)", cutoffPct: 72, location: "Karnataka" },
-  { id: "mit-manipal-ai", examSlug: "met", college: "MIT Manipal (Main)", branch: "CSE (AI & ML / FinTech)", cutoffPct: 66, location: "Karnataka" },
-  { id: "mit-manipal-ece", examSlug: "met", college: "MIT Manipal (Main)", branch: "Electronics & Comm.", cutoffPct: 56, location: "Karnataka" },
-  { id: "mit-blr-cse", examSlug: "met", college: "MIT Bengaluru", branch: "Computer Science (CSE)", cutoffPct: 58, location: "Bengaluru" },
-  { id: "muj-cse", examSlug: "met", college: "Manipal Univ Jaipur (MUJ)", branch: "Computer Science (CSE)", cutoffPct: 45, location: "Jaipur" },
-  // COMEDK (5)
-  { id: "rvce-cse", examSlug: "comedk", college: "RV College of Engg (RVCE)", branch: "Computer Science (CSE)", cutoffPct: 77, location: "Bengaluru" },
-  { id: "bmsce-cse", examSlug: "comedk", college: "BMS College of Engg", branch: "Computer Science (CSE)", cutoffPct: 70, location: "Bengaluru" },
-  { id: "msrit-ise", examSlug: "comedk", college: "MS Ramaiah (MSRIT)", branch: "Information Science (ISE)", cutoffPct: 68, location: "Bengaluru" },
-  { id: "dsce-cse", examSlug: "comedk", college: "Dayananda Sagar (DSCE)", branch: "Computer Science (CSE)", cutoffPct: 60, location: "Bengaluru" },
-  { id: "nie-ece", examSlug: "comedk", college: "NIE Mysuru", branch: "CSE / ECE", cutoffPct: 53, location: "Mysuru" },
-  // KCET (5)
-  { id: "rvce-kcet", examSlug: "kcet", college: "RVCE Bengaluru", branch: "Computer Science (CSE)", cutoffPct: 80, location: "Bengaluru" },
-  { id: "pes-kcet", examSlug: "kcet", college: "PES University (Ring Road)", branch: "Computer Science (CSE)", cutoffPct: 76, location: "Bengaluru" },
-  { id: "bms-kcet", examSlug: "kcet", college: "BMSCE Bengaluru", branch: "CSE / ISE", cutoffPct: 73, location: "Bengaluru" },
-  { id: "msrit-kcet", examSlug: "kcet", college: "MSRIT Bengaluru", branch: "CSE / AI & ML", cutoffPct: 71, location: "Bengaluru" },
-  { id: "uvce-kcet", examSlug: "kcet", college: "UVCE Bengaluru", branch: "Computer Science (CSE)", cutoffPct: 65, location: "Bengaluru" },
-  // WBJEE (5)
-  { id: "ju-cse", examSlug: "wbjee", college: "Jadavpur University", branch: "Computer Science (CSE)", cutoffPct: 76, location: "Kolkata" },
-  { id: "ju-it", examSlug: "wbjee", college: "Jadavpur University", branch: "IT / Electronics (ETCE)", cutoffPct: 68, location: "Kolkata" },
-  { id: "ju-ee", examSlug: "wbjee", college: "Jadavpur University", branch: "Electrical / Mechanical", cutoffPct: 58, location: "Kolkata" },
-  { id: "cu-cse", examSlug: "wbjee", college: "Calcutta University", branch: "Computer Science (CSE)", cutoffPct: 54, location: "Kolkata" },
-  { id: "iem-cse", examSlug: "wbjee", college: "IEM / Heritage Kolkata", branch: "Computer Science (CSE)", cutoffPct: 46, location: "Kolkata" },
-  // IIIT-H UGEE (5)
-  { id: "iiith-csd", examSlug: "ugee", college: "IIIT Hyderabad", branch: "B.Tech CSE + MS (CSD)", cutoffPct: 72, location: "Hyderabad" },
-  { id: "iiith-ecd", examSlug: "ugee", college: "IIIT Hyderabad", branch: "B.Tech ECE + MS (ECD)", cutoffPct: 67, location: "Hyderabad" },
-  { id: "iiith-cnd", examSlug: "ugee", college: "IIIT Hyderabad", branch: "Computational Natural Sci (CND)", cutoffPct: 63, location: "Hyderabad" },
-  { id: "iiith-cld", examSlug: "ugee", college: "IIIT Hyderabad", branch: "Computational Linguistics (CLD)", cutoffPct: 61, location: "Hyderabad" },
-  { id: "iiith-chd", examSlug: "ugee", college: "IIIT Hyderabad", branch: "Computing & Human Sci (CHD)", cutoffPct: 58, location: "Hyderabad" },
-  // KEAM (5)
-  { id: "cet-tvm-cse", examSlug: "keam", college: "CET Trivandrum", branch: "Computer Science (CSE)", cutoffPct: 76, location: "Thiruvananthapuram" },
-  { id: "cet-tvm-ece", examSlug: "keam", college: "CET Trivandrum", branch: "Electronics & Comm.", cutoffPct: 68, location: "Thiruvananthapuram" },
-  { id: "tkm-cse", examSlug: "keam", college: "TKM College of Engg", branch: "Computer Science (CSE)", cutoffPct: 66, location: "Kollam" },
-  { id: "mec-cse", examSlug: "keam", college: "Govt. Model Engg College", branch: "Computer Science (CSE)", cutoffPct: 70, location: "Kochi" },
-  { id: "gect-cse", examSlug: "keam", college: "GEC Thrissur", branch: "Computer Science (CSE)", cutoffPct: 64, location: "Thrissur" },
-  // GUJCET (5)
-  { id: "daiict-ict", examSlug: "gujcet", college: "DA-IICT Gandhinagar", branch: "ICT / MnC", cutoffPct: 78, location: "Gandhinagar" },
-  { id: "nirma-cse", examSlug: "gujcet", college: "Nirma University", branch: "Computer Science (CSE)", cutoffPct: 72, location: "Ahmedabad" },
-  { id: "ldce-cse", examSlug: "gujcet", college: "LD College of Engg", branch: "Computer Engineering", cutoffPct: 66, location: "Ahmedabad" },
-  { id: "msu-cse", examSlug: "gujcet", college: "MSU Baroda", branch: "Computer Science (CSE)", cutoffPct: 64, location: "Vadodara" },
-  { id: "pdeu-cse", examSlug: "gujcet", college: "PDEU Gandhinagar", branch: "Computer Engineering", cutoffPct: 58, location: "Gandhinagar" },
-  // KIITEE (5)
-  { id: "kiit-cse", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "CSE Core", cutoffPct: 64, location: "Odisha" },
-  { id: "kiit-csce", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "CSCE / CSSE", cutoffPct: 58, location: "Odisha" },
-  { id: "kiit-it", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "Information Technology", cutoffPct: 54, location: "Odisha" },
-  { id: "kiit-ece", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "Electronics & Comm.", cutoffPct: 48, location: "Odisha" },
-  { id: "kiit-mech", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "Mechanical / Aerospace", cutoffPct: 40, location: "Odisha" },
+  { id: "au-vizag-cse", examSlug: "ap-eapcet", college: "Andhra Univ (AUE)", branch: "Computer Science (CSE)", cutoffPct: 68, location: "Visakhapatnam" },
+  { id: "jntuk-cse", examSlug: "ap-eapcet", college: "JNTUK Kakinada", branch: "Computer Science (CSE)", cutoffPct: 65, location: "Kakinada" },
+  { id: "svu-cse", examSlug: "ap-eapcet", college: "SVU Tirupati", branch: "Computer Science (CSE)", cutoffPct: 62, location: "Tirupati" },
+  { id: "vr-siddhartha-cse", examSlug: "ap-eapcet", college: "VR Siddhartha Engg", branch: "CSE / AI & DS", cutoffPct: 58, location: "Vijayawada" },
+  { id: "gvp-ece", examSlug: "ap-eapcet", college: "Gayatri Vidya Parishad", branch: "Electronics & Comm.", cutoffPct: 53, location: "Visakhapatnam" },
+  { id: "vignans-it", examSlug: "ap-eapcet", college: "Vignan's Lara", branch: "Information Technology", cutoffPct: 47, location: "Guntur" },
 ];
 
-export default function PredictorsPage() {
-  const [selectedExamSlug, setSelectedExamSlug] = useState<string>("jee-main");
-  const exam = useMemo(
-    () => PREDICTOR_EXAMS.find((e) => e.slug === selectedExamSlug) ?? PREDICTOR_EXAMS[0],
-    [selectedExamSlug]
+const CUSTOM_STORAGE_KEY = "vajra_custom_predictor_colleges_v1";
+
+function estimateMetricsForMarks(
+  marks: number,
+  spec: ExamPredictorSpec,
+  shift: ShiftDifficulty,
+  category: CategoryKey,
+  homeState: boolean
+) {
+  const safeMarks = Math.max(0, Math.min(spec.maxMarks, marks));
+  const rawPct = spec.maxMarks > 0 ? (safeMarks / spec.maxMarks) * 100 : 0;
+  const effectivePct = Math.max(
+    0,
+    Math.min(100, rawPct - SHIFT_OFFSET_PCT[shift] + (homeState ? 2.2 : 0))
   );
 
-  const [marks, setMarks] = useState<number>(exam.defaultMarks);
-  const [difficulty, setDifficulty] = useState<"easy" | "moderate" | "tough">("moderate");
-  const [watchlistIds, setWatchlistIds] = useState<string[]>([
-    "nitw-cse",
-    "nitw-ece",
-    "nitt-cse",
-    "iiita-it",
-  ]);
-  const [collegeToAdd, setCollegeToAdd] = useState<string>("");
+  // Smooth non-linear curve so 1-mark changes visibly shift percentile & rank
+  const normalizedRatio = Math.max(0, Math.min(1, effectivePct / 100));
+  const percentile = Math.min(
+    99.999,
+    Math.max(1, Number((100 - Math.pow(1 - normalizedRatio, 1.85) * 98.5).toFixed(3)))
+  );
 
-  const handleSelectExam = (slug: string) => {
-    setSelectedExamSlug(slug);
-    const nextExam = PREDICTOR_EXAMS.find((e) => e.slug === slug) ?? PREDICTOR_EXAMS[0];
-    setMarks(nextExam.defaultMarks);
-    const defaults = COLLEGE_DATABASE.filter((c) => c.examSlug === slug).slice(0, 4).map((c) => c.id);
-    setWatchlistIds(defaults);
-    setCollegeToAdd("");
+  const air = Math.max(
+    1,
+    Math.round(((100 - percentile) / 100) * spec.totalCandidates)
+  );
+  const categoryRank = Math.max(1, Math.round(air * CATEGORY_MULT[category]));
+
+  return { safeMarks, rawPct, effectivePct, percentile, air, categoryRank };
+}
+
+export default function PredictorsPage() {
+  const [selectedExam, setSelectedExam] = useState<string>("jee-main");
+  const [marksByExam, setMarksByExam] = useState<Record<string, number>>(() => {
+    const initial: Record<string, number> = {};
+    for (const ex of PREDICTOR_EXAMS) initial[ex.slug] = ex.defaultMarks;
+    return initial;
+  });
+  const [shift, setShift] = useState<ShiftDifficulty>("moderate");
+  const [category, setCategory] = useState<CategoryKey>("GEN");
+  const [homeState, setHomeState] = useState<boolean>(false);
+
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "safe" | "borderline" | "reach">("all");
+  const [customColleges, setCustomColleges] = useState<CollegeCutoff[]>([]);
+
+  // Add custom college modal state
+  const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [newCollegeName, setNewCollegeName] = useState<string>("");
+  const [newBranchName, setNewBranchName] = useState<string>("");
+  const [newCutoffPct, setNewCutoffPct] = useState<string>("65");
+  const [newLocation, setNewLocation] = useState<string>("");
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(CUSTOM_STORAGE_KEY);
+      if (saved) setCustomColleges(JSON.parse(saved));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(customColleges));
+    } catch {
+      // ignore storage errors
+    }
+  }, [customColleges]);
+
+  const currentSpec = useMemo(
+    () => PREDICTOR_EXAMS.find((e) => e.slug === selectedExam) ?? PREDICTOR_EXAMS[0],
+    [selectedExam]
+  );
+
+  const currentMarks = marksByExam[currentSpec.slug] ?? currentSpec.defaultMarks;
+
+  const setMarks = (next: number) => {
+    const clamped = Math.max(0, Math.min(currentSpec.maxMarks, Math.round(next)));
+    setMarksByExam((prev) => ({ ...prev, [currentSpec.slug]: clamped }));
   };
 
-  // Difficulty shift adjustment (+5% boost on tough shift, -5% on easy shift)
-  const diffOffset = difficulty === "tough" ? 5.5 : difficulty === "easy" ? -5.0 : 0;
+  const metrics = useMemo(
+    () => estimateMetricsForMarks(currentMarks, currentSpec, shift, category, homeState),
+    [currentMarks, currentSpec, shift, category, homeState]
+  );
 
-  const prediction = useMemo(() => {
-    const rawPct = (marks / exam.maxMarks) * 100;
-    const effectivePct = Math.max(0, Math.min(100, rawPct + diffOffset));
+  const plus4Metrics = useMemo(
+    () => estimateMetricsForMarks(currentMarks + 4, currentSpec, shift, category, homeState),
+    [currentMarks, currentSpec, shift, category, homeState]
+  );
 
-    // Smooth non-linear percentile curve calibrated for competitive exams
-    let percentile = 50;
-    if (effectivePct >= 82) percentile = 99.9 + (effectivePct - 82) * 0.005;
-    else if (effectivePct >= 70) percentile = 99.3 + ((effectivePct - 70) / 12) * 0.6;
-    else if (effectivePct >= 55) percentile = 97.6 + ((effectivePct - 55) / 15) * 1.7;
-    else if (effectivePct >= 40) percentile = 93.2 + ((effectivePct - 40) / 15) * 4.4;
-    else if (effectivePct >= 25) percentile = 82.0 + ((effectivePct - 25) / 15) * 11.2;
-    else percentile = Math.max(10, (effectivePct / 25) * 82.0);
+  const allCollegesForExam = useMemo(() => {
+    const base = COLLEGE_DATABASE.filter((c) => c.examSlug === currentSpec.slug);
+    const custom = customColleges.filter((c) => c.examSlug === currentSpec.slug);
+    return [...base, ...custom];
+  }, [currentSpec.slug, customColleges]);
 
-    percentile = Math.min(99.99, Math.max(5, percentile));
-    const estRank = Math.max(1, Math.round(((100 - percentile) / 100) * exam.totalCandidates));
+  const evaluatedColleges = useMemo(() => {
+    return allCollegesForExam
+      .map((item) => {
+        const adjustedCutoff = Math.max(
+          15,
+          Number((item.cutoffPct * CATEGORY_MULT[category]).toFixed(1))
+        );
+        const diffPct = Number((metrics.effectivePct - adjustedCutoff).toFixed(1));
+        const marksDelta = Math.round(((adjustedCutoff - metrics.effectivePct) / 100) * currentSpec.maxMarks);
 
+        let status: "safe" | "borderline" | "reach" = "reach";
+        if (diffPct >= 3) status = "safe";
+        else if (diffPct >= -4) status = "borderline";
+
+        return { ...item, adjustedCutoff, diffPct, marksDelta, status };
+      })
+      .filter((item) => {
+        if (statusFilter !== "all" && item.status !== statusFilter) return false;
+        if (!searchQuery.trim()) return true;
+        const q = searchQuery.toLowerCase();
+        return (
+          item.college.toLowerCase().includes(q) ||
+          item.branch.toLowerCase().includes(q) ||
+          item.location.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => b.diffPct - a.diffPct);
+  }, [allCollegesForExam, category, metrics.effectivePct, currentSpec.maxMarks, statusFilter, searchQuery]);
+
+  const newlyUnlockedWithPlus4 = useMemo(() => {
+    const unlocked: string[] = [];
+    for (const item of allCollegesForExam) {
+      const adjustedCutoff = Math.max(
+        15,
+        Number((item.cutoffPct * CATEGORY_MULT[category]).toFixed(1))
+      );
+      const wasReach = metrics.effectivePct < adjustedCutoff - 4;
+      const nowEligible = plus4Metrics.effectivePct >= adjustedCutoff - 4;
+      if (wasReach && nowEligible) {
+        unlocked.push(`${item.college} (${item.branch})`);
+      }
+    }
+    return unlocked;
+  }, [allCollegesForExam, category, metrics.effectivePct, plus4Metrics.effectivePct]);
+
+  const counts = useMemo(() => {
+    const all = allCollegesForExam.map((item) => {
+      const adjustedCutoff = Math.max(15, Number((item.cutoffPct * CATEGORY_MULT[category]).toFixed(1)));
+      const diffPct = metrics.effectivePct - adjustedCutoff;
+      if (diffPct >= 3) return "safe";
+      if (diffPct >= -4) return "borderline";
+      return "reach";
+    });
     return {
-      rawPct: rawPct.toFixed(1),
-      effectivePct,
-      percentile: percentile.toFixed(2),
-      estRank,
+      safe: all.filter((s) => s === "safe").length,
+      borderline: all.filter((s) => s === "borderline").length,
+      reach: all.filter((s) => s === "reach").length,
     };
-  }, [marks, exam, diffOffset]);
+  }, [allCollegesForExam, category, metrics.effectivePct]);
 
-  const examColleges = useMemo(
-    () => COLLEGE_DATABASE.filter((c) => c.examSlug === exam.slug),
-    [exam.slug]
-  );
-
-  const activeWatchlist = useMemo(
-    () => examColleges.filter((c) => watchlistIds.includes(c.id)),
-    [examColleges, watchlistIds]
-  );
-
-  const availableToAdd = useMemo(
-    () => examColleges.filter((c) => !watchlistIds.includes(c.id)),
-    [examColleges, watchlistIds]
-  );
+  const handleAddCustomCollege = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCollegeName.trim() || !newBranchName.trim()) return;
+    const pctNum = Math.max(5, Math.min(99, Number(newCutoffPct) || 60));
+    const entry: CollegeCutoff = {
+      id: `custom-${Date.now()}`,
+      examSlug: currentSpec.slug,
+      college: newCollegeName.trim(),
+      branch: newBranchName.trim(),
+      cutoffPct: pctNum,
+      location: newLocation.trim() || "Custom",
+    };
+    setCustomColleges((prev) => [entry, ...prev]);
+    setNewCollegeName("");
+    setNewBranchName("");
+    setNewCutoffPct("65");
+    setNewLocation("");
+    setShowAddModal(false);
+  };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/study-corner" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition">
-          <ArrowLeft className="h-4 w-4" /> Back to Study Corner
-        </Link>
-        <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-semibold text-violet-300">
-          17 Engineering Exams Supported
-        </span>
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-3">
-          <Calculator className="h-7 w-7 text-violet-400" />
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Interactive College, Branch &amp; Rank Predictor
-          </h1>
-        </div>
-        <p className="text-sm text-slate-400">
-          Pick any entrance exam, adjust your marks slider &amp; paper difficulty, and customize your target colleges (like NIT Warangal) to watch admission probabilities update live.
-        </p>
-      </div>
-
-      {/* Exam Selector Pills */}
-      <div className="flex flex-wrap gap-1.5">
-        {PREDICTOR_EXAMS.map((ex) => (
-          <button
-            key={ex.slug}
-            type="button"
-            onClick={() => handleSelectExam(ex.slug)}
-            className={`rounded-xl px-3 py-1.5 text-xs font-bold transition border ${
-              selectedExamSlug === ex.slug
-                ? "border-violet-400/60 bg-violet-500/20 text-violet-200"
-                : "border-slate-800 bg-[#0D1424] text-slate-400 hover:text-white"
-            }`}
-          >
-            {ex.name}
-          </button>
-        ))}
-      </div>
-
-      {/* Main Slider & Difficulty Panel */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-6 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-violet-400 flex items-center gap-1.5">
-              <Sliders className="h-3.5 w-3.5" /> {exam.name} Score Simulator
-            </p>
-            <div className="flex items-baseline gap-3">
-              <span className="text-3xl sm:text-4xl font-extrabold text-white">{marks}</span>
-              <span className="text-sm text-slate-400">/ {exam.maxMarks} marks ({prediction.rawPct}%)</span>
+    <div className="min-h-screen bg-[#050507] text-zinc-100 pb-20">
+      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+        {/* Top Nav */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/study-corner"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Study Corner
+            </Link>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                <Calculator className="h-5 w-5 text-emerald-400" />
+                Mark-by-Mark Rank & College Predictor
+              </h1>
+              <p className="text-xs text-zinc-400">
+                Adjust marks 1-by-1 to see live percentile, rank shifts, and branch cutoffs
+              </p>
             </div>
           </div>
 
-          {/* Paper Difficulty Toggle */}
-          <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Shift / Paper Difficulty</p>
-            <div className="flex gap-1.5">
-              {(
-                [
-                  { key: "easy", label: "Easy Shift" },
-                  { key: "moderate", label: "Moderate" },
-                  { key: "tough", label: "Tough Shift" },
-                ] as const
-              ).map((d) => (
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-xs font-semibold text-black transition hover:bg-zinc-200"
+          >
+            <Plus className="h-4 w-4" />
+            Add Custom College
+          </button>
+        </div>
+
+        {/* Exam Selector Pills */}
+        <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
+          {PREDICTOR_EXAMS.map((ex) => {
+            const active = ex.slug === currentSpec.slug;
+            return (
+              <button
+                key={ex.slug}
+                type="button"
+                onClick={() => setSelectedExam(ex.slug)}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                  active
+                    ? "bg-white text-black font-semibold"
+                    : "border border-white/10 bg-white/[0.03] text-zinc-300 hover:bg-white/10"
+                }`}
+              >
+                {ex.name}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Mark-by-Mark Controls + Live Metrics */}
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {/* Left 7 cols: Fine Mark Slider & Modifiers */}
+          <div className="lg:col-span-7 rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                <Sliders className="h-4 w-4 text-emerald-400" />
+                {currentSpec.name} Score ({currentSpec.maxMarks} Max)
+              </div>
+
+              <div className="flex items-center gap-2">
                 <button
-                  key={d.key}
                   type="button"
-                  onClick={() => setDifficulty(d.key)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold border transition ${
-                    difficulty === d.key
-                      ? "border-sky-400/50 bg-sky-500/20 text-sky-200"
-                      : "border-slate-800 bg-slate-900 text-slate-400 hover:text-white"
+                  onClick={() => setMarks(currentMarks - 4)}
+                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-mono text-zinc-300 hover:bg-white/10"
+                >
+                  -4
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMarks(currentMarks - 1)}
+                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-mono text-zinc-300 hover:bg-white/10"
+                >
+                  -1
+                </button>
+                <input
+                  type="number"
+                  min={0}
+                  max={currentSpec.maxMarks}
+                  value={currentMarks}
+                  onChange={(e) => setMarks(Number(e.target.value))}
+                  className="w-20 rounded-lg border border-white/20 bg-black/60 px-2.5 py-1 text-center font-mono text-base font-bold text-white outline-none focus:border-emerald-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMarks(currentMarks + 1)}
+                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-mono text-zinc-300 hover:bg-white/10"
+                >
+                  +1
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMarks(currentMarks + 4)}
+                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-mono text-zinc-300 hover:bg-white/10"
+                >
+                  +4
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <input
+                type="range"
+                min={0}
+                max={currentSpec.maxMarks}
+                step={1}
+                value={currentMarks}
+                onChange={(e) => setMarks(Number(e.target.value))}
+                className="h-2.5 w-full cursor-pointer accent-emerald-400"
+              />
+              <div className="mt-1.5 flex justify-between text-[11px] font-mono text-zinc-500">
+                <span>0</span>
+                <span>Raw: {metrics.rawPct.toFixed(1)}%</span>
+                <span>{currentSpec.maxMarks}</span>
+              </div>
+            </div>
+
+            {/* Shift, Category, Home State */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 pt-2 border-t border-white/10">
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Shift Difficulty
+                </label>
+                <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-black/40 p-1">
+                  {(["tough", "moderate", "easy"] as ShiftDifficulty[]).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setShift(s)}
+                      className={`rounded-lg py-1.5 text-xs capitalize transition ${
+                        shift === s
+                          ? "bg-white text-black font-semibold"
+                          : "text-zinc-400 hover:text-white"
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">
+                  Category
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as CategoryKey)}
+                  className="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs text-white outline-none focus:border-white/30"
+                >
+                  <option value="GEN">General (CRL)</option>
+                  <option value="EWS">Gen-EWS</option>
+                  <option value="OBC">OBC-NCL</option>
+                  <option value="SC">SC</option>
+                  <option value="ST">ST</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">
+                  State Quota
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setHomeState((v) => !v)}
+                  className={`w-full rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                    homeState
+                      ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-300"
+                      : "border-white/10 bg-black/40 text-zinc-300 hover:bg-white/5"
                   }`}
                 >
-                  {d.label}
+                  {homeState ? "Home State (HS) Active" : "Other State (OS)"}
                 </button>
-              ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Right 5 cols: Live Predicted Output + +4 Marks Impact */}
+          <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-white/[0.02] p-5 flex flex-col justify-between space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-white/10 bg-black/40 p-3.5">
+                <div className="text-[11px] text-zinc-400">Est. Percentile</div>
+                <div className="mt-1 font-mono text-xl font-bold text-emerald-400">
+                  {metrics.percentile.toFixed(3)}%
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/40 p-3.5">
+                <div className="text-[11px] text-zinc-400">Est. All India Rank</div>
+                <div className="mt-1 font-mono text-xl font-bold text-white">
+                  #{metrics.air.toLocaleString()}
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/40 p-3.5">
+                <div className="text-[11px] text-zinc-400">Category Rank ({category})</div>
+                <div className="mt-1 font-mono text-lg font-semibold text-sky-300">
+                  #{metrics.categoryRank.toLocaleString()}
+                </div>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/40 p-3.5">
+                <div className="text-[11px] text-zinc-400">Adjusted Score Index</div>
+                <div className="mt-1 font-mono text-lg font-semibold text-amber-300">
+                  {metrics.effectivePct.toFixed(1)}%
+                </div>
+              </div>
+            </div>
+
+            {/* +4 Marks Live Impact Banner */}
+            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3.5 text-xs">
+              <div className="flex items-center justify-between font-semibold text-emerald-300">
+                <span className="flex items-center gap-1.5">
+                  <TrendingUp className="h-4 w-4" />
+                  If you gain +4 Marks ({Math.min(currentSpec.maxMarks, currentMarks + 4)})
+                </span>
+                <span className="font-mono">
+                  Rank ~#{plus4Metrics.air.toLocaleString()}
+                </span>
+              </div>
+              <p className="mt-1 text-zinc-300">
+                {newlyUnlockedWithPlus4.length > 0
+                  ? `Unlocks: ${newlyUnlockedWithPlus4.slice(0, 2).join(", ")}`
+                  : `Percentile rises from ${metrics.percentile.toFixed(2)}% to ${plus4Metrics.percentile.toFixed(2)}% (+${(plus4Metrics.percentile - metrics.percentile).toFixed(2)}).`}
+              </p>
             </div>
           </div>
         </div>
 
-        <input
-          type="range"
-          min={0}
-          max={exam.maxMarks}
-          step={1}
-          value={marks}
-          onChange={(e) => setMarks(Number(e.target.value))}
-          className="w-full h-2.5 rounded-lg accent-violet-500 cursor-pointer"
-        />
-
-        {/* Live Metrics */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-            <p className="text-xs text-slate-400">Predicted Percentile</p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">{prediction.percentile} %ile</p>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-            <p className="text-xs text-slate-400">Estimated All-India / State Rank</p>
-            <p className="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-1">
-              ~{prediction.estRank.toLocaleString("en-IN")}
-            </p>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-            <p className="text-xs text-slate-400">Difficulty Normalization</p>
-            <p className="text-sm font-semibold text-white mt-2">
-              {difficulty === "tough"
-                ? "+5.5% Tough-Shift Percentile Boost"
-                : difficulty === "easy"
-                ? "-5.0% Easy-Shift Inflation Factor"
-                : "Standard Baseline Curve"}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Custom College & Branch Watchlist */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Building className="h-5 w-5 text-sky-400" /> Target College &amp; Branch Watchlist ({exam.name})
-            </h2>
-            <p className="text-xs text-slate-400">
-              Add or remove colleges below—every mark change on the slider dynamically updates your admission probability.
-            </p>
-          </div>
-
-          {availableToAdd.length > 0 && (
-            <div className="flex items-center gap-2">
-              <select
-                value={collegeToAdd}
-                onChange={(e) => setCollegeToAdd(e.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
-              >
-                <option value="">+ Select college &amp; branch to add...</option>
-                {availableToAdd.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.college} — {c.branch}
-                  </option>
-                ))}
-              </select>
+        {/* College Filter & Search Row */}
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {(
+              [
+                { key: "all", label: `All (${counts.safe + counts.borderline + counts.reach})` },
+                { key: "safe", label: `Safe (${counts.safe})` },
+                { key: "borderline", label: `Borderline (${counts.borderline})` },
+                { key: "reach", label: `Reach (${counts.reach})` },
+              ] as const
+            ).map((tab) => (
               <button
+                key={tab.key}
                 type="button"
-                onClick={() => {
-                  if (!collegeToAdd) return;
-                  setWatchlistIds((prev) => [...prev, collegeToAdd]);
-                  setCollegeToAdd("");
-                }}
-                className="inline-flex items-center gap-1 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400 transition"
+                onClick={() => setStatusFilter(tab.key)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+                  statusFilter === tab.key
+                    ? "bg-emerald-400 text-black font-semibold"
+                    : "border border-white/10 bg-white/[0.03] text-zinc-300 hover:bg-white/10"
+                }`}
               >
-                <Plus className="h-3.5 w-3.5" /> Add
+                {tab.label}
               </button>
-            </div>
-          )}
+            ))}
+          </div>
+
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search college, branch, or city..."
+            className="w-full sm:w-64 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white placeholder-zinc-500 outline-none focus:border-white/35"
+          />
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          {activeWatchlist.map((col) => {
-            const delta = prediction.effectivePct - col.cutoffPct;
-            const status =
-              delta >= 3
-                ? { label: "High Chance (Safe)", badge: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", icon: CheckCircle2 }
-                : delta >= -3
-                ? { label: "Borderline / Competitive", badge: "bg-amber-500/15 text-amber-300 border-amber-500/30", icon: Sparkles }
-                : { label: `Need ~${Math.ceil(((col.cutoffPct - prediction.effectivePct) / 100) * exam.maxMarks)} more marks`, badge: "bg-rose-500/15 text-rose-300 border-rose-500/30", icon: AlertCircle };
-            const StatusIcon = status.icon;
-            const targetMarks = Math.round((col.cutoffPct / 100) * exam.maxMarks);
+        {/* College Cards Grid */}
+        <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+          {evaluatedColleges.map((col) => {
+            const badgeStyle =
+              col.status === "safe"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : col.status === "borderline"
+                ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                : "border-rose-500/30 bg-rose-500/10 text-rose-300";
 
             return (
-              <div key={col.id} className="relative rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setWatchlistIds((prev) => prev.filter((id) => id !== col.id))}
-                  aria-label="Remove college"
-                  className="absolute right-3 top-3 rounded-lg p-1 text-slate-500 hover:bg-slate-800 hover:text-rose-300"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-                <div className="pr-6">
-                  <h3 className="text-sm font-bold text-white">{col.college}</h3>
-                  <p className="text-xs text-indigo-300 font-medium">{col.branch} · {col.location}</p>
+              <div
+                key={col.id}
+                className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 flex flex-col justify-between gap-3 transition hover:border-white/20"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-white flex items-center gap-1.5">
+                        <Building className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+                        {col.college}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-zinc-300">{col.branch}</p>
+                    </div>
+                    <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize ${badgeStyle}`}>
+                      {col.status}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[11px] text-zinc-500">
+                    {col.location} • Est. Cutoff: {col.adjustedCutoff}%
+                  </p>
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${status.badge}`}>
-                    <StatusIcon className="h-3 w-3" /> {status.label}
+
+                <div className="flex items-center justify-between border-t border-white/10 pt-2.5 text-xs">
+                  <span className="inline-flex items-center gap-1 text-zinc-400">
+                    {col.status === "safe" ? (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : col.status === "borderline" ? (
+                      <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                    ) : (
+                      <AlertCircle className="h-3.5 w-3.5 text-rose-400" />
+                    )}
+                    {col.diffPct >= 0 ? `+${col.diffPct}% margin` : `${col.diffPct}% gap`}
                   </span>
-                  <span className="text-[11px] text-slate-400">Est. Cutoff: ~{targetMarks} marks</span>
+                  <span className="font-mono text-zinc-300">
+                    {col.marksDelta <= 0
+                      ? `${Math.abs(col.marksDelta)}m above`
+                      : `${col.marksDelta}m needed`}
+                  </span>
                 </div>
               </div>
             );
           })}
         </div>
+
+        {evaluatedColleges.length === 0 && (
+          <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center text-sm text-zinc-400">
+            No colleges match this filter right now. Try clearing search or switching status tabs.
+          </div>
+        )}
       </div>
+
+      {/* Add Custom College Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleAddCustomCollege}
+            className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0a0a0e] p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-white">Add Custom College</h2>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-zinc-400 mb-1">College Name</label>
+                <input
+                  type="text"
+                  required
+                  value={newCollegeName}
+                  onChange={(e) => setNewCollegeName(e.target.value)}
+                  placeholder="e.g., IIIT Hyderabad"
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white outline-none focus:border-white/35"
+                />
+              </div>
+              <div>
+                <label className="block text-zinc-400 mb-1">Branch</label>
+                <input
+                  type="text"
+                  required
+                  value={newBranchName}
+                  onChange={(e) => setNewBranchName(e.target.value)}
+                  placeholder="e.g., B.Tech CSE"
+                  className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white outline-none focus:border-white/35"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-zinc-400 mb-1">Cutoff Score %</label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={99}
+                    value={newCutoffPct}
+                    onChange={(e) => setNewCutoffPct(e.target.value)}
+                    className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white outline-none focus:border-white/35"
+                  />
+                </div>
+                <div>
+                  <label className="block text-zinc-400 mb-1">Location</label>
+                  <input
+                    type="text"
+                    value={newLocation}
+                    onChange={(e) => setNewLocation(e.target.value)}
+                    placeholder="City / State"
+                    className="w-full rounded-xl border border-white/15 bg-black/60 px-3 py-2 text-white outline-none focus:border-white/35"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="rounded-xl border border-white/10 px-4 py-2 text-xs text-zinc-300 hover:bg-white/5"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-zinc-200"
+              >
+                Save College
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

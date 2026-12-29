@@ -1,4 +1,5 @@
-﻿// ===== [SECTION: HOME / HomeDashboard] =====
+﻿import { ENABLE_STRIKE_AI } from "@/lib/features";
+// ===== [SECTION: HOME / HomeDashboard] =====
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -369,3 +370,4 @@ export function HomeDashboard({
   );
 }
 // ===== [END SECTION] =====
+

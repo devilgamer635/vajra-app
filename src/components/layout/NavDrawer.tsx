@@ -1,3 +1,4 @@
+﻿import { ENABLE_STRIKE_AI } from "@/lib/features";
 // ===== [SECTION: LAYOUT / NavDrawer] =====
 "use client";
 
@@ -34,7 +35,7 @@ const NAV_ITEMS = [
   { href: "/pyq", label: "PYQ Arena", icon: BookOpen },
   { href: "/mock", label: "Mock Arena", icon: Swords },
   { href: "/study-corner", label: "Study Corner", tag: "New", icon: Library },
-  { href: "/strike-ai", label: "Strike AI", tag: "AI", icon: Bot },
+  ...(ENABLE_STRIKE_AI ? [{ href: "/strike-ai", label: "Strike AI", tag: "AI", icon: Bot },] : []),
   { href: "/connect", label: "Connect", icon: MessageSquare },
   { href: "/settings", label: "Settings", icon: Settings },
   { href: "/about", label: "About Us", icon: Info },
@@ -105,7 +106,7 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
                     {profile.student_class === "Dropper"
                       ? "Dropper"
                       : `Class ${profile.student_class}`}{" "}
-                    · {profile.stream || "PCM"}
+                    Â· {profile.stream || "PCM"}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-slate-500 shrink-0" />
@@ -171,3 +172,4 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
   );
 }
 // ===== [END SECTION] =====
+
