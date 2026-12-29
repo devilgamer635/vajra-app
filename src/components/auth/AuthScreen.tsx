@@ -366,11 +366,11 @@ export function AuthScreen() {
 
       {/* Centered Glass Auth Card */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-10">
-        <div className="mb-7 flex flex-col items-center text-center max-w-md VIRTUS-fade-up">
+        <div className="mb-7 flex flex-col items-center text-center max-w-md animate-in fade-in slide-in-from-bottom-2 duration-300">
           <VajraLogo size="lg" className="mb-3 drop-shadow-[0_0_24px_rgba(56,189,248,0.28)]" />
           <p className="text-sm sm:text-[15px] font-medium tracking-tight text-zinc-300">Forged for those who aim higher.</p></div>
 
-        <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0B0C10]/90 backdrop-blur-2xl p-6 sm:p-8 shadow-[0_30px_90px_-25px_rgba(255,255,255,0.12)] VIRTUS-fade-up">
+        <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0B0C10]/90 backdrop-blur-2xl p-6 sm:p-8 shadow-[0_30px_90px_-25px_rgba(255,255,255,0.12)] animate-in fade-in slide-in-from-bottom-2 duration-300">
           <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
           {mode !== "google_onboarding" ? (
             <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/90 p-1 border border-white/[0.08]">

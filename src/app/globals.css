@@ -198,3 +198,17 @@ body {
 .vajra-celebrate {
   animation: vajraPopCelebrate 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+/* --- VIRTUS Smoothness & Polish --- */
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+button, a, select, input {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
