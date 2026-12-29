@@ -1,4 +1,4 @@
-// ===== [SECTION: APP / protected / strike_ai / page] =====
+﻿// ===== [SECTION: APP / protected / strike_ai / page] =====
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -15,7 +15,7 @@ interface Message {
 
 const STARTER_PROMPTS = [
   "Hey Strike! Help me plan a 2-hour revision block for Rotational Motion",
-  "A block slides down a rough incline of angle θ with friction μ. Find acceleration & min θ to slide.",
+  "A block slides down a rough incline of angle Î¸ with friction Î¼. Find acceleration & min Î¸ to slide.",
   "Compare SN1 vs SN2 reactions with stereochemistry and solvent rules",
 ];
 
@@ -25,7 +25,7 @@ export default function StrikeAiPage() {
       id: "welcome",
       role: "assistant",
       content:
-        "Hey! I am **Strike AI**, your JEE study partner on Vajra. Paste any Physics, Chemistry, or Maths question you are stuck on, ask for a concept breakdown, or tell me what chapter you are revising today.",
+        "Hey! I am **Strike AI**, your JEE study partner on VIRTUS. Paste any Physics, Chemistry, or Maths question you are stuck on, ask for a concept breakdown, or tell me what chapter you are revising today.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -76,7 +76,7 @@ export default function StrikeAiPage() {
         {
           id: "err_" + (Date.now() + 1),
           role: "assistant",
-          content: "Network hiccup while reaching Strike AI—please try again.",
+          content: "Network hiccup while reaching Strike AIâ€”please try again.",
         },
       ]);
     } finally {
@@ -162,7 +162,7 @@ export default function StrikeAiPage() {
 
         {loading && (
           <div className="flex items-center gap-2 text-xs text-cyan-300 px-2">
-            <Loader2 className="h-4 w-4 animate-spin" /> Strike AI is thinking…
+            <Loader2 className="h-4 w-4 animate-spin" /> Strike AI is thinkingâ€¦
           </div>
         )}
         <div ref={bottomRef} />

@@ -1,4 +1,4 @@
-// ===== [SECTION: LIB / AI / providerPool] =====
+﻿// ===== [SECTION: LIB / AI / providerPool] =====
 import { GoogleGenAI } from "@google/genai";
 
 export interface AiGenerateOptions {
@@ -128,8 +128,8 @@ export async function generateWithFailover(opts: AiGenerateOptions): Promise<str
         model: "google/gemini-2.0-flash-exp:free",
         opts: { ...opts, jsonMode: false },
         extraHeaders: {
-          "HTTP-Referer": "https://vajrajee.vercel.app",
-          "X-Title": "VAJRA JEE",
+          "HTTP-Referer": "https://virtusjee.vercel.app",
+          "X-Title": "VIRTUS JEE",
         },
       });
     } catch (err) {

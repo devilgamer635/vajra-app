@@ -1,4 +1,4 @@
-// ===== [SECTION: APP / root_layout] =====
+﻿// ===== [SECTION: APP / root_layout] =====
 import type { Metadata, Viewport } from "next";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -8,13 +8,13 @@ import { PwaRegistrar } from "../components/layout/PwaRegistrar";
 
 
 export const metadata: Metadata = {
-  title: "Vajra",
+  title: "VIRTUS",
   description:
     "Engineering entrance exam preparation platform for JEE Main, JEE Advanced, BITSAT, TG EAPCET, MHT CET & VITEEE.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Vajra",
+    title: "VIRTUS",
   },
 };
 
@@ -40,10 +40,11 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Sora:wght@500;600;700;800&display=swap"
         />
       </head>
-      <body className="min-h-dvh bg-[#070b16] font-sans antialiased vajra-facet-bg selection:bg-vajra-cyan/30 selection:text-white">
+      <body className="min-h-dvh bg-[#070b16] font-sans antialiased VIRTUS-facet-bg selection:bg-VIRTUS-cyan/30 selection:text-white">
         <PwaRegistrar />
         {children}
       </body>
     </html>
   );
 }
+

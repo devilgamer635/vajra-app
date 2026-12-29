@@ -1,4 +1,4 @@
-// ===== [SECTION: UI / SkeletonCrystal] =====
+﻿// ===== [SECTION: UI / SkeletonCrystal] =====
 "use client";
 
 import React from "react";
@@ -14,11 +14,11 @@ export function SkeletonCrystal({ className }: SkeletonCrystalProps) {
     <div
       aria-hidden="true"
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-vajra-ice/10 bg-white/[0.04]",
+        "relative overflow-hidden rounded-2xl border border-VIRTUS-ice/10 bg-white/[0.04]",
         className
       )}
     >
-      <div className="absolute inset-0 -translate-x-full animate-prism-shimmer bg-gradient-to-r from-transparent via-vajra-cyan/15 to-transparent" />
+      <div className="absolute inset-0 -translate-x-full animate-prism-shimmer bg-gradient-to-r from-transparent via-VIRTUS-cyan/15 to-transparent" />
     </div>
   );
 }

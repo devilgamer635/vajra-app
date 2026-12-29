@@ -1,4 +1,4 @@
-// ===== [SECTION: LIB / utils] =====
+﻿// ===== [SECTION: LIB / utils] =====
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -23,6 +23,6 @@ export function formatStudyDuration(totalMinutes: number): string {
 /** Maps a student-facing username to a valid Supabase Auth email internally */
 export function usernameToInternalEmail(username: string): string {
   const clean = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
-  return `${clean}@users.vajra.local`;
+  return `${clean}@users.VIRTUS.local`;
 }
 // ===== [END SECTION] =====

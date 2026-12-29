@@ -1,4 +1,4 @@
-// ===== [SECTION: APP / protected / settings / page] =====
+﻿// ===== [SECTION: APP / protected / settings / page] =====
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -85,7 +85,7 @@ export default function SettingsPage() {
   }, []);
 
   const loadAll = useCallback(async () => {
-    const local = loadSocialState("Student", "vajra");
+    const local = loadSocialState("Student", "VIRTUS");
     if (local.avatarDataUrl) setAvatarUrl(local.avatarDataUrl);
 
     try {
@@ -170,7 +170,7 @@ export default function SettingsPage() {
       const json = await res.json().catch(() => ({}));
       if (res.ok) {
         if (json.profile) setProfileData(json.profile as Profile);
-        const local = loadSocialState(nameInput.trim() || "Student", "vajra");
+        const local = loadSocialState(nameInput.trim() || "Student", "VIRTUS");
         saveSocialState({
           ...local,
           displayName: nameInput.trim() || local.displayName,
@@ -220,11 +220,11 @@ export default function SettingsPage() {
     if (mode === "id") {
       setCopiedId(ok);
       setTimeout(() => setCopiedId(false), 1800);
-      flash(ok ? "Unique Vajra ID copied" : "Could not copy ID", ok);
+      flash(ok ? "Unique VIRTUS ID copied" : "Could not copy ID", ok);
     } else {
       setCopiedRef(ok);
       setTimeout(() => setCopiedRef(false), 1800);
-      flash(ok ? "Referral ID copied — share with friends!" : "Could not copy ID", ok);
+      flash(ok ? "Referral ID copied â€” share with friends!" : "Could not copy ID", ok);
     }
   };
 
@@ -348,7 +348,7 @@ export default function SettingsPage() {
                 Settings &amp; Profile
               </h1>
               <p className="text-xs text-slate-400">
-                Academic setup, live stats, Unique Vajra ID, Refer &amp; Earn, and account control
+                Academic setup, live stats, Unique VIRTUS ID, Refer &amp; Earn, and account control
               </p>
             </div>
           </div>
@@ -371,7 +371,7 @@ export default function SettingsPage() {
       <section className="rounded-2xl border border-slate-800 bg-[#0D1424] p-4 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-display text-sm font-semibold text-white">
-            <BarChart3 className="h-4 w-4 text-cyan-400" /> Your Vajra Stats
+            <BarChart3 className="h-4 w-4 text-cyan-400" /> Your VIRTUS Stats
           </h2>
           {email && (
             <span className="text-[11px] text-slate-400 truncate max-w-[200px]">
@@ -382,7 +382,7 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-wider text-slate-400">Vajra Level</p>
+            <p className="text-[10px] uppercase tracking-wider text-slate-400">VIRTUS Level</p>
             <p
               className="mt-0.5 font-display text-sm sm:text-base font-bold"
               style={{ color: rank.current.color }}
@@ -482,7 +482,7 @@ export default function SettingsPage() {
               </button>
             )}
             <p className="text-[11px] text-slate-500">
-              Synced across your Vajra profile &amp; chats
+              Synced across your VIRTUS profile &amp; chats
             </p>
           </div>
         </div>
@@ -610,11 +610,11 @@ export default function SettingsPage() {
           </div>
         </form>
 
-        {/* Unique Vajra ID */}
+        {/* Unique VIRTUS ID */}
         <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> Your Unique Vajra ID
+              <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" /> Your Unique VIRTUS ID
             </p>
             <p className="mt-0.5 font-mono text-base font-bold text-white">
               {vajraId}
@@ -647,7 +647,7 @@ export default function SettingsPage() {
                 Refer &amp; Earn Diamonds
               </h2>
               <p className="text-xs text-slate-400">
-                Invite study peers using your Vajra ID to connect and earn bonus Diamonds
+                Invite study peers using your VIRTUS ID to connect and earn bonus Diamonds
               </p>
             </div>
           </div>
@@ -659,7 +659,7 @@ export default function SettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/90 px-3.5 py-2.5">
           <div>
             <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-              Your Referral / Vajra ID
+              Your Referral / VIRTUS ID
             </p>
             <p className="font-mono text-sm font-bold text-cyan-300">{vajraId}</p>
           </div>
@@ -688,7 +688,7 @@ export default function SettingsPage() {
             href="/connect"
             className="text-xs font-medium text-sky-400 hover:text-sky-300"
           >
-            Open Connect →
+            Open Connect â†’
           </Link>
         </div>
 
@@ -700,7 +700,7 @@ export default function SettingsPage() {
             type="text"
             value={friendIdInput}
             onChange={(e) => setFriendIdInput(e.target.value)}
-            placeholder="Enter friend Vajra ID (e.g. VJR-470702)"
+            placeholder="Enter friend VIRTUS ID (e.g. VJR-470702)"
             className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
           />
           <button
@@ -863,8 +863,8 @@ export default function SettingsPage() {
             </div>
 
             <p className="text-xs leading-relaxed text-slate-300">
-              All of your Vajra data — including solved PYQs, bookmarks, mock
-              history, Diamonds, streak, and profile — will be permanently
+              All of your VIRTUS data â€” including solved PYQs, bookmarks, mock
+              history, Diamonds, streak, and profile â€” will be permanently
               deleted. Type{" "}
               <span className="font-mono font-bold text-red-300">DELETE</span>{" "}
               below to confirm.
@@ -909,3 +909,4 @@ export default function SettingsPage() {
   );
 }
 // ===== [END SECTION] =====
+

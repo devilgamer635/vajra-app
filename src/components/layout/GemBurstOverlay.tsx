@@ -1,4 +1,4 @@
-// ===== [SECTION: LAYOUT / GemBurstOverlay] =====
+﻿// ===== [SECTION: LAYOUT / GemBurstOverlay] =====
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -21,7 +21,7 @@ export interface GemCreditEventDetail {
 
 export function emitGemCredit(detail: GemCreditEventDetail) {
   if (typeof window !== "undefined" && detail.awarded > 0) {
-    window.dispatchEvent(new CustomEvent("vajra:gem-credit", { detail }));
+    window.dispatchEvent(new CustomEvent("VIRTUS:gem-credit", { detail }));
   }
 }
 
@@ -42,8 +42,8 @@ export function GemBurstOverlay() {
       setToast({ ...custom.detail, id: Date.now() });
       setTimeout(() => setToast(null), 2900);
     };
-    window.addEventListener("vajra:gem-credit", handler);
-    return () => window.removeEventListener("vajra:gem-credit", handler);
+    window.addEventListener("VIRTUS:gem-credit", handler);
+    return () => window.removeEventListener("VIRTUS:gem-credit", handler);
   }, []);
 
   return (
@@ -79,7 +79,7 @@ export function GemBurstOverlay() {
 
             <div className="flex flex-col gap-0.5">
               <span className="flex items-center gap-1.5 font-mono text-sm font-bold text-cyan-200">
-                +{toast.awarded} {toast.label || "Vajra Diamonds"}
+                +{toast.awarded} {toast.label || "VIRTUS Diamonds"}
                 <Sparkles className="h-3.5 w-3.5 text-amber-400" />
               </span>
               {toast.isDiamond && (

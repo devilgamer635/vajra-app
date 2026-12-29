@@ -1,6 +1,6 @@
-// ===== [SECTION: CONFIG / theme.config] =====
+﻿// ===== [SECTION: CONFIG / theme.config] =====
 export const THEME_CONFIG = {
-  appName: "VAJRA",
+  appName: "VIRTUS",
   slogan: "Forged under pressure. Cut to perfection.",
   tagline: "Unbreakable. Brilliant. Yours.",
   footerText: "Made in India",

@@ -1,4 +1,4 @@
-// ===== [SECTION: PYQ / SubjectAnalysis] =====
+﻿// ===== [SECTION: PYQ / SubjectAnalysis] =====
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -111,7 +111,7 @@ export function SubjectAnalysis({
       .map((ch) => ({
         id: ch.id,
         name: ch.name,
-        shortLabel: ch.name.length > 22 ? `${ch.name.slice(0, 21)}…` : ch.name,
+        shortLabel: ch.name.length > 22 ? `${ch.name.slice(0, 21)}â€¦` : ch.name,
         pyqCount: countMap.get(ch.id) ?? 0,
         class_level: ch.class_level,
         weightage_pct: ch.weightage_pct,
@@ -152,15 +152,15 @@ export function SubjectAnalysis({
         <div>
           <Link
             href={`/pyq/${exam.slug}`}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-vajra-cyan transition mb-2"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-VIRTUS-cyan transition mb-2"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to {exam.name} Overview
           </Link>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-            {subject.name} — PYQ Analysis
+            {subject.name} â€” PYQ Analysis
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-400">
-            Window: <strong className="text-vajra-cyan">{activeRangeObj.label}</strong> ·{" "}
+            Window: <strong className="text-VIRTUS-cyan">{activeRangeObj.label}</strong> Â·{" "}
             <strong className="font-mono text-white">{scopedQuestions.length}</strong> PYQs in{" "}
             {subject.name} ({classFilter})
           </p>
@@ -175,7 +175,7 @@ export function SubjectAnalysis({
               className={cn(
                 "rounded-xl px-4 py-2 text-xs sm:text-sm font-display font-semibold transition-all",
                 classFilter === cls
-                  ? "bg-gradient-to-r from-vajra-cyan/25 to-vajra-blue/25 text-white shadow-neon-cyan"
+                  ? "bg-gradient-to-r from-VIRTUS-cyan/25 to-VIRTUS-blue/25 text-white shadow-neon-cyan"
                   : "text-slate-400 hover:text-white"
               )}
             >
@@ -372,7 +372,7 @@ export function SubjectAnalysis({
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-display text-base sm:text-lg font-semibold text-white">
-            <Layers className="h-4 w-4 text-vajra-cyan" /> Chapters ({visibleChapters.length})
+            <Layers className="h-4 w-4 text-VIRTUS-cyan" /> Chapters ({visibleChapters.length})
           </h2>
           <span className="text-xs text-slate-400">Click any chapter to launch PYQ practice</span>
         </div>
@@ -395,7 +395,7 @@ export function SubjectAnalysis({
                 <GlassCard
                   prismBorder={false}
                   shimmer={false}
-                  className="p-4 border border-white/10 hover:border-vajra-cyan/50 transition flex items-center justify-between gap-3"
+                  className="p-4 border border-white/10 hover:border-VIRTUS-cyan/50 transition flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -416,10 +416,10 @@ export function SubjectAnalysis({
 
                   <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <p className="font-mono text-base font-bold text-vajra-cyan">{ch.pyqCount}</p>
+                      <p className="font-mono text-base font-bold text-VIRTUS-cyan">{ch.pyqCount}</p>
                       <p className="text-[10px] uppercase tracking-wider text-slate-400">PYQs</p>
                     </div>
-                    <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-vajra-cyan group-hover:translate-x-0.5 transition-all" />
+                    <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-VIRTUS-cyan group-hover:translate-x-0.5 transition-all" />
                   </div>
                 </GlassCard>
               </Link>

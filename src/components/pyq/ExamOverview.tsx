@@ -1,4 +1,4 @@
-// ===== [SECTION: PYQ / ExamOverview] =====
+﻿// ===== [SECTION: PYQ / ExamOverview] =====
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -68,7 +68,7 @@ export function ExamOverview({ exam, subjects, questionStubs }: ExamOverviewProp
       <div>
         <Link
           href="/pyq"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-vajra-cyan transition mb-2"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-VIRTUS-cyan transition mb-2"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Exams
         </Link>
@@ -92,7 +92,7 @@ export function ExamOverview({ exam, subjects, questionStubs }: ExamOverviewProp
       {/* Step 2: Year-Range Selector (Remembered across the flow) */}
       <GlassCard prismBorder={false} shimmer={false} glowColor="none" className="p-5 border border-white/10">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">
-          <CalendarRange className="h-4 w-4 text-vajra-cyan" /> Select Year Range (Remembered for Subject & Chapters)
+          <CalendarRange className="h-4 w-4 text-VIRTUS-cyan" /> Select Year Range (Remembered for Subject & Chapters)
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -106,7 +106,7 @@ export function ExamOverview({ exam, subjects, questionStubs }: ExamOverviewProp
                 className={cn(
                   "rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium transition-all border",
                   active
-                    ? "border-vajra-cyan bg-vajra-cyan/15 text-white shadow-neon-cyan"
+                    ? "border-VIRTUS-cyan bg-VIRTUS-cyan/15 text-white shadow-neon-cyan"
                     : "border-white/10 bg-slate-950/60 text-slate-400 hover:text-white hover:border-white/25"
                 )}
               >
@@ -138,7 +138,7 @@ export function ExamOverview({ exam, subjects, questionStubs }: ExamOverviewProp
                 <GlassCard
                   prismBorder={false}
                   shimmer={false}
-                  className="p-5 border border-white/10 hover:border-vajra-cyan/50 transition flex items-center justify-between gap-4"
+                  className="p-5 border border-white/10 hover:border-VIRTUS-cyan/50 transition flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3.5">
                     <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-sky-400/25 bg-sky-500/10">
@@ -151,7 +151,7 @@ export function ExamOverview({ exam, subjects, questionStubs }: ExamOverviewProp
                       </p>
                     </div>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-vajra-cyan shrink-0 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight className="h-4 w-4 text-VIRTUS-cyan shrink-0 group-hover:translate-x-1 transition-transform" />
                 </GlassCard>
               </Link>
             );

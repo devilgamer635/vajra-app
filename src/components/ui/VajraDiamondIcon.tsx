@@ -1,4 +1,4 @@
-// ===== [SECTION: UI / VajraDiamondIcon] =====
+﻿// ===== [SECTION: UI / VajraDiamondIcon] =====
 import React from "react";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export function VajraDiamondIcon({ className }: VajraDiamondIconProps) {
           <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.25" />
         </linearGradient>
       </defs>
-      {/* Outer faceted vajra crystal */}
+      {/* Outer faceted VIRTUS crystal */}
       <polygon
         points="14,2 24,10 14,26 4,10"
         fill="url(#vajraDiamondCore)"

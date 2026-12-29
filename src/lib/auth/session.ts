@@ -1,4 +1,4 @@
-// ===== [SECTION: LIB / cached_session] =====
+﻿// ===== [SECTION: LIB / cached_session] =====
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +11,7 @@ const getCachedProfileById = unstable_cache(
     const { data } = await admin.from("profiles").select("*").eq("id", userId).single();
     return (data as Profile) ?? null;
   },
-  ["vajra-user-profile-v1"],
+  ["VIRTUS-user-profile-v1"],
   { revalidate: 60 }
 );
 
@@ -31,3 +31,4 @@ export const getCachedUserAndProfile = cache(async () => {
   return { user, profile };
 });
 // ===== [END SECTION] =====
+

@@ -1,4 +1,4 @@
-// ===== [SECTION: LIB / vajra / socialStorage] =====
+﻿// ===== [SECTION: LIB / VIRTUS / socialStorage] =====
 export interface VajraFriend {
   id: string;
   vajraId: string;
@@ -53,7 +53,7 @@ export function loadSocialState(fallbackName: string, userSeed: string): LocalUs
     coachingName: "",
     studentClass: "12th",
     avatarDataUrl: "",
-    vajraId: makeUniqueVajraId(userSeed || fallbackName || "vajra"),
+    vajraId: makeUniqueVajraId(userSeed || fallbackName || "VIRTUS"),
     dailyGoal: 20,
     extraFocusMinutes: 0,
     friends: [],
@@ -92,9 +92,10 @@ export function saveSocialState(state: LocalUserPrefs) {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    window.dispatchEvent(new Event("vajra-social-updated"));
+    window.dispatchEvent(new Event("VIRTUS-social-updated"));
   } catch {
     // ignore storage quota errors
   }
 }
 // ===== [END SECTION] =====
+

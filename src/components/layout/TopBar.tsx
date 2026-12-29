@@ -39,8 +39,8 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
       });
     };
 
-    window.addEventListener("vajra:gem-credit", handler);
-    return () => window.removeEventListener("vajra:gem-credit", handler);
+    window.addEventListener("VIRTUS:gem-credit", handler);
+    return () => window.removeEventListener("VIRTUS:gem-credit", handler);
   }, []);
 
   return (
@@ -71,14 +71,14 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
           </button>
         </div>
 
-        {/* Center: Clean VAJRA Wordmark Only */}
+        {/* Center: Clean VIRTUS Wordmark Only */}
         <div className="flex justify-center">
           <Link
             href="/home"
-            aria-label="VAJRA Home"
+            aria-label="VIRTUS Home"
             className="font-display text-base sm:text-lg font-extrabold tracking-[0.26em] text-white hover:opacity-85 transition"
           >
-            VAJRA
+            VIRTUS
           </Link>
         </div>
 
@@ -86,7 +86,7 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
         <div className="flex items-center justify-end">
           <Link
             href="/settings"
-            title="Vajra Diamonds"
+            title="VIRTUS Diamonds"
             className="flex items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 hover:border-white/25 hover:bg-white/[0.08] transition"
           >
             <VajraDiamondIcon className="h-4 w-4" />
@@ -100,3 +100,4 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
   );
 }
 // ===== [END SECTION] =====
+

@@ -1,4 +1,4 @@
-// ===== [SECTION: UI / GlassCard] =====
+﻿// ===== [SECTION: UI / GlassCard] =====
 "use client";
 
 import React from "react";
@@ -25,8 +25,8 @@ export function GlassCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.24, ease: "easeOut" }}
       className={cn(
-        "group relative overflow-hidden rounded-2xl vajra-glass transition-colors duration-200",
-        prismBorder && "vajra-prism-border",
+        "group relative overflow-hidden rounded-2xl VIRTUS-glass transition-colors duration-200",
+        prismBorder && "VIRTUS-prism-border",
         className
       )}
       {...props}

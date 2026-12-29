@@ -1,4 +1,4 @@
-// ===== [SECTION: APP / protected / practice / page] =====
+﻿// ===== [SECTION: APP / protected / practice / page] =====
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -43,7 +43,7 @@ export default function NetworkCommunityPage() {
   const [currentUserVajraId, setCurrentUserVajraId] = useState<string>("");
 
   useEffect(() => {
-    const prefs = loadSocialState("Student", "vajra");
+    const prefs = loadSocialState("Student", "VIRTUS");
     setCurrentUserVajraId(prefs.vajraId);
     try {
       const savedLikes = localStorage.getItem(LIKED_LOCAL_KEY);
@@ -77,7 +77,7 @@ export default function NetworkCommunityPage() {
     e.preventDefault();
     if (!title.trim() || !questionBody.trim() || submitting) return;
     setSubmitting(true);
-    const prefs = loadSocialState("Student", "vajra");
+    const prefs = loadSocialState("Student", "VIRTUS");
 
     try {
       const res = await fetch("/api/tough-questions", {
@@ -156,7 +156,7 @@ export default function NetworkCommunityPage() {
   const handleAddThought = async (postId: string) => {
     const text = (thoughtDrafts[postId] || "").trim();
     if (!text) return;
-    const prefs = loadSocialState("Student", "vajra");
+    const prefs = loadSocialState("Student", "VIRTUS");
     setThoughtDrafts((prev) => ({ ...prev, [postId]: "" }));
 
     const res = await fetch("/api/tough-questions", {
@@ -362,7 +362,7 @@ export default function NetworkCommunityPage() {
                         {post.subject}
                       </span>
                       <span className="text-slate-400">{post.chapter}</span>
-                      <span className="text-slate-600">·</span>
+                      <span className="text-slate-600">Â·</span>
                       <span className="text-slate-400">by {post.author_name}</span>
                     </div>
                     <h2 className="text-base sm:text-lg font-bold text-white">{post.title}</h2>
@@ -456,3 +456,4 @@ export default function NetworkCommunityPage() {
   );
 }
 // ===== [END SECTION] =====
+

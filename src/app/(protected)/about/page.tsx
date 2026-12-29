@@ -1,4 +1,4 @@
-// ===== [SECTION: APP / protected / about / page] =====
+﻿// ===== [SECTION: APP / protected / about / page] =====
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -27,7 +27,7 @@ const FEATURES = [
     title: "Exam-Authentic Mock Arena",
     href: "/mock",
     cta: "Open Mock Arena",
-    body: "Configure custom or full-length tests across JEE Main (NTA), JEE Advanced, BITSAT, VITEEE, MHT CET & TG EAPCET—complete with pre-test briefings, locked CBT mode, and deep post-test analytics.",
+    body: "Configure custom or full-length tests across JEE Main (NTA), JEE Advanced, BITSAT, VITEEE, MHT CET & TG EAPCETâ€”complete with pre-test briefings, locked CBT mode, and deep post-test analytics.",
   },
   {
     icon: Library,
@@ -41,7 +41,7 @@ const FEATURES = [
     title: "Tough Qs Network",
     href: "/practice",
     cta: "Explore Tough Qs",
-    body: "Stuck on a tricky problem? Post it to the shared student feed so peers across Vajra can inspect it, share approaches, and jump straight into Connect to discuss together.",
+    body: "Stuck on a tricky problem? Post it to the shared student feed so peers across VIRTUS can inspect it, share approaches, and jump straight into Connect to discuss together.",
   },
   {
     icon: Bot,
@@ -55,7 +55,7 @@ const FEATURES = [
     title: "Academic Profile & Connect",
     href: "/settings",
     cta: "Manage Profile",
-    body: "Set your Class, Stream, and Targeted Exams in Settings, copy your Unique Vajra ID to add study partners, and collaborate in real-time study rooms inside Connect.",
+    body: "Set your Class, Stream, and Targeted Exams in Settings, copy your Unique VIRTUS ID to add study partners, and collaborate in real-time study rooms inside Connect.",
   },
 ];
 
@@ -75,13 +75,13 @@ export default function AboutPage() {
 
         <div className="space-y-2 pt-1">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-0.5 text-[11px] font-mono font-semibold uppercase tracking-wider text-sky-300">
-            <Sparkles className="h-3.5 w-3.5" /> About Vajra
+            <Sparkles className="h-3.5 w-3.5" /> About VIRTUS
           </span>
           <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-white">
             Your Focused Engineering Entrance Workspace
           </h1>
           <p className="max-w-3xl text-xs sm:text-base leading-relaxed text-slate-300">
-            Vajra brings together chapter-analyzed PYQs, exam-authentic CBT mocks, active revision tools, AI doubt-solving, and peer study rooms in one fast, distraction-free platform.
+            VIRTUS brings together chapter-analyzed PYQs, exam-authentic CBT mocks, active revision tools, AI doubt-solving, and peer study rooms in one fast, distraction-free platform.
           </p>
         </div>
       </div>
@@ -142,7 +142,7 @@ export default function AboutPage() {
               <strong className="text-white">Mock Arena &amp; Focus Rewards</strong> credited upon completing tests and study sessions.
             </li>
             <li>
-              <strong className="text-white">Refer &amp; Earn</strong> by sharing your Unique Vajra ID from{" "}
+              <strong className="text-white">Refer &amp; Earn</strong> by sharing your Unique VIRTUS ID from{" "}
               <Link href="/settings" className="text-cyan-300 underline">
                 Settings
               </Link>{" "}
@@ -165,11 +165,11 @@ export default function AboutPage() {
               <Link href="/connect" className="text-sky-400 underline">
                 Connect
               </Link>{" "}
-              to copy your Unique Vajra ID (e.g.{" "}
+              to copy your Unique VIRTUS ID (e.g.{" "}
               <span className="font-mono text-white">VJR-XXXXXX</span>).
             </li>
             <li>
-              Send a friend request using a classmate&apos;s Vajra ID—once accepted, direct chat unlocks immediately.
+              Send a friend request using a classmate&apos;s VIRTUS IDâ€”once accepted, direct chat unlocks immediately.
             </li>
             <li>
               Create focused study groups or jump into the shared{" "}

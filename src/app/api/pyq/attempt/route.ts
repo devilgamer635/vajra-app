@@ -1,4 +1,4 @@
-// ===== [SECTION: API / pyq_attempt] =====
+﻿// ===== [SECTION: API / pyq_attempt] =====
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
   }
 
 
-  // Credit 1 Vajra Diamond on first-time correct PYQ solve (deduplicated per question)
+  // Credit 1 VIRTUS Diamond on first-time correct PYQ solve (deduplicated per question)
   const gemResult = isCorrect
     ? await creditVajraGems({
         userId: user.id,

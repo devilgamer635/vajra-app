@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 
 export const revalidate = 3600; // Cache for 1 hour to protect free-tier quota
 
@@ -52,8 +52,8 @@ export async function GET() {
       exam: "MHT CET / COMEDK / KCET / VITEEE",
       category: "Multi-Exam",
       status: "Parallel Windows",
-      headline: "Key State & Private Engineering Entrances (Apr–May Window)",
-      insight: "Zero negative marking in MHT CET, COMEDK, KCET & VITEEE—practice 1-minute-per-question speed sprints inside VAJRA Mock Arena.",
+      headline: "Key State & Private Engineering Entrances (Aprâ€“May Window)",
+      insight: "Zero negative marking in MHT CET, COMEDK, KCET & VITEEEâ€”practice 1-minute-per-question speed sprints inside VIRTUS Mock Arena.",
       updatedAt: today,
     },
   ];

@@ -1,4 +1,4 @@
-// ===== [SECTION: APP / protected / study-corner / timer / page] =====
+﻿// ===== [SECTION: APP / protected / study-corner / timer / page] =====
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -41,7 +41,7 @@ export default function DedicatedTimerPage() {
 
   const logFocusedMinutes = (mins: number) => {
     if (mins <= 0) return;
-    const prefs = loadSocialState("Student", "vajra");
+    const prefs = loadSocialState("Student", "VIRTUS");
     saveSocialState({
       ...prefs,
       extraFocusMinutes: (prefs.extraFocusMinutes ?? 0) + mins,
@@ -250,3 +250,5 @@ export default function DedicatedTimerPage() {
   );
 }
 // ===== [END SECTION] =====
+
+

@@ -1,4 +1,4 @@
-// ===== [SECTION: AUTH / AuthScreen] =====
+﻿// ===== [SECTION: AUTH / AuthScreen] =====
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -55,158 +55,38 @@ interface GoogleButtonProps {
 }
 
 function GoogleDirectButton({ mode, onError, onBusy }: GoogleButtonProps) {
-  const btnContainerRef = useRef<HTMLDivElement | null>(null);
-  const clientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "").trim();
-  const [gsiReady, setGsiReady] = useState(false);
-
-  useEffect(() => {
-    if (!clientId || typeof window === "undefined") return;
-    let cancelled = false;
-
-    async function mountGoogleButton() {
-      try {
-        await new Promise<void>((resolve, reject) => {
-          const existing = document.getElementById("google-gsi-sdk") as HTMLScriptElement | null;
-          if (existing) {
-            if ((window as unknown as { google?: { accounts?: { id?: unknown } } }).google?.accounts?.id) {
-              return resolve();
-            }
-            existing.addEventListener("load", () => resolve(), { once: true });
-            existing.addEventListener("error", () => reject(new Error("GSI load failed")), { once: true });
-            return;
-          }
-          const script = document.createElement("script");
-          script.id = "google-gsi-sdk";
-          script.src = "https://accounts.google.com/gsi/client";
-          script.async = true;
-          script.defer = true;
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error("GSI load failed"));
-          document.head.appendChild(script);
-        });
-
-        if (cancelled || !btnContainerRef.current) return;
-
-        const { rawNonce, hashedNonce } = await generateNoncePair();
-        const googleApi = (
-          window as unknown as {
-            google?: {
-              accounts?: {
-                id?: {
-                  initialize: (cfg: Record<string, unknown>) => void;
-                  renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
-                };
-              };
-            };
-          }
-        ).google;
-
-        if (!googleApi?.accounts?.id) return;
-
-        googleApi.accounts.id.initialize({
-          client_id: clientId,
-          nonce: hashedNonce,
-          ux_mode: "popup",
-          callback: async (response: { credential?: string }) => {
-            if (!response?.credential) return;
-            onError("");
-            onBusy(true, "Signing in with Google...");
-            try {
-              const supabase = createClient();
-              let { error } = await supabase.auth.signInWithIdToken({
-                provider: "google",
-                token: response.credential,
-                nonce: rawNonce,
-              });
-              // Fallback without nonce if Skip Nonce Checks is enabled in Supabase
-              if (error && /nonce/i.test(error.message)) {
-                const retry = await supabase.auth.signInWithIdToken({
-                  provider: "google",
-                  token: response.credential,
-                });
-                error = retry.error;
-              }
-              if (error) {
-                onError(`Google Sign-In error: ${error.message}`);
-                onBusy(false, null);
-                return;
-              }
-              await fetch("/api/auth/google-bootstrap", { method: "POST" });
-              window.location.assign("/home");
-            } catch {
-              onError("Network error completing Google Sign-In.");
-              onBusy(false, null);
-            }
-          },
-        });
-
-        btnContainerRef.current.innerHTML = "";
-        const width = Math.min(380, Math.max(260, btnContainerRef.current.offsetWidth || 340));
-        googleApi.accounts.id.renderButton(btnContainerRef.current, {
-          type: "standard",
-          theme: "filled_black",
-          size: "large",
-          shape: "rectangular",
-          text: mode === "signup" ? "signup_with" : "continue_with",
-          width,
-        });
-        setGsiReady(true);
-      } catch {
-        setGsiReady(false);
-      }
-    }
-
-    void mountGoogleButton();
-    return () => {
-      cancelled = true;
-    };
-  }, [clientId, mode, onBusy, onError]);
-
-  const handleLegacyOAuth = async () => {
+  const handleOAuth = async () => {
     onError("");
+    onBusy(true, "Redirecting to Google...");
     const supabase = createClient();
     const redirectTo = `${window.location.origin}/auth/callback`;
-    const { data, error } = await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo },
+      options: {
+        redirectTo,
+        queryParams: {
+          prompt: "select_account",
+        },
+      },
     });
     if (error) {
       onError(`Google Sign-In error: ${error.message}`);
-      return;
+      onBusy(false, null);
     }
-    if (data?.url) window.location.href = data.url;
   };
 
-  if (clientId) {
-    return (
-      <div className="w-full space-y-2">
-        <div
-          ref={btnContainerRef}
-          style={{ colorScheme: "dark" }} className="flex min-h-[44px] w-full items-center justify-center rounded-xl overflow-hidden bg-[#131314] border border-white/10"
-        />
-        {!gsiReady && (
-          <div className="flex h-11 w-full items-center justify-center rounded-xl border border-white/10 bg-slate-900/70 text-xs text-slate-400">
-            <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin text-sky-400" />
-            Loading Google Sign-In...
-          </div>
-        )}
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-2">
-      <button
-        type="button"
-        onClick={handleLegacyOAuth}
-        className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/10 bg-slate-900/80 px-4 py-2.5 text-sm font-medium text-slate-100 hover:bg-slate-800 hover:border-sky-400/30 active:scale-[0.99] transition-all"
-      >
-        <GoogleIcon />
-        {mode === "signup" ? "Sign Up with Google" : "Continue with Google"}
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={handleOAuth}
+      className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-sm font-medium text-white transition-all duration-150 hover:border-cyan-400/40 hover:bg-white/[0.08] active:scale-[0.98]"
+    >
+      <GoogleIcon />
+      {mode === "signup" ? "Sign up with Google" : "Continue with Google"}
+    </button>
   );
 }
+
 
 export function AuthScreen() {
   const searchParams = useSearchParams();
@@ -409,7 +289,7 @@ export function AuthScreen() {
         return;
       }
 
-      setStatusMessage(`ID ${data.userCode} ready · Loading workspace...`);
+      setStatusMessage(`ID ${data.userCode} ready Â· Loading workspace...`);
       const supabase = createClient();
       await supabase.auth.signInWithPassword({
         email: data.internalEmail,
@@ -486,11 +366,11 @@ export function AuthScreen() {
 
       {/* Centered Glass Auth Card */}
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 py-10">
-        <div className="mb-7 flex flex-col items-center text-center max-w-md vajra-fade-up">
+        <div className="mb-7 flex flex-col items-center text-center max-w-md VIRTUS-fade-up">
           <VajraLogo size="lg" className="mb-3 drop-shadow-[0_0_24px_rgba(56,189,248,0.28)]" />
           <p className="text-sm sm:text-[15px] font-medium tracking-tight text-zinc-300">Forged for those who aim higher.</p></div>
 
-        <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0B0C10]/90 backdrop-blur-2xl p-6 sm:p-8 shadow-[0_30px_90px_-25px_rgba(255,255,255,0.12)] vajra-fade-up">
+        <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0B0C10]/90 backdrop-blur-2xl p-6 sm:p-8 shadow-[0_30px_90px_-25px_rgba(255,255,255,0.12)] VIRTUS-fade-up">
           <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
           {mode !== "google_onboarding" ? (
             <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/90 p-1 border border-white/[0.08]">
@@ -625,7 +505,7 @@ export function AuthScreen() {
               />
 
               <p className="pt-2 text-center text-xs text-slate-400">
-                New to VAJRA?{" "}
+                New to VIRTUS?{" "}
                 <button
                   type="button"
                   onClick={() => switchMode("signup")}
@@ -865,7 +745,7 @@ export function AuthScreen() {
       </main>
 
       <footer className="relative z-10 py-5 text-center text-xs text-slate-500">
-        Made in India <span className="text-pink-400">♥</span>
+        Made in India <span className="text-pink-400">â™¥</span>
       </footer>
     </div>
   );
@@ -882,3 +762,4 @@ function GoogleIcon() {
   );
 }
 // ===== [END SECTION] =====
+

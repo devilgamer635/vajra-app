@@ -1,4 +1,4 @@
-// ===== [SECTION: AUTH / oauth_callback] =====
+﻿// ===== [SECTION: AUTH / oauth_callback] =====
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,8 +26,8 @@ export async function GET(request: Request) {
           (data.user.user_metadata?.full_name as string) ||
           (data.user.user_metadata?.name as string) ||
           data.user.email?.split("@")[0] ||
-          "Vajra Student";
-        const cleanFullName = rawName.trim().slice(0, 60) || "Vajra Student";
+          "VIRTUS Student";
+        const cleanFullName = rawName.trim().slice(0, 60) || "VIRTUS Student";
         const baseHandle = (data.user.email?.split("@")[0] || "student")
           .toLowerCase()
           .replace(/[^a-z0-9._]/g, "")
