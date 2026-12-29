@@ -1,6 +1,6 @@
-﻿import { ENABLE_STRIKE_AI } from "@/lib/features";
+﻿"use client";
+import { ENABLE_STRIKE_AI } from "@/lib/features";
 // ===== [SECTION: LAYOUT / NavDrawer] =====
-"use client";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -172,4 +172,5 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
   );
 }
 // ===== [END SECTION] =====
+
 
