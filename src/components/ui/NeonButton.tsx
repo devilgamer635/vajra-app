@@ -15,7 +15,7 @@ const variantStyles = {
   primary:
     "bg-sky-500/20 text-white border border-sky-400/45 hover:bg-sky-500/30 hover:border-sky-300/60",
   secondary:
-    "bg-slate-900/80 text-slate-100 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-400/40",
+    "bg-zinc-950/85 text-slate-100 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-400/40",
   success:
     "bg-emerald-500/15 text-emerald-200 border border-emerald-400/40 hover:bg-emerald-500/25",
   danger:

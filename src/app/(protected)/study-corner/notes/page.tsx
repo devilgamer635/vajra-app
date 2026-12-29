@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -321,7 +321,7 @@ export default function DedicatedShortNotesPage() {
             <select
               value={noteSubject}
               onChange={(e) => setNoteSubject(e.target.value as NoteSubject)}
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+              className="w-full rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
             >
               <option value="Physics">Physics</option>
               <option value="Chemistry">Chemistry</option>
@@ -334,7 +334,7 @@ export default function DedicatedShortNotesPage() {
             <select
               value={chapterSlug}
               onChange={(e) => setChapterSlug(e.target.value)}
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+              className="w-full rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
             >
               {chapterOptions.map((ch) => (
                 <option key={ch.slug} value={ch.slug}>
@@ -349,7 +349,7 @@ export default function DedicatedShortNotesPage() {
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as NoteCategory)}
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
+              className="w-full rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
             >
               <option value="Formula Shortcut">Formula Shortcut</option>
               <option value="Silly / Calculation Mistake">Silly / Calculation Mistake</option>
@@ -365,7 +365,7 @@ export default function DedicatedShortNotesPage() {
           value={noteTitle}
           onChange={(e) => setNoteTitle(e.target.value)}
           placeholder="Title (e.g. Forgot 2m_e c^2 term in positron emission Q-value)"
-          className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+          className="w-full rounded-xl border border-slate-800 bg-black px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
         />
 
         <textarea
@@ -374,7 +374,7 @@ export default function DedicatedShortNotesPage() {
           value={noteBody}
           onChange={(e) => setNoteBody(e.target.value)}
           placeholder="Write key takeaway, step-by-step fix, or formula (one point per line)..."
-          className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+          className="w-full rounded-xl border border-slate-800 bg-black px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
         />
 
         <div className="flex justify-end">
@@ -454,7 +454,7 @@ export default function DedicatedShortNotesPage() {
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-md bg-slate-900 border border-slate-700 px-2 py-0.5 text-[10px] font-semibold text-slate-200">
+                    <span className="rounded-md bg-zinc-950 border border-slate-700 px-2 py-0.5 text-[10px] font-semibold text-slate-200">
                       {note.subject}
                     </span>
                     <span

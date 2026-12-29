@@ -59,7 +59,7 @@ export function NumericalKeypad({
             const cleaned = e.target.value.replace(/[^0-9.\-]/g, "");
             onChange(cleaned);
           }}
-          className="w-full rounded-xl border border-slate-700 bg-slate-950/90 px-3.5 py-2 text-center text-base font-mono font-semibold tracking-wider text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none disabled:opacity-60"
+          className="w-full rounded-xl border border-slate-700 bg-black/90 px-3.5 py-2 text-center text-base font-mono font-semibold tracking-wider text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none disabled:opacity-60"
         />
         {value && !disabled && (
           <button
@@ -72,7 +72,7 @@ export function NumericalKeypad({
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-slate-950/75 p-2">
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-black/75 p-2">
         {KEYS.flat().map((k) => (
           <button
             key={k}
@@ -80,7 +80,7 @@ export function NumericalKeypad({
             disabled={disabled}
             onClick={() => handleKey(k)}
             className={cn(
-              "h-9 rounded-lg border border-slate-800 bg-slate-900 text-sm font-mono font-semibold text-white hover:border-sky-400/50 hover:bg-slate-800 active:scale-95 transition disabled:opacity-40"
+              "h-9 rounded-lg border border-slate-800 bg-zinc-950 text-sm font-mono font-semibold text-white hover:border-sky-400/50 hover:bg-slate-800 active:scale-95 transition disabled:opacity-40"
             )}
           >
             {k}
@@ -91,7 +91,7 @@ export function NumericalKeypad({
           type="button"
           disabled={disabled}
           onClick={handleBackspace}
-          className="col-span-2 h-9 flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 text-xs font-medium text-slate-200 hover:border-slate-700 hover:bg-slate-800 active:scale-95 transition disabled:opacity-40"
+          className="col-span-2 h-9 flex items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-zinc-950 text-xs font-medium text-slate-200 hover:border-slate-700 hover:bg-slate-800 active:scale-95 transition disabled:opacity-40"
         >
           <Delete className="w-3.5 h-3.5" />
           Backspace

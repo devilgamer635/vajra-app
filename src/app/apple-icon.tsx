@@ -14,7 +14,7 @@ export default function AppleIcon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #070C18 0%, #0F172A 100%)",
+          background: "linear-gradient(135deg, #070C18 0%, #111115 100%)",
         }}
       >
         <svg width="132" height="132" viewBox="0 0 40 40" fill="none">

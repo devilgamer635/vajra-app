@@ -10,17 +10,17 @@
 @tailwind utilities;
 
 :root {
-  --vajra-bg-start: #050811;
-  --vajra-bg-end: #090f1f;
-  --vajra-surface: rgba(15, 23, 42, 0.72);
-  --vajra-surface-hover: rgba(30, 41, 59, 0.82);
+  --vajra-bg-start: #000000;
+  --vajra-bg-end: #050507;
+  --vajra-surface: rgba(12, 12, 15, 0.82);
+  --vajra-surface-hover: rgba(24, 24, 30, 0.90);
   --vajra-cyan: #38bdf8;
   --vajra-violet: #818cf8;
   --vajra-blue: #3b82f6;
   --vajra-pink: #f472b6;
   --vajra-green: #34d399;
   --vajra-amber: #f59e0b;
-  --vajra-ice: #f1f5f9;
+  --vajra-ice: #ffffff;
 }
 
 * {
@@ -29,7 +29,7 @@
 
 html {
   height: 100%;
-  background-color: #070b16;
+  background-color: #000000;
   color-scheme: dark;
   overscroll-behavior-y: none;
 }
@@ -37,7 +37,7 @@ html {
 body {
   min-height: 100dvh;
   margin: 0;
-  background-color: #070b16;
+  background-color: #000000;
   background-image: linear-gradient(165deg, var(--vajra-bg-start) 0%, var(--vajra-bg-end) 100%);
   color: var(--vajra-ice);
   overflow-x: hidden;
@@ -49,7 +49,7 @@ body {
   background: var(--vajra-surface);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: 0 8px 28px -8px rgba(0, 0, 0, 0.55);
 }
 
@@ -71,7 +71,7 @@ body {
 }
 
 .vajra-facet-bg {
-  background-color: #070b16;
+  background-color: #000000;
   background-image:
     radial-gradient(circle at 15% 12%, rgba(56, 189, 248, 0.05) 0%, transparent 45%),
     radial-gradient(circle at 85% 20%, rgba(129, 140, 248, 0.05) 0%, transparent 45%),
@@ -211,4 +211,17 @@ button, a, select, input {
   transition-property: color, background-color, border-color, opacity, transform;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* --- VIRTUS-neon-ambient --- */
+body {
+  background-color: #000000 !important;
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 85% 10%, rgba(129, 140, 248, 0.08) 0%, transparent 40%),
+    linear-gradient(180deg, #000000 0%, #050507 100%) !important;
+  background-attachment: fixed;
+}
+.vajra-glass:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 0 24px -6px rgba(56, 189, 248, 0.18), 0 12px 32px -10px rgba(0, 0, 0, 0.85);
 }

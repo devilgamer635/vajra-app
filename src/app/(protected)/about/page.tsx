@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: APP / protected / about / page] =====
+// ===== [SECTION: APP / protected / about / page] =====
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -27,7 +27,7 @@ const FEATURES = [
     title: "Exam-Authentic Mock Arena",
     href: "/mock",
     cta: "Open Mock Arena",
-    body: "Configure custom or full-length tests across JEE Main (NTA), JEE Advanced, BITSAT, VITEEE, MHT CET & TG EAPCETâ€”complete with pre-test briefings, locked CBT mode, and deep post-test analytics.",
+    body: "Configure custom or full-length tests across JEE Main (NTA), JEE Advanced, BITSAT, VITEEE, MHT CET & TG EAPCET—complete with pre-test briefings, locked CBT mode, and deep post-test analytics.",
   },
   {
     icon: Library,
@@ -169,7 +169,7 @@ export default function AboutPage() {
               <span className="font-mono text-white">VJR-XXXXXX</span>).
             </li>
             <li>
-              Send a friend request using a classmate&apos;s VIRTUS IDâ€”once accepted, direct chat unlocks immediately.
+              Send a friend request using a classmate&apos;s VIRTUS ID—once accepted, direct chat unlocks immediately.
             </li>
             <li>
               Create focused study groups or jump into the shared{" "}

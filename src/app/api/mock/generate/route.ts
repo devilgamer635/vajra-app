@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MOCK_EXAM_PATTERNS } from "@/config/mock.config";
-import { generateWithFailover } from "@/lib/ai/providerPool";
+import { generateProceduralQuestions } from "@/lib/mock/proceduralEngine";
 import type {
   MockDifficulty,
   MockOptionItem,
@@ -38,199 +38,28 @@ interface RawDbQuestion {
   shift: string | null;
 }
 
-interface GeneratedCandidate {
-  chapter_name: string;
-  question_type: MockQuestionType;
-  question_latex: string;
-  options: MockOptionItem[];
-  correct_answer: MockQuestionItem["correct_answer"];
-  solution_latex: string;
-  hint_latex: string;
-  difficulty: MockDifficulty;
-}
-
 const SUBJECT_LABELS: Record<string, string> = {
   physics: "Physics",
   chemistry: "Chemistry",
   mathematics: "Mathematics",
-  "english-lr": "English & Logical Reasoning",
   "english-aptitude": "English & Aptitude",
+  "english-lr": "English & Logical Reasoning",
 };
 
-function shuffleArray<T>(items: T[]): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return arr;
+  return copy;
 }
 
-function isCorruptedQuestion(text: string): boolean {
-  const t = (text || "").trim();
-  if (t.length < 8) return true;
-  return /skipping per instructions|this question is from .* not /i.test(t);
-}
-
-function safeParseAiJson(raw: string): unknown[] {
-  let cleaned = raw.trim();
-  cleaned = cleaned.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-
-  // Extract first JSON array if wrapped in prose or object
-  const firstBracket = cleaned.indexOf("[");
-  const lastBracket = cleaned.lastIndexOf("]");
-  if (firstBracket !== -1 && lastBracket > firstBracket) {
-    cleaned = cleaned.slice(firstBracket, lastBracket + 1);
-  }
-
-  try {
-    const parsed = JSON.parse(cleaned);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    const repaired = cleaned.replace(/\\(?!["\\/bfnrtu])/g, "\\\\");
-    try {
-      const parsed = JSON.parse(repaired);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-}
-
-async function generateSingleAiBatch(params: {
-  examName: string;
-  subjectSlug: string;
-  subjectName: string;
-  chapterNames: string[];
-  count: number;
-  difficulty: "all" | MockDifficulty;
-}): Promise<GeneratedCandidate[]> {
-  const isNonPcm =
-    params.subjectSlug === "english-lr" ||
-    params.subjectSlug === "english-aptitude";
-
-  const diffLabel =
-    params.difficulty === "all"
-      ? "authentic entrance exam mixed difficulty (easy, medium, hard)"
-      : params.difficulty;
-
-  const topicInstruction = isNonPcm
-    ? `Cover realistic ${params.examName} ${params.subjectName} topics (grammar, vocabulary, reading comprehension, syllogisms, series, quantitative aptitude). Use single-choice MCQ ("mcq") with 4 options.`
-    : `Strictly cover these chapters: ${
-        params.chapterNames.length > 0
-          ? params.chapterNames.join(", ")
-          : "Core syllabus chapters"
-      }. Use mostly single-choice MCQ ("mcq") with 4 distinct options and optionally numerical value ("numerical") questions.`;
-
-  const prompt = `Generate ${params.count} original, exam-grade ${params.examName} practice questions strictly for ${params.subjectName}.
-${topicInstruction}
-Difficulty: ${diffLabel}.
-Rules:
-1. Escape all LaTeX backslashes properly for JSON (e.g. "\\\\frac{1}{2}", "\\\\theta", "\\\\vec{F}").
-2. Every MCQ must have 4 options with keys "A", "B", "C", "D" and unambiguous step-by-step solution_latex.
-3. Return ONLY a raw JSON array of objects with exact fields:
-- chapter_name: string
-- question_type: "mcq" | "numerical"
-- question_latex: string
-- options: array of { "key": "A"|"B"|"C"|"D", "text": string } (empty [] if numerical)
-- correct_answer: { "value": "A" } for mcq, or { "numeric": 12, "tolerance": 0.01 } for numerical
-- solution_latex: string
-- hint_latex: string
-- difficulty: "easy" | "medium" | "hard"`;
-
-  const rawText = await generateWithFailover({
-    prompt,
-    jsonMode: true,
-    maxTokens: 4096,
-  });
-
-  const parsed = safeParseAiJson(rawText);
-
-  return parsed
-    .slice(0, params.count)
-    .map((rawItem) => {
-      const item = (rawItem ?? {}) as Record<string, unknown>;
-      const qType: MockQuestionType =
-        !isNonPcm && item.question_type === "numerical" ? "numerical" : "mcq";
-      const opts: MockOptionItem[] =
-        qType === "mcq" && Array.isArray(item.options)
-          ? (item.options as MockOptionItem[]).slice(0, 4)
-          : [];
-      const rawAns = (item.correct_answer ?? {}) as Record<string, unknown>;
-      const correctAnswer: MockQuestionItem["correct_answer"] =
-        qType === "numerical"
-          ? {
-              numeric: Number(rawAns.numeric ?? 0) || 0,
-              tolerance: Number(rawAns.tolerance ?? 0.01) || 0.01,
-            }
-          : {
-              value: String(rawAns.value ?? "A").toUpperCase(),
-            };
-
-      const rawDiff = String(item.difficulty ?? "medium").toLowerCase();
-      const normDiff: MockDifficulty =
-        rawDiff === "easy" || rawDiff === "hard" ? rawDiff : "medium";
-
-      return {
-        chapter_name: String(
-          item.chapter_name ??
-            (params.chapterNames[0] || (isNonPcm ? params.subjectName : "General"))
-        ),
-        question_type: qType,
-        question_latex: String(item.question_latex ?? ""),
-        options: opts,
-        correct_answer: correctAnswer,
-        solution_latex: String(item.solution_latex ?? ""),
-        hint_latex: String(item.hint_latex ?? ""),
-        difficulty: normDiff,
-      };
-    })
-    .filter(
-      (q) =>
-        !isCorruptedQuestion(q.question_latex) &&
-        (q.question_type === "numerical" || q.options.length >= 2)
-    );
-}
-
-async function generateFreshQuestionsWithAI(params: {
-  examName: string;
-  subjectSlug: string;
-  subjectName: string;
-  chapterNames: string[];
-  count: number;
-  difficulty: "all" | MockDifficulty;
-}): Promise<GeneratedCandidate[]> {
-  if (params.count <= 0) return [];
-
-  try {
-    const BATCH_SIZE = 10;
-    const batches: number[] = [];
-    let remaining = params.count;
-    while (remaining > 0) {
-      const chunk = Math.min(BATCH_SIZE, remaining);
-      batches.push(chunk);
-      remaining -= chunk;
-    }
-
-    const results = await Promise.allSettled(
-      batches.map((batchCount) =>
-        generateSingleAiBatch({
-          examName: params.examName,
-          subjectSlug: params.subjectSlug,
-          subjectName: params.subjectName,
-          chapterNames: params.chapterNames,
-          count: batchCount,
-          difficulty: params.difficulty,
-        })
-      )
-    );
-
-    return results
-      .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
-      .slice(0, params.count);
-  } catch {
-    return [];
-  }
+function isCorruptedQuestion(latex: string | null | undefined): boolean {
+  if (!latex) return true;
+  const trimmed = latex.trim();
+  if (trimmed.length < 10) return true;
+  return /undefined|\[object Object\]/i.test(trimmed);
 }
 
 export async function POST(request: Request) {
@@ -274,7 +103,7 @@ export async function POST(request: Request) {
     const difficulty = body.difficulty || "all";
     const includePyqs = body.includePyqs !== false;
 
-    // Look up exam in DB (fallback to jee-main exam_id for harvesting if new exam slug isn't seeded in exams table yet)
+    // Look up requested exam and fallback JEE Main for DB banking
     const [{ data: dbExam }, { data: fallbackExam }] = await Promise.all([
       admin.from("exams").select("id, slug, name").eq("slug", examSlug).maybeSingle(),
       admin.from("exams").select("id, slug, name").eq("slug", "jee-main").maybeSingle(),
@@ -283,18 +112,31 @@ export async function POST(request: Request) {
     const examName = dbExam?.name ?? pattern.label;
     const storageExamId = dbExam?.id ?? fallbackExam?.id ?? null;
 
-    // Fetch matching subjects for storageExamId
-    const dbSubjectBySlug = new Map<string, { id: string; slug: string; name: string }>();
-    if (storageExamId) {
-      const { data: dbSubjects } = await admin
+    // Subjects for the target exam (plus cross-exam matching subject IDs)
+    const [{ data: primarySubjects }, { data: allMatchingSubjects }] = await Promise.all([
+      storageExamId
+        ? admin
+            .from("subjects")
+            .select("id, slug, name")
+            .eq("exam_id", storageExamId)
+            .in("slug", selectedSubjectSlugs)
+        : Promise.resolve({ data: [] }),
+      admin
         .from("subjects")
-        .select("id, slug, name")
-        .eq("exam_id", storageExamId)
-        .in("slug", selectedSubjectSlugs);
+        .select("id, slug, name, exam_id")
+        .in("slug", selectedSubjectSlugs),
+    ]);
 
-      for (const s of dbSubjects ?? []) {
-        dbSubjectBySlug.set(s.slug, s);
-      }
+    const dbSubjectBySlug = new Map<string, { id: string; slug: string; name: string }>();
+    for (const s of primarySubjects ?? []) {
+      dbSubjectBySlug.set(s.slug, s);
+    }
+
+    const allSubjectIdsBySlug = new Map<string, string[]>();
+    for (const s of allMatchingSubjects ?? []) {
+      const list = allSubjectIdsBySlug.get(s.slug) ?? [];
+      list.push(s.id);
+      allSubjectIdsBySlug.set(s.slug, list);
     }
 
     const matchedSubjectIds = Array.from(dbSubjectBySlug.values()).map((s) => s.id);
@@ -333,53 +175,9 @@ export async function POST(request: Request) {
       target: baseQuota + (idx < remainderQuota ? 1 : 0),
     }));
 
-    // 1. Query DB PER SUBJECT first (official PYQs + previously harvested AI bank questions)
-    const dbPoolBySlug = new Map<string, RawDbQuestion[]>();
-    if (storageExamId && matchedSubjectIds.length > 0) {
-      await Promise.all(
-        subjectTargets.map(async (sub) => {
-          if (!sub.dbSubjectId) return;
-
-          const subChapterIds = requestedChapterSlugs
-            ? chapterList
-                .filter(
-                  (c) =>
-                    c.subject_id === sub.dbSubjectId &&
-                    requestedChapterSlugs.has(c.slug)
-                )
-                .map((c) => c.id)
-            : null;
-
-          let query = admin
-            .from("questions")
-            .select(
-              "id, subject_id, chapter_id, question_type, question_latex, question_image_url, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift"
-            )
-            .eq("subject_id", sub.dbSubjectId)
-            .limit(500);
-
-          if (dbExam) {
-            query = query.eq("exam_id", dbExam.id);
-          }
-          if (subChapterIds && subChapterIds.length > 0) {
-            query = query.in("chapter_id", subChapterIds);
-          }
-          if (difficulty !== "all") {
-            query = query.eq("difficulty", difficulty);
-          }
-
-          const { data: rawQs } = await query;
-          const cleanQs = ((rawQs ?? []) as RawDbQuestion[]).filter(
-            (q) => !isCorruptedQuestion(q.question_latex)
-          );
-          dbPoolBySlug.set(sub.slug, shuffleArray(cleanQs));
-        })
-      );
-    }
-
     const formattedQuestions: MockQuestionItem[] = [];
     const usedIds = new Set<string>();
-    const rowsToPersist: Record<string, unknown>[] = [];
+    let localGeneratedCount = 0;
 
     const toMockItem = (
       q: RawDbQuestion,
@@ -389,7 +187,7 @@ export async function POST(request: Request) {
       id: q.id,
       subject_slug: subSlug,
       subject_name: subName,
-      chapter_name: chapterNameById.get(q.chapter_id) ?? "General",
+      chapter_name: chapterNameById.get(q.chapter_id) ?? "Core Concept",
       question_type: q.question_type,
       question_latex: q.question_latex,
       question_image_url: q.question_image_url ?? null,
@@ -402,125 +200,127 @@ export async function POST(request: Request) {
       shift: q.shift,
     });
 
-    // Continuous Harvest Bonus: every mock generation harvests at least 6 fresh questions across the request
-    const harvestBonusPerSub = Math.max(2, Math.ceil(6 / subjectTargets.length));
+    const qSelect =
+      "id, subject_id, chapter_id, question_type, question_latex, question_image_url, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift";
 
     for (const sub of subjectTargets) {
       let pickedForSub = 0;
-      const subPool = dbPoolBySlug.get(sub.slug) ?? [];
-
-      // Prioritize official PYQs when includePyqs is ON; otherwise prefer AI-harvested bank first
-      const orderedPool = includePyqs
-        ? [
-            ...subPool.filter((q) => q.shift !== "AI Harvested"),
-            ...subPool.filter((q) => q.shift === "AI Harvested"),
-          ]
-        : [
-            ...subPool.filter((q) => q.shift === "AI Harvested"),
-            ...subPool.filter((q) => q.shift !== "AI Harvested"),
-          ];
-
-      for (const q of orderedPool) {
-        if (pickedForSub >= sub.target) break;
-        if (!usedIds.has(q.id)) {
-          formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
-          usedIds.add(q.id);
-          pickedForSub++;
-        }
-      }
-
-      // Compute exact shortfall + continuous harvest bonus (+2 to +6 fresh questions per subject)
-      const deficit = Math.max(0, sub.target - pickedForSub);
-      const generateCount = deficit + harvestBonusPerSub;
-
       const subChapters = chapterList.filter((c) => c.subject_id === sub.dbSubjectId);
       const matchedSubChapters = requestedChapterSlugs
         ? subChapters.filter((c) => requestedChapterSlugs.has(c.slug))
         : subChapters;
+      const subChapterIds = matchedSubChapters.map((c) => c.id);
       const subChapterNames = matchedSubChapters.map((c) => c.name);
 
-      const aiItems = await generateFreshQuestionsWithAI({
-        examName,
-        subjectSlug: sub.slug,
-        subjectName: sub.name,
-        chapterNames: subChapterNames,
-        count: generateCount,
-        difficulty,
-      });
+      if (includePyqs) {
+        // Tier 1: Exam + Subject + Chapters + Difficulty
+        if (sub.dbSubjectId) {
+          let tier1 = admin
+            .from("questions")
+            .select(qSelect)
+            .eq("subject_id", sub.dbSubjectId)
+            .limit(400);
+          if (dbExam) tier1 = tier1.eq("exam_id", dbExam.id);
+          if (requestedChapterSlugs && subChapterIds.length > 0) {
+            tier1 = tier1.in("chapter_id", subChapterIds);
+          }
+          if (difficulty !== "all") tier1 = tier1.eq("difficulty", difficulty);
 
-      const currentYear = new Date().getFullYear();
-
-      aiItems.forEach((item, idx) => {
-        // Prepare permanent DB row so future mocks reuse it immediately
-        if (storageExamId && sub.dbSubjectId && matchedSubChapters.length > 0) {
-          const matchedChap =
-            matchedSubChapters.find(
-              (c) => c.name.toLowerCase() === item.chapter_name.toLowerCase()
-            ) ?? matchedSubChapters[idx % matchedSubChapters.length];
-
-          if (matchedChap) {
-            rowsToPersist.push({
-              exam_id: storageExamId,
-              subject_id: sub.dbSubjectId,
-              chapter_id: matchedChap.id,
-              question_type: item.question_type,
-              question_latex: item.question_latex,
-              options: item.options,
-              correct_answer: item.correct_answer,
-              solution_latex: item.solution_latex || "Refer to standard derivation.",
-              hint_latex: item.hint_latex || "Apply core chapter formula.",
-              difficulty: item.difficulty,
-              year: currentYear,
-              shift: "AI Harvested",
-              tags: [examSlug, "ai-harvested"],
-              is_important: false,
-              is_repeated: false,
-              is_beginner: item.difficulty === "easy",
-            });
+          const { data: t1Data } = await tier1;
+          for (const q of shuffleArray((t1Data ?? []) as RawDbQuestion[])) {
+            if (pickedForSub >= sub.target) break;
+            if (!usedIds.has(q.id) && !isCorruptedQuestion(q.question_latex)) {
+              formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
+              usedIds.add(q.id);
+              pickedForSub++;
+            }
           }
         }
 
-        // Fill remaining user mock quota from freshly generated items
-        if (pickedForSub < sub.target) {
-          formattedQuestions.push({
-            id: `ai_${sub.slug}_${Date.now()}_${idx}_${Math.random()
-              .toString(36)
-              .slice(2, 7)}`,
-            subject_slug: sub.slug,
-            subject_name: sub.name,
-            chapter_name: item.chapter_name,
-            question_type: item.question_type,
-            question_latex: item.question_latex,
-            options: item.options,
-            correct_answer: item.correct_answer,
-            solution_latex: item.solution_latex,
-            hint_latex: item.hint_latex,
-            difficulty: item.difficulty,
-            year: currentYear,
-            shift: "AI Harvested",
-          });
-          pickedForSub++;
-        }
-      });
-    }
+        // Tier 2: Widen chapter/difficulty within same exam+subject if still short
+        if (pickedForSub < sub.target && sub.dbSubjectId) {
+          let tier2 = admin
+            .from("questions")
+            .select(qSelect)
+            .eq("subject_id", sub.dbSubjectId)
+            .limit(400);
+          if (dbExam) tier2 = tier2.eq("exam_id", dbExam.id);
 
-    // Permanently save newly harvested questions into Supabase `questions` table
-    if (rowsToPersist.length > 0) {
-      await admin.from("questions").insert(rowsToPersist);
+          const { data: t2Data } = await tier2;
+          for (const q of shuffleArray((t2Data ?? []) as RawDbQuestion[])) {
+            if (pickedForSub >= sub.target) break;
+            if (!usedIds.has(q.id) && !isCorruptedQuestion(q.question_latex)) {
+              formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
+              usedIds.add(q.id);
+              pickedForSub++;
+            }
+          }
+        }
+
+        // Tier 3: Cross-exam pool for the same subject slug
+        const crossSubIds = allSubjectIdsBySlug.get(sub.slug) ?? [];
+        if (pickedForSub < sub.target && crossSubIds.length > 0) {
+          const { data: t3Data } = await admin
+            .from("questions")
+            .select(qSelect)
+            .in("subject_id", crossSubIds)
+            .limit(400);
+
+          const missingChapterIds = Array.from(
+            new Set(
+              ((t3Data ?? []) as RawDbQuestion[])
+                .map((q) => q.chapter_id)
+                .filter((cid) => cid && !chapterNameById.has(cid))
+            )
+          );
+          if (missingChapterIds.length > 0) {
+            const { data: extraChaps } = await admin
+              .from("chapters")
+              .select("id, name")
+              .in("id", missingChapterIds);
+            for (const c of extraChaps ?? []) {
+              chapterNameById.set(c.id, c.name);
+            }
+          }
+
+          for (const q of shuffleArray((t3Data ?? []) as RawDbQuestion[])) {
+            if (pickedForSub >= sub.target) break;
+            if (!usedIds.has(q.id) && !isCorruptedQuestion(q.question_latex)) {
+              formattedQuestions.push(toMockItem(q, sub.slug, sub.name));
+              usedIds.add(q.id);
+              pickedForSub++;
+            }
+          }
+        }
+      }
+
+      // Tier 4: 100% API-free Independent Parametric Procedural Engine
+      const deficit = Math.max(0, sub.target - pickedForSub);
+      if (deficit > 0) {
+        const localQs = generateProceduralQuestions({
+          subjectSlug: sub.slug,
+          subjectName: sub.name,
+          chapterNames: subChapterNames,
+          count: deficit,
+          difficulty,
+        });
+        for (const lq of localQs) {
+          formattedQuestions.push(lq);
+          localGeneratedCount++;
+        }
+      }
     }
 
     if (formattedQuestions.length === 0) {
       return NextResponse.json(
-        {
-          error: `Could not generate questions for ${examName} right now. Ensure GEMINI_API_KEYS, GROQ_API_KEY, or OPENROUTER_API_KEY is configured.`,
-        },
+        { error: `Could not assemble questions for ${examName}.` },
         { status: 400 }
       );
     }
 
     const testTitle =
       body.title?.trim() ||
-      `${examName} ${includePyqs ? "PYQ + Bank" : "Practice"} Mock (${formattedQuestions.length} Qs)`;
+      `${examName} ${includePyqs ? "PYQ + Smart" : "Independent"} Mock (${formattedQuestions.length} Qs)`;
 
     const { data: session, error: insertErr } = await admin
       .from("mock_sessions")
@@ -548,7 +348,9 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       testId: session.id,
-      harvestedCount: rowsToPersist.length,
+      harvestedCount: 0,
+      localGeneratedCount,
+      engine: "independent-local",
       summary: {
         title: testTitle,
         examName,

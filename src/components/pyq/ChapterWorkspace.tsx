@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: PYQ / ChapterWorkspace] =====
+// ===== [SECTION: PYQ / ChapterWorkspace] =====
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -152,7 +152,7 @@ export function ChapterWorkspace({
     () => new Set(solvedQuestionIds)
   );
 
-  // Dashboard metrics â€” update instantaneously when yearWindow changes
+  // Dashboard metrics — update instantaneously when yearWindow changes
   const windowQuestions = useMemo(
     () => chapterQuestions.filter((q) => q.year >= minYear),
     [chapterQuestions, minYear]
@@ -609,9 +609,9 @@ export function ChapterWorkspace({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                 <span className="rounded-md border border-sky-400/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-mono font-semibold text-sky-300">
-                  {exam.short_name} Â· {subject.name}
+                  {exam.short_name} · {subject.name}
                 </span>
-                <span className="rounded-md border border-slate-800 bg-slate-950 px-2 py-0.5 text-[10px] font-medium text-slate-300">
+                <span className="rounded-md border border-slate-800 bg-black px-2 py-0.5 text-[10px] font-medium text-slate-300">
                   Class {chapter.class_level}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-md border border-emerald-400/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
@@ -634,7 +634,7 @@ export function ChapterWorkspace({
           </div>
         </div>
 
-        {/* YEAR RANGE SELECTOR (1Y, 3Y, 5Y, 7Y, 10Y, ALL â€” INSTANTLY UPDATES ALL COUNTS) */}
+        {/* YEAR RANGE SELECTOR (1Y, 3Y, 5Y, 7Y, 10Y, ALL — INSTANTLY UPDATES ALL COUNTS) */}
         <section className="rounded-2xl border border-slate-800 bg-[#0D1424] p-3.5 sm:p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200">
@@ -660,7 +660,7 @@ export function ChapterWorkspace({
                     "rounded-xl border px-3 py-1.5 text-xs font-semibold transition active:scale-95",
                     active
                       ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-200 shadow-[0_0_14px_-4px_rgba(34,211,238,0.4)]"
-                      : "border-slate-800 bg-slate-950/90 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                      : "border-slate-800 bg-black/90 text-slate-400 hover:border-slate-600 hover:text-slate-200"
                   )}
                 >
                   {opt.label}
@@ -749,7 +749,7 @@ export function ChapterWorkspace({
                 <span className="flex items-center gap-1.5 font-display text-sm font-bold text-sky-200">
                   <Layers className="h-4 w-4 text-sky-300" /> All PYQs
                 </span>
-                <span className="rounded-lg bg-slate-950/90 px-2 py-0.5 font-mono text-xs font-bold text-sky-300">
+                <span className="rounded-lg bg-black/90 px-2 py-0.5 font-mono text-xs font-bold text-sky-300">
                   {dashboardCounts.all}
                 </span>
               </div>
@@ -768,7 +768,7 @@ export function ChapterWorkspace({
                 <span className="flex items-center gap-1.5 font-display text-sm font-bold text-amber-200">
                   <Star className="h-4 w-4 text-amber-300" /> Important PYQs
                 </span>
-                <span className="rounded-lg bg-slate-950/90 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
+                <span className="rounded-lg bg-black/90 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
                   {dashboardCounts.important}
                 </span>
               </div>
@@ -787,7 +787,7 @@ export function ChapterWorkspace({
                 <span className="flex items-center gap-1.5 font-display text-sm font-bold text-emerald-200">
                   <Target className="h-4 w-4 text-emerald-300" /> Beginner / Easy
                 </span>
-                <span className="rounded-lg bg-slate-950/90 px-2 py-0.5 font-mono text-xs font-bold text-emerald-300">
+                <span className="rounded-lg bg-black/90 px-2 py-0.5 font-mono text-xs font-bold text-emerald-300">
                   {dashboardCounts.beginnerEasy}
                 </span>
               </div>
@@ -806,7 +806,7 @@ export function ChapterWorkspace({
                 <span className="flex items-center gap-1.5 font-display text-sm font-bold text-violet-200">
                   <Repeat className="h-4 w-4 text-violet-300" /> Repeated in JEE
                 </span>
-                <span className="rounded-lg bg-slate-950/90 px-2 py-0.5 font-mono text-xs font-bold text-violet-300">
+                <span className="rounded-lg bg-black/90 px-2 py-0.5 font-mono text-xs font-bold text-violet-300">
                   {dashboardCounts.repeated}
                 </span>
               </div>
@@ -825,7 +825,7 @@ export function ChapterWorkspace({
                 <span className="flex items-center gap-1.5 font-display text-sm font-bold text-pink-200">
                   <Flame className="h-4 w-4 text-pink-300" /> Hard PYQs
                 </span>
-                <span className="rounded-lg bg-slate-950/90 px-2 py-0.5 font-mono text-xs font-bold text-pink-300">
+                <span className="rounded-lg bg-black/90 px-2 py-0.5 font-mono text-xs font-bold text-pink-300">
                   {dashboardCounts.hard}
                 </span>
               </div>
@@ -843,7 +843,7 @@ export function ChapterWorkspace({
                 <span className="flex items-center gap-1.5 font-display text-sm font-bold text-rose-200">
                   <RotateCcw className="h-4 w-4 text-rose-300" /> Mistake Notebook
                 </span>
-                <span className="rounded-lg bg-slate-950/90 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                <span className="rounded-lg bg-black/90 px-2 py-0.5 font-mono text-[10px] font-bold text-rose-300">
                   RETRY
                 </span>
               </div>
@@ -879,12 +879,12 @@ export function ChapterWorkspace({
                     type="button"
                     disabled={count === 0}
                     onClick={() => openPractice("topic", topic.id)}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/85 px-3.5 py-2.5 text-left hover:border-sky-400/50 disabled:opacity-45 transition active:scale-[0.99]"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-black/85 px-3.5 py-2.5 text-left hover:border-sky-400/50 disabled:opacity-45 transition active:scale-[0.99]"
                   >
                     <span className="text-xs sm:text-sm font-medium text-slate-100 truncate">
                       {topic.name}
                     </span>
-                    <span className="shrink-0 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-0.5 font-mono text-xs font-semibold text-sky-300">
+                    <span className="shrink-0 rounded-lg border border-slate-800 bg-zinc-950 px-2.5 py-0.5 font-mono text-xs font-semibold text-sky-300">
                       {count} Qs
                     </span>
                   </button>
@@ -959,7 +959,7 @@ export function ChapterWorkspace({
                       "flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition",
                       isCurrent
                         ? "border-cyan-400/45 bg-cyan-500/10 text-cyan-200 font-semibold"
-                        : "border-slate-800 bg-slate-950/80 text-slate-300 hover:border-slate-600 hover:text-white"
+                        : "border-slate-800 bg-black/80 text-slate-300 hover:border-slate-600 hover:text-white"
                     )}
                   >
                     <span className="truncate">
@@ -1013,7 +1013,7 @@ export function ChapterWorkspace({
           <button
             type="button"
             onClick={() => setViewMode("dashboard")}
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white transition truncate"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-black px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white transition truncate"
           >
             <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate max-w-[140px] sm:max-w-[220px]">
@@ -1023,7 +1023,7 @@ export function ChapterWorkspace({
         </div>
 
         {/* Top-Right Per-Question Stopwatch (Click to Start/Pause + Reset) */}
-        <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-slate-950 px-2.5 py-1.5 shrink-0">
+        <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/90 bg-black px-2.5 py-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setTimerRunning((r) => !r)}
@@ -1044,7 +1044,7 @@ export function ChapterWorkspace({
             )}
             <span>{formatStopwatch(elapsedSec)}</span>
             {elapsedSec > 120 && (
-              <span className="hidden sm:inline rounded bg-slate-900 px-1.5 py-0.2 text-[10px]">
+              <span className="hidden sm:inline rounded bg-zinc-950 px-1.5 py-0.2 text-[10px]">
                 {elapsedSec > 210 ? "Over 3.5m" : "Slow"}
               </span>
             )}
@@ -1074,7 +1074,7 @@ export function ChapterWorkspace({
           <button
             type="button"
             onClick={() => fetchPage(1, true)}
-            className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-white"
+            className="rounded-xl border border-slate-700 bg-zinc-950 px-4 py-2 text-xs font-semibold text-white"
           >
             Retry
           </button>
@@ -1106,13 +1106,13 @@ export function ChapterWorkspace({
               {/* Question Number + Exact Date, Shift, Year + Hint & Bookmark */}
               <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-800 pb-3.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 font-mono text-xs font-bold text-white">
+                  <span className="rounded-lg bg-black border border-slate-700 px-2.5 py-1 font-mono text-xs font-bold text-white">
                     Q {currentIndex + 1}
                   </span>
                   <span className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-sky-300">
                     {exam.short_name} {currentQ.year}
-                    {currentQ.exam_date ? ` Â· ${currentQ.exam_date}` : ""}
-                    {currentQ.shift ? ` Â· ${currentQ.shift}` : ""}
+                    {currentQ.exam_date ? ` · ${currentQ.exam_date}` : ""}
+                    {currentQ.shift ? ` · ${currentQ.shift}` : ""}
                   </span>
                 </div>
 
@@ -1124,7 +1124,7 @@ export function ChapterWorkspace({
                       "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition active:scale-95",
                       showHint
                         ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                        : "border-slate-700 bg-slate-900 text-slate-300 hover:border-amber-400/50 hover:text-amber-200"
+                        : "border-slate-700 bg-zinc-950 text-slate-300 hover:border-amber-400/50 hover:text-amber-200"
                     )}
                   >
                     <Lightbulb className="h-3.5 w-3.5" />
@@ -1144,7 +1144,7 @@ export function ChapterWorkspace({
                       "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition active:scale-95",
                       currentQ.isBookmarkedSelected
                         ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                        : "border-slate-700 bg-slate-900 text-slate-300 hover:border-sky-400/50 hover:text-sky-200"
+                        : "border-slate-700 bg-zinc-950 text-slate-300 hover:border-sky-400/50 hover:text-sky-200"
                     )}
                   >
                     <Bookmark
@@ -1171,7 +1171,7 @@ export function ChapterWorkspace({
                     onClick={() => setReportModalOpen(true)}
                     aria-label="Report issue"
                     title="Report LaTeX, answer key, or diagram issue"
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:border-rose-400/50 hover:text-rose-200 transition active:scale-95"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-zinc-950 px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:border-rose-400/50 hover:text-rose-200 transition active:scale-95"
                   >
                     <Flag className="h-3.5 w-3.5" />
                   </button>
@@ -1261,7 +1261,7 @@ export function ChapterWorkspace({
                             ? "border-emerald-400 bg-emerald-500/15 text-white"
                             : isSelected
                             ? "border-sky-400 bg-sky-500/15 text-white"
-                            : "border-slate-800 bg-slate-950/85 text-slate-200 hover:border-slate-700"
+                            : "border-slate-800 bg-black/85 text-slate-200 hover:border-slate-700"
                         )}
                       >
                         <span
@@ -1314,7 +1314,7 @@ export function ChapterWorkspace({
                       <>
                         <XCircle className="h-4 w-4 text-red-400 shrink-0" />
                         <span>
-                          Incorrect â€” Correct Answer:{" "}
+                          Incorrect — Correct Answer:{" "}
                           <strong className="font-mono text-white">
                             {formattedCorrectAnswer}
                           </strong>
@@ -1348,7 +1348,7 @@ export function ChapterWorkspace({
                   <button
                     type="button"
                     onClick={() => setShowSolution((s) => !s)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:border-slate-500 transition"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-zinc-950 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:border-slate-500 transition"
                   >
                     <Eye className="h-4 w-4" />
                     {showSolution ? "Hide Solution" : "Solution"}
@@ -1360,7 +1360,7 @@ export function ChapterWorkspace({
                     type="button"
                     disabled={currentIndex === 0}
                     onClick={goPrev}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 hover:text-white disabled:opacity-35 active:scale-95 transition"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-black px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 hover:text-white disabled:opacity-35 active:scale-95 transition"
                   >
                     <ChevronLeft className="h-4 w-4" /> Previous
                   </button>
@@ -1368,7 +1368,7 @@ export function ChapterWorkspace({
                     type="button"
                     disabled={currentIndex >= indexList.length - 1}
                     onClick={goNext}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 hover:text-white disabled:opacity-35 active:scale-95 transition"
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-black px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 hover:text-white disabled:opacity-35 active:scale-95 transition"
                   >
                     Next <ChevronRight className="h-4 w-4" />
                   </button>
@@ -1379,7 +1379,7 @@ export function ChapterWorkspace({
               {showSolution && (
                 <div className="rounded-xl border border-sky-400/30 bg-sky-950/25 p-4 text-xs sm:text-sm text-slate-100 space-y-2">
                   <p className="font-display font-semibold text-sky-300">
-                    Solution Â· Answer:{" "}
+                    Solution · Answer:{" "}
                     <span className="font-mono text-white">
                       {formattedCorrectAnswer}
                     </span>
@@ -1420,7 +1420,7 @@ export function ChapterWorkspace({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[82dvh] w-full max-w-lg flex-col rounded-2xl border border-slate-700 bg-[#0B1120] p-4 sm:p-5 shadow-2xl space-y-4"
+            className="flex max-h-[82dvh] w-full max-w-lg flex-col rounded-2xl border border-slate-700 bg-[#0a0a0d] p-4 sm:p-5 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
@@ -1428,7 +1428,7 @@ export function ChapterWorkspace({
                   Jump to Question
                 </h3>
                 <p className="text-[11px] text-slate-400">
-                  {indexList.length} questions Â· {activeModeLabel} ({activeWindowLabel})
+                  {indexList.length} questions · {activeModeLabel} ({activeWindowLabel})
                 </p>
               </div>
               <button
@@ -1450,7 +1450,7 @@ export function ChapterWorkspace({
                   value={jumpInput}
                   onChange={(e) => setJumpInput(e.target.value)}
                   placeholder={`Enter Q# (1â€“${indexList.length})`}
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-white focus:border-sky-400 focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-700 bg-black px-3 py-1.5 font-mono text-xs text-white focus:border-sky-400 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -1476,7 +1476,7 @@ export function ChapterWorkspace({
                 Wrong
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-slate-900 border border-slate-700" />
+                <span className="h-2.5 w-2.5 rounded-sm bg-zinc-950 border border-slate-700" />
                 Unattempted
               </span>
             </div>
@@ -1501,7 +1501,7 @@ export function ChapterWorkspace({
                         ? "border-emerald-400/45 bg-emerald-500/15 text-emerald-200"
                         : item.status === "incorrect"
                         ? "border-red-400/45 bg-red-500/15 text-red-200"
-                        : "border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-600 hover:text-white"
+                        : "border-slate-800 bg-black text-slate-300 hover:border-slate-600 hover:text-white"
                     )}
                   >
                     {idx + 1}

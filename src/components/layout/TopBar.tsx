@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: LAYOUT / TopBar] =====
+// ===== [SECTION: LAYOUT / TopBar] =====
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -19,6 +19,18 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
   useEffect(() => {
     setDisplayGems(initialGems);
   }, [initialGems]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/profile/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const live = d?.profile?.vajra_gems_balance;
+        if (active && typeof live === "number") setDisplayGems(live);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const handler = (e: Event) => {

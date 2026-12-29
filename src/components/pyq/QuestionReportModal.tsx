@@ -71,7 +71,7 @@ export function QuestionReportModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#0B1120] p-5 shadow-2xl space-y-4"
+        className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#0a0a0d] p-5 shadow-2xl space-y-4"
       >
         <div className="flex items-center justify-between border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2">
@@ -111,7 +111,7 @@ export function QuestionReportModal({
                     "rounded-xl border px-3.5 py-2.5 text-left text-xs font-semibold transition",
                     reason === r.id
                       ? "border-rose-400/60 bg-rose-500/15 text-rose-100"
-                      : "border-slate-800 bg-slate-950 text-slate-300 hover:border-slate-600"
+                      : "border-slate-800 bg-black text-slate-300 hover:border-slate-600"
                   )}
                 >
                   {r.label}
@@ -124,7 +124,7 @@ export function QuestionReportModal({
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               placeholder="Optional note (e.g. Option B minus sign missing)..."
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+              className="w-full rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
             />
 
             {error && <p className="text-xs text-rose-300">{error}</p>}
@@ -133,7 +133,7 @@ export function QuestionReportModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-300 hover:text-white"
+                className="rounded-xl border border-slate-700 bg-zinc-950 px-3.5 py-2 text-xs font-medium text-slate-300 hover:text-white"
               >
                 Cancel
               </button>

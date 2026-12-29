@@ -239,13 +239,13 @@ export default function MockConfigurator({
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-2 text-xs text-slate-300">
-            <span className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-1 font-mono">
+            <span className="rounded-lg border border-slate-800 bg-black px-3 py-1 font-mono">
               {questionCount} Qs
             </span>
-            <span className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-1 font-mono">
+            <span className="rounded-lg border border-slate-800 bg-black px-3 py-1 font-mono">
               {durationMinutes} Mins
             </span>
-            <span className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-1 capitalize">
+            <span className="rounded-lg border border-slate-800 bg-black px-3 py-1 capitalize">
               {difficulty}
             </span>
           </div>
@@ -259,7 +259,7 @@ export default function MockConfigurator({
     const maxMarks = briefing.questionCount * briefing.positiveMarks;
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-5 backdrop-blur-sm overflow-y-auto">
-        <div className="my-auto w-full max-w-2xl rounded-2xl border border-amber-400/35 bg-[#0B1120] p-5 sm:p-6 shadow-2xl space-y-5">
+        <div className="my-auto w-full max-w-2xl rounded-2xl border border-amber-400/35 bg-[#0a0a0d] p-5 sm:p-6 shadow-2xl space-y-5">
           {/* Top Header */}
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
             <div className="space-y-1">
@@ -278,25 +278,25 @@ export default function MockConfigurator({
 
           {/* Core Specs Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
+            <div className="rounded-xl border border-slate-800 bg-black p-3">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">Questions</p>
               <p className="mt-0.5 font-mono text-base sm:text-lg font-bold text-white">
                 {briefing.questionCount} Qs
               </p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
+            <div className="rounded-xl border border-slate-800 bg-black p-3">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">Duration</p>
               <p className="mt-0.5 font-mono text-base sm:text-lg font-bold text-sky-300">
                 {briefing.durationMinutes} Mins
               </p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
+            <div className="rounded-xl border border-slate-800 bg-black p-3">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">Max Marks</p>
               <p className="mt-0.5 font-mono text-base sm:text-lg font-bold text-indigo-300">
                 {maxMarks}
               </p>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-950 p-3">
+            <div className="rounded-xl border border-slate-800 bg-black p-3">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">Marking</p>
               <p className="mt-0.5 font-mono text-base sm:text-lg font-bold">
                 <span className="text-emerald-400">+{briefing.positiveMarks}</span>
@@ -309,7 +309,7 @@ export default function MockConfigurator({
           </div>
 
           {/* Syllabus & Exam Pattern */}
-          <div className="rounded-xl border border-slate-800 bg-slate-950/85 p-3.5 space-y-1.5 text-xs">
+          <div className="rounded-xl border border-slate-800 bg-black/85 p-3.5 space-y-1.5 text-xs">
             <p className="flex items-center gap-1.5 font-semibold text-sky-300">
               <FileText className="h-3.5 w-3.5" /> Test Syllabus &amp; Structure
             </p>
@@ -343,12 +343,12 @@ export default function MockConfigurator({
           </div>
 
           {/* Declaration Checkbox */}
-          <label className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-300 cursor-pointer">
+          <label className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-black/70 p-3 text-xs text-slate-300 cursor-pointer">
             <input
               type="checkbox"
               checked={acknowledgedRules}
               onChange={(e) => setAcknowledgedRules(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-slate-900 text-emerald-500 focus:ring-emerald-400"
+              className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-zinc-950 text-emerald-500 focus:ring-emerald-400"
             />
             <span>
               I have read the syllabus, duration, and marking scheme, and I am ready to enter the locked CBT exam window.
@@ -361,7 +361,7 @@ export default function MockConfigurator({
               type="button"
               disabled={isStartingTest}
               onClick={() => setBriefing(null)}
-              className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white transition"
+              className="rounded-xl border border-slate-700 bg-black px-4 py-2 text-xs font-semibold text-slate-300 hover:text-white transition"
             >
               Change Settings
             </button>
@@ -436,7 +436,7 @@ export default function MockConfigurator({
                     className={`flex flex-col items-start rounded-xl border p-3 text-left transition active:scale-[0.98] ${
                       isSelected
                         ? "border-sky-400 bg-sky-500/15 shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)]"
-                        : "border-slate-800 bg-slate-950/75 hover:border-slate-600"
+                        : "border-slate-800 bg-black/75 hover:border-slate-600"
                     }`}
                   >
                     <span className="text-xs sm:text-sm font-bold text-white">
@@ -486,7 +486,7 @@ export default function MockConfigurator({
                     className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-semibold transition active:scale-95 ${
                       active
                         ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                        : "border-slate-800 bg-slate-950/85 text-slate-400 hover:border-slate-600 hover:text-slate-200"
+                        : "border-slate-800 bg-black/85 text-slate-400 hover:border-slate-600 hover:text-slate-200"
                     }`}
                   >
                     <CheckCircle2
@@ -501,7 +501,7 @@ export default function MockConfigurator({
             </div>
 
             {showChapterPicker && pcmSelectedSubjects.length > 0 && (
-              <div className="max-h-56 space-y-3 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-3.5">
+              <div className="max-h-56 space-y-3 overflow-y-auto rounded-xl border border-slate-800 bg-black p-3.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-slate-400">
                     Leave unselected to cover the full syllabus.
@@ -571,7 +571,7 @@ export default function MockConfigurator({
                     className={`rounded-xl border p-3 text-left transition active:scale-[0.98] ${
                       active
                         ? "border-sky-400 bg-sky-500/15"
-                        : "border-slate-800 bg-slate-950/75 hover:border-slate-600"
+                        : "border-slate-800 bg-black/75 hover:border-slate-600"
                     }`}
                   >
                     <p className="text-xs sm:text-sm font-bold text-white">
@@ -599,7 +599,7 @@ export default function MockConfigurator({
                   onChange={(e) =>
                     setQuestionCount(Math.min(100, Math.max(5, Number(e.target.value) || 15)))
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs sm:text-sm font-mono font-semibold text-white focus:border-sky-400 focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs sm:text-sm font-mono font-semibold text-white focus:border-sky-400 focus:outline-none"
                 />
               </div>
 
@@ -615,7 +615,7 @@ export default function MockConfigurator({
                   onChange={(e) =>
                     setDurationMinutes(Math.min(240, Math.max(5, Number(e.target.value) || 30)))
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs sm:text-sm font-mono font-semibold text-white focus:border-sky-400 focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs sm:text-sm font-mono font-semibold text-white focus:border-sky-400 focus:outline-none"
                 />
               </div>
 
@@ -630,7 +630,7 @@ export default function MockConfigurator({
                       e.target.value as "all" | "easy" | "medium" | "hard"
                     )
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs sm:text-sm font-medium text-white focus:border-sky-400 focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs sm:text-sm font-medium text-white focus:border-sky-400 focus:outline-none"
                 >
                   <option value="all">Mixed (Exam Level)</option>
                   <option value="easy">Easy</option>
@@ -650,11 +650,11 @@ export default function MockConfigurator({
                   placeholder={`e.g. ${activeExamObj?.short_name || "JEE Main"} Full Mock #1`}
                   value={customTitle}
                   onChange={(e) => setCustomTitle(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-black/80 px-3.5 py-2.5">
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
                     <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
@@ -731,7 +731,7 @@ export default function MockConfigurator({
                   <Link
                     key={session.id}
                     href={`/mock/${session.id}`}
-                    className="group block rounded-xl border border-slate-800 bg-slate-950/80 p-3.5 hover:border-sky-400/45 transition"
+                    className="group block rounded-xl border border-slate-800 bg-black/80 p-3.5 hover:border-sky-400/45 transition"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">

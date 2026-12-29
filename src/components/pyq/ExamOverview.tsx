@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: PYQ / ExamOverview] =====
+// ===== [SECTION: PYQ / ExamOverview] =====
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -107,7 +107,7 @@ export function ExamOverview({ exam, subjects, questionStubs }: ExamOverviewProp
                   "rounded-xl px-3.5 py-2 text-xs sm:text-sm font-medium transition-all border",
                   active
                     ? "border-VIRTUS-cyan bg-VIRTUS-cyan/15 text-white shadow-neon-cyan"
-                    : "border-white/10 bg-slate-950/60 text-slate-400 hover:text-white hover:border-white/25"
+                    : "border-white/10 bg-black/60 text-slate-400 hover:text-white hover:border-white/25"
                 )}
               >
                 {opt.label}

@@ -198,7 +198,7 @@ export default function ScheduleCalendarPage() {
               setCursorDate(now);
               setFormDate(toIsoDate(now));
             }}
-            className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-400"
+            className="rounded-xl border border-slate-700 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-400"
           >
             Today
           </button>
@@ -222,17 +222,17 @@ export default function ScheduleCalendarPage() {
           type="date"
           value={formDate}
           onChange={(e) => setFormDate(e.target.value)}
-          className="sm:col-span-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+          className="sm:col-span-2 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-xs text-white"
         />
         <div className="sm:col-span-3 flex items-center gap-1.5">
-          <input type="time" value={formStart} onChange={(e) => setFormStart(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white" />
+          <input type="time" value={formStart} onChange={(e) => setFormStart(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-zinc-950 px-2.5 py-2 text-xs text-white" />
           <span className="text-slate-500 text-xs">to</span>
-          <input type="time" value={formEnd} onChange={(e) => setFormEnd(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white" />
+          <input type="time" value={formEnd} onChange={(e) => setFormEnd(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-zinc-950 px-2.5 py-2 text-xs text-white" />
         </div>
         <select
           value={formSubject}
           onChange={(e) => setFormSubject(e.target.value as CalendarEvent["subject"])}
-          className="sm:col-span-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+          className="sm:col-span-2 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-xs text-white"
         >
           <option>Physics</option>
           <option>Chemistry</option>
@@ -244,7 +244,7 @@ export default function ScheduleCalendarPage() {
           value={formTitle}
           onChange={(e) => setFormTitle(e.target.value)}
           placeholder="Task or topic (e.g. Rotational Motion DPP + PYQs)"
-          className="sm:col-span-3 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white"
+          className="sm:col-span-3 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-xs text-white"
         />
         <button
           type="button"
@@ -339,7 +339,7 @@ export default function ScheduleCalendarPage() {
           </div>
           <div className="grid grid-cols-7 gap-2">
             {monthGrid.map((cell, idx) => {
-              if (!cell) return <div key={`empty_${idx}`} className="h-24 rounded-xl bg-slate-900/30" />;
+              if (!cell) return <div key={`empty_${idx}`} className="h-24 rounded-xl bg-zinc-950/30" />;
               const iso = toIsoDate(cell);
               const list = eventsByDate.get(iso) ?? [];
               return (
@@ -348,7 +348,7 @@ export default function ScheduleCalendarPage() {
                   type="button"
                   onClick={() => { setCursorDate(cell); setFormDate(iso); setView("day"); }}
                   className={`h-24 rounded-xl border p-2 text-left flex flex-col justify-between transition ${
-                    iso === selectedIso ? "border-cyan-400 bg-cyan-500/10" : "border-slate-800 bg-slate-900/50 hover:border-slate-700"
+                    iso === selectedIso ? "border-cyan-400 bg-cyan-500/10" : "border-slate-800 bg-zinc-950/60 hover:border-slate-700"
                   }`}
                 >
                   <span className="text-xs font-bold text-white">{cell.getDate()}</span>

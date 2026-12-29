@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: PYQ / SubjectAnalysis] =====
+// ===== [SECTION: PYQ / SubjectAnalysis] =====
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -157,16 +157,16 @@ export function SubjectAnalysis({
             <ArrowLeft className="h-3.5 w-3.5" /> Back to {exam.name} Overview
           </Link>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
-            {subject.name} â€” PYQ Analysis
+            {subject.name} — PYQ Analysis
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-400">
-            Window: <strong className="text-VIRTUS-cyan">{activeRangeObj.label}</strong> Â·{" "}
+            Window: <strong className="text-VIRTUS-cyan">{activeRangeObj.label}</strong> ·{" "}
             <strong className="font-mono text-white">{scopedQuestions.length}</strong> PYQs in{" "}
             {subject.name} ({classFilter})
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-2xl border border-white/10 bg-slate-950/75 p-1.5">
+        <div className="flex items-center gap-1.5 rounded-2xl border border-white/10 bg-black/75 p-1.5">
           {(["11th", "12th", "Both"] as ClassFilter[]).map((cls) => (
             <button
               key={cls}

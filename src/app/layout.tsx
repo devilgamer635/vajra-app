@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: APP / root_layout] =====
+// ===== [SECTION: APP / root_layout] =====
 import type { Metadata, Viewport } from "next";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -31,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark bg-[#070b16]">
+    <html lang="en" className="dark bg-[#000000]">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -40,7 +40,7 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Sora:wght@500;600;700;800&display=swap"
         />
       </head>
-      <body className="min-h-dvh bg-[#070b16] font-sans antialiased VIRTUS-facet-bg selection:bg-VIRTUS-cyan/30 selection:text-white">
+      <body className="min-h-dvh bg-[#000000] font-sans antialiased VIRTUS-facet-bg selection:bg-cyan-400/30 selection:text-white">
         <PwaRegistrar />
         {children}
       </body>

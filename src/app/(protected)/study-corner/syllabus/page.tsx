@@ -177,7 +177,7 @@ export default function SyllabusTrackerPage() {
 
       {/* Clean List View with 5 Tick Boxes */}
       <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424]">
-        <div className="hidden md:grid md:grid-cols-12 items-center border-b border-slate-800 bg-slate-900/70 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+        <div className="hidden md:grid md:grid-cols-12 items-center border-b border-slate-800 bg-zinc-950/70 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
           <div className="col-span-6">Chapter &amp; Class</div>
           <div className="col-span-5 grid grid-cols-5 text-center">
             {STAGES.map((st) => (
@@ -195,7 +195,7 @@ export default function SyllabusTrackerPage() {
               <div
                 key={ch.key}
                 className={`grid grid-cols-1 md:grid-cols-12 items-center gap-3 px-4 py-3.5 transition ${
-                  completedStages === 5 ? "bg-emerald-500/[0.06]" : "hover:bg-slate-900/40"
+                  completedStages === 5 ? "bg-emerald-500/[0.06]" : "hover:bg-zinc-950/40"
                 }`}
               >
                 <div className="md:col-span-6 flex items-center gap-2.5 min-w-0">
@@ -217,7 +217,7 @@ export default function SyllabusTrackerPage() {
                         className={`flex flex-col md:flex-row items-center justify-center gap-1 rounded-lg py-1.5 px-1 text-[11px] font-medium transition ${
                           checked
                             ? "bg-slate-800/90 text-white"
-                            : "text-slate-500 hover:bg-slate-900 hover:text-slate-300"
+                            : "text-slate-500 hover:bg-zinc-950 hover:text-slate-300"
                         }`}
                       >
                         {checked ? (

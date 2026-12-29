@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: APP / protected / study-corner / timer / page] =====
+// ===== [SECTION: APP / protected / study-corner / timer / page] =====
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -140,7 +140,7 @@ export default function DedicatedTimerPage() {
       </div>
 
       <div className="my-auto rounded-3xl border border-slate-800 bg-[#0D1424] p-5 sm:p-8 flex flex-col items-center text-center space-y-6 shadow-2xl">
-        <div className="flex flex-wrap justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-950 p-1.5">
+        <div className="flex flex-wrap justify-center gap-2 rounded-2xl border border-slate-800 bg-black p-1.5">
           <button
             type="button"
             onClick={() => switchMode("focus")}
@@ -186,7 +186,7 @@ export default function DedicatedTimerPage() {
                 className={
                   targetSeconds === p.mins * 60
                     ? "rounded-full border border-sky-400/50 bg-sky-500/15 px-3.5 py-1 text-xs font-semibold text-sky-200"
-                    : "rounded-full border border-slate-800 bg-slate-950 px-3.5 py-1 text-xs text-slate-400 hover:text-white"
+                    : "rounded-full border border-slate-800 bg-black px-3.5 py-1 text-xs text-slate-400 hover:text-white"
                 }
               >
                 {p.label}
@@ -240,7 +240,7 @@ export default function DedicatedTimerPage() {
               setRunning(false);
               setSeconds(mode === "stopwatch" ? 0 : targetSeconds);
             }}
-            className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-800 bg-slate-950 px-5 py-3 text-sm font-semibold text-slate-300 hover:text-white transition"
+            className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-800 bg-black px-5 py-3 text-sm font-semibold text-slate-300 hover:text-white transition"
           >
             <RotateCcw className="h-4 w-4" /> Reset
           </button>

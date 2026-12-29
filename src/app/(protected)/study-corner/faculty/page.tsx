@@ -221,7 +221,7 @@ function OnlineFacultyPageInner() {
           {trioProfiles.map(({ subject, faculty }) => (
             <div
               key={subject}
-              className="rounded-xl border border-slate-800/90 bg-slate-950/70 px-3.5 py-2.5 flex items-center justify-between gap-2"
+              className="rounded-xl border border-slate-800/90 bg-black/70 px-3.5 py-2.5 flex items-center justify-between gap-2"
             >
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
@@ -266,7 +266,7 @@ function OnlineFacultyPageInner() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by teacher, IIT/NIT, platform (PW, Competishun, Vora)..."
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
+              className="w-full rounded-xl border border-slate-800 bg-black pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
             />
           </div>
 
@@ -282,7 +282,7 @@ function OnlineFacultyPageInner() {
                 className={
                   selectedSubject === sub
                     ? "rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950"
-                    : "rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs font-medium text-slate-300 hover:border-slate-700"
+                    : "rounded-xl border border-slate-800 bg-black px-3.5 py-2 text-xs font-medium text-slate-300 hover:border-slate-700"
                 }
               >
                 {sub}
@@ -292,7 +292,7 @@ function OnlineFacultyPageInner() {
             <select
               value={levelFilter}
               onChange={(e) => setLevelFilter(e.target.value as TargetLevel | "All")}
-              className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
+              className="rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
             >
               <option value="All">All Target Levels</option>
               <option value="Foundation & Mains">Foundation &amp; Mains</option>
@@ -303,7 +303,7 @@ function OnlineFacultyPageInner() {
             <select
               value={languageFilter}
               onChange={(e) => setLanguageFilter(e.target.value as LanguageMedium | "All")}
-              className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
+              className="rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
             >
               <option value="All">All Languages</option>
               <option value="Hinglish">Hinglish</option>
@@ -323,7 +323,7 @@ function OnlineFacultyPageInner() {
                 className={
                   chemSubBranch === branch
                     ? "rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
-                    : "rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-400 hover:text-white"
+                    : "rounded-lg border border-slate-800 bg-black px-2.5 py-1 text-[11px] text-slate-400 hover:text-white"
                 }
               >
                 {branch}
@@ -394,7 +394,7 @@ function OnlineFacultyPageInner() {
                         className={
                           isCompared
                             ? "rounded-xl bg-indigo-500/20 border border-indigo-400/50 p-2 text-indigo-300"
-                            : "rounded-xl border border-slate-800 bg-slate-950 p-2 text-slate-400 hover:text-white"
+                            : "rounded-xl border border-slate-800 bg-black p-2 text-slate-400 hover:text-white"
                         }
                       >
                         <Scale className="h-3.5 w-3.5" />
@@ -406,7 +406,7 @@ function OnlineFacultyPageInner() {
                         className={
                           isPinned
                             ? "rounded-xl bg-emerald-500/20 border border-emerald-400/50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 inline-flex items-center gap-1"
-                            : "rounded-xl border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-slate-700 inline-flex items-center gap-1"
+                            : "rounded-xl border border-slate-800 bg-black px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-slate-700 inline-flex items-center gap-1"
                         }
                       >
                         {isPinned ? (
@@ -424,15 +424,15 @@ function OnlineFacultyPageInner() {
 
                   {/* Quick Metadata Badges */}
                   <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300">
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-black px-2.5 py-1 text-slate-300">
                       <Clock className="h-3 w-3 text-sky-400" />
                       {faculty.experienceYears}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300">
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-black px-2.5 py-1 text-slate-300">
                       <Target className="h-3 w-3 text-indigo-400" />
                       {faculty.targetLevel}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-slate-300">
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-black px-2.5 py-1 text-slate-300">
                       <Languages className="h-3 w-3 text-emerald-400" />
                       {faculty.language}
                     </span>
@@ -529,7 +529,7 @@ function OnlineFacultyPageInner() {
 
       {/* Side-by-Side Comparison Modal */}
       {showCompareModal && compareList.length > 0 && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4">
           <div className="w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-2xl border border-slate-800 bg-[#0D1424] p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>

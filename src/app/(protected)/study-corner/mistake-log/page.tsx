@@ -46,11 +46,11 @@ export default function MistakeLogPage() {
       </div>
 
       <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-4 grid gap-3 sm:grid-cols-4">
-        <select value={mSub} onChange={(e) => setMSub(e.target.value as MistakeItem["subject"])} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white">
+        <select value={mSub} onChange={(e) => setMSub(e.target.value as MistakeItem["subject"])} className="rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-sm text-white">
           <option>Physics</option><option>Chemistry</option><option>Mathematics</option>
         </select>
-        <input value={mChap} onChange={(e) => setMChap(e.target.value)} placeholder="Chapter (e.g. Rotational Motion)" className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white" />
-        <select value={mType} onChange={(e) => setMType(e.target.value as MistakeItem["errorType"])} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white">
+        <input value={mChap} onChange={(e) => setMChap(e.target.value)} placeholder="Chapter (e.g. Rotational Motion)" className="rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-sm text-white" />
+        <select value={mType} onChange={(e) => setMType(e.target.value as MistakeItem["errorType"])} className="rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-sm text-white">
           <option>Conceptual</option><option>Formula</option><option>Silly Mistake</option><option>Time Pressure</option>
         </select>
         <button
@@ -64,7 +64,7 @@ export default function MistakeLogPage() {
         >
           <Plus className="h-4 w-4" /> Log Mistake
         </button>
-        <input value={mNote} onChange={(e) => setMNote(e.target.value)} placeholder="What went wrong & the exact fix to remember..." className="sm:col-span-4 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white" />
+        <input value={mNote} onChange={(e) => setMNote(e.target.value)} placeholder="What went wrong & the exact fix to remember..." className="sm:col-span-4 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-sm text-white" />
       </div>
 
       <div className="space-y-3">

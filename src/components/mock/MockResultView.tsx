@@ -262,7 +262,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
 
       {/* KPI Scorecard */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 shadow-sm dark:border-slate-800 dark:bg-zinc-950">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-slate-400">
             <Award className="h-4 w-4 text-indigo-500" />
             Total Score
@@ -275,7 +275,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 shadow-sm dark:border-slate-800 dark:bg-zinc-950">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-slate-400">
             <Target className="h-4 w-4 text-emerald-500" />
             Accuracy
@@ -285,7 +285,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 shadow-sm dark:border-slate-800 dark:bg-zinc-950">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 dark:text-slate-400">
             <Award className="h-4 w-4 text-amber-500" />
             Est. Percentile
@@ -295,7 +295,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 shadow-sm dark:border-slate-800 dark:bg-zinc-950">
           <div className="text-xs font-semibold text-slate-400 dark:text-slate-400">
             Question Breakdown
           </div>
@@ -314,7 +314,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
       </div>
 
       {/* Subject-Wise Analysis Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424] shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424] shadow-sm dark:border-slate-800 dark:bg-zinc-950">
         <div className="border-b border-slate-800/80 px-6 py-4 dark:border-slate-800">
           <h2 className="text-sm font-bold text-white dark:text-white">
             Subject-Wise Performance
@@ -322,7 +322,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950 text-slate-400 dark:bg-slate-950/60 dark:text-slate-400">
+            <thead className="bg-black text-slate-400 dark:bg-black/60 dark:text-slate-400">
               <tr>
                 <th className="px-6 py-3 font-semibold">Subject</th>
                 <th className="px-6 py-3 font-semibold">Total Qs</th>
@@ -366,7 +366,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950 text-slate-400">
+            <thead className="bg-black text-slate-400">
               <tr>
                 <th className="px-6 py-3 font-semibold">Chapter</th>
                 <th className="px-6 py-3 font-semibold">Subject</th>
@@ -413,7 +413,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
                 className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   filter === tab.key
                     ? "bg-sky-500 text-white"
-                    : "border border-slate-800 bg-[#0D1424] text-slate-300 hover:bg-slate-950 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                    : "border border-slate-800 bg-[#0D1424] text-slate-300 hover:bg-black dark:border-slate-800 dark:bg-zinc-950 dark:text-slate-300"
                 }`}
               >
                 {tab.label}
@@ -426,11 +426,11 @@ export default function MockResultView({ session }: MockResultViewProps) {
           {filteredItems.map(({ index, question, outcome, userAnswerDisplay, correctDisplay, timeSpentSec }) => (
             <div
               key={question.id}
-              className="rounded-2xl border border-slate-800 bg-[#0D1424] p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              className="rounded-2xl border border-slate-800 bg-[#0D1424] p-6 shadow-sm dark:border-slate-800 dark:bg-zinc-950"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3 dark:border-slate-800">
                 <div className="flex items-center gap-2">
-                  <span className="rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold text-white dark:bg-slate-800">
+                  <span className="rounded-md bg-zinc-950 px-2 py-0.5 text-xs font-bold text-white dark:bg-slate-800">
                     Q.{index + 1}
                   </span>
                   <span className="text-xs font-medium text-slate-400 dark:text-slate-400">
@@ -457,7 +457,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
                     </span>
                   )}
                   {outcome === "unattempted" && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-0.5 font-semibold text-slate-300 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-950 px-2.5 py-0.5 font-semibold text-slate-300 dark:bg-slate-800 dark:text-slate-300">
                       <MinusCircle className="h-3.5 w-3.5" />
                       0
                     </span>
@@ -483,7 +483,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
                   {question.options.map((opt) => (
                     <div
                       key={opt.key}
-                      className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-950/40"
+                      className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-black/70 p-3 text-xs dark:border-slate-800 dark:bg-black/40"
                     >
                       <span className="font-bold text-slate-200 dark:text-slate-300">
                         ({opt.key})
@@ -507,7 +507,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
                 </div>
               )}
 
-              <div className="mt-4 flex flex-wrap gap-6 rounded-xl bg-slate-950 px-4 py-3 text-xs dark:bg-slate-950/70">
+              <div className="mt-4 flex flex-wrap gap-6 rounded-xl bg-black px-4 py-3 text-xs dark:bg-black/70">
                 <div>
                   <span className="text-slate-400 dark:text-slate-400">Your Answer: </span>
                   <strong

@@ -1,4 +1,4 @@
-﻿import { ENABLE_STRIKE_AI } from "@/lib/features";
+import { ENABLE_STRIKE_AI } from "@/lib/features";
 // ===== [SECTION: HOME / HomeDashboard] =====
 "use client";
 
@@ -184,6 +184,14 @@ export function HomeDashboard({
   const pyqsSolvedCount = stats.total_correct ?? 0;
   const accuracyPct = stats.total_attempted > 0 ? Math.round((stats.total_correct / stats.total_attempted) * 100) : 0;
   const diamondsCount = profile.vajra_gems_balance ?? 0;
+  const [isFirstVisit, setIsFirstVisit] = useState(false);
+  useEffect(() => {
+    const key = "virtus_welcomed_" + (profile?.id || "user");
+    if (!localStorage.getItem(key)) {
+      setIsFirstVisit(true);
+      localStorage.setItem(key, "1");
+    }
+  }, [profile?.id]);
   const rankName = computeRankTier(profile.lifetime_gems ?? diamondsCount, accuracyPct).current.name;
   const friendsKnownCount = liveSocialCounts ? liveSocialCounts.friends : Math.max(stats.competitors_known ?? 0, prefs.friends.length);
   const groupsJoinedCount = liveSocialCounts ? liveSocialCounts.groups : Math.max(stats.groups_joined ?? 0, prefs.groups.length);
@@ -248,7 +256,7 @@ export function HomeDashboard({
               {classLabel === "Dropper" ? "Dropper" : `Class ${classLabel}`} · {streamLabel} · {targetExams.slice(0, 2).join(" / ")}
             </div>
             <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-100 to-sky-200 bg-clip-text text-transparent">
-              Welcome back, {firstName}
+              {isFirstVisit ? "Welcome" : "Welcome back"}, {firstName}
             </h1>
             <p className="text-xs sm:text-sm text-slate-400">{coachingLabel}</p>
           </div>
@@ -259,7 +267,7 @@ export function HomeDashboard({
               <span className="font-semibold text-slate-300">Daily Goal</span>
               <span className="font-mono font-bold text-sky-300">{todaySolvedCount} / {goalTarget} Qs</span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-900/90 ring-1 ring-white/10">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-950/90 ring-1 ring-white/10">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-amber-300 transition-all duration-500 shadow-[0_0_12px_rgba(56,189,248,0.65)]"
                 style={{ width: `${Math.max(goalPct, 3)}%` }}

@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: APP / protected / connect / page] =====
+// ===== [SECTION: APP / protected / connect / page] =====
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -166,9 +166,9 @@ function ConnectWorkspace() {
         id: "room-jee-doubts",
         channelId: "room-jee-doubts",
         title: "JEE Doubts & Tough Qs",
-        subtitle: "Public Study Room Â· Live",
+        subtitle: "Public Study Room · Live",
       });
-      setDraft("Discussing: " + discussTitle + " â€” ");
+      setDraft("Discussing: " + discussTitle + " — ");
     }
   }, [discussTitle]);
 
@@ -265,7 +265,7 @@ function ConnectWorkspace() {
         id: data.group.id,
         channelId: data.group.id,
         title: data.group.name,
-        subtitle: "Study Group Â· Live",
+        subtitle: "Study Group · Live",
       });
       void loadSocial(data.group.id);
     } else {
@@ -380,8 +380,8 @@ function ConnectWorkspace() {
         <aside
           className={
             activeTarget
-              ? "hidden md:flex md:w-[330px] shrink-0 flex-col border-r border-slate-800 bg-[#080D1A]"
-              : "flex w-full md:w-[330px] shrink-0 flex-col border-r border-slate-800 bg-[#080D1A]"
+              ? "hidden md:flex md:w-[330px] shrink-0 flex-col border-r border-slate-800 bg-[#060608]"
+              : "flex w-full md:w-[330px] shrink-0 flex-col border-r border-slate-800 bg-[#060608]"
           }
         >
           <div className="border-b border-white/[0.08] bg-[#060A15]/90 p-3.5 space-y-2.5">
@@ -390,7 +390,7 @@ function ConnectWorkspace() {
                 <Link
                   href="/home"
                   title="Back to Home"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-400 hover:border-sky-400/40 hover:text-white transition"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-800 bg-zinc-950 text-slate-400 hover:border-sky-400/40 hover:text-white transition"
                 >
                   <Home className="h-3.5 w-3.5" />
                 </Link>
@@ -402,7 +402,7 @@ function ConnectWorkspace() {
                   type="button"
                   onClick={handleManualRefresh}
                   title="Sync messages & requests"
-                  className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400 hover:text-white transition"
+                  className="rounded-lg border border-slate-800 bg-zinc-950 p-1.5 text-slate-400 hover:text-white transition"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 </button>
@@ -410,7 +410,7 @@ function ConnectWorkspace() {
                   type="button"
                   onClick={copyMyId}
                   title="Copy your Unique VIRTUS ID"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] font-mono text-cyan-300 hover:border-cyan-400/40 transition"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-mono text-cyan-300 hover:border-cyan-400/40 transition"
                 >
                   {copiedId ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
                   {me?.vajraId ?? "VJR-..."}
@@ -426,7 +426,7 @@ function ConnectWorkspace() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search friends or groups..."
-                className="w-full rounded-xl border border-slate-800 bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                className="w-full rounded-xl border border-slate-800 bg-black pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
               />
             </div>
 
@@ -461,7 +461,7 @@ function ConnectWorkspace() {
                     value={targetIdInput}
                     onChange={(e) => setTargetIdInput(e.target.value)}
                     placeholder="Peer VIRTUS ID (VJR-XXXXXX)"
-                    className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+                    className="flex-1 rounded-xl border border-slate-700 bg-black px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -483,7 +483,7 @@ function ConnectWorkspace() {
                   value={groupNameInput}
                   onChange={(e) => setGroupNameInput(e.target.value)}
                   placeholder="Group name (e.g. JEE 2027 Sprint)"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-700 bg-black px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
                 />
 
                 {friends.length > 0 && (
@@ -500,7 +500,7 @@ function ConnectWorkspace() {
                             className={
                               picked
                                 ? "rounded-lg border border-sky-400 bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200"
-                                : "rounded-lg border border-slate-800 bg-slate-950 px-2 py-0.5 text-[10px] text-slate-400 hover:text-white"
+                                : "rounded-lg border border-slate-800 bg-black px-2 py-0.5 text-[10px] text-slate-400 hover:text-white"
                             }
                           >
                             {picked ? "âœ“ " : "+ "}
@@ -518,7 +518,7 @@ function ConnectWorkspace() {
                     value={groupMembersInput}
                     onChange={(e) => setGroupMembersInput(e.target.value)}
                     placeholder="Or extra IDs (comma-separated)"
-                    className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
+                    className="flex-1 rounded-xl border border-slate-700 bg-black px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -541,7 +541,7 @@ function ConnectWorkspace() {
                 {incoming.map((req) => (
                   <div
                     key={req.id}
-                    className="rounded-xl border border-amber-500/30 bg-slate-950/90 p-2.5 space-y-2"
+                    className="rounded-xl border border-amber-500/30 bg-black/90 p-2.5 space-y-2"
                   >
                     <div>
                       <p className="text-xs font-semibold text-white">{req.sender_name}</p>
@@ -560,7 +560,7 @@ function ConnectWorkspace() {
                       <button
                         type="button"
                         onClick={() => handleRespondRequest(req.id, "declined")}
-                        className="rounded-lg border border-slate-700 bg-slate-900 py-1 text-[11px] font-medium text-slate-300 hover:text-white"
+                        className="rounded-lg border border-slate-700 bg-zinc-950 py-1 text-[11px] font-medium text-slate-300 hover:text-white"
                       >
                         Decline
                       </button>
@@ -584,7 +584,7 @@ function ConnectWorkspace() {
                     <span className="truncate">
                       {req.receiver_name || req.receiver_vajra_id}
                     </span>
-                    <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] text-amber-300">
+                    <span className="rounded-full bg-zinc-950 px-2 py-0.5 text-[10px] text-amber-300">
                       Pending
                     </span>
                   </div>
@@ -613,7 +613,7 @@ function ConnectWorkspace() {
                       className={
                         selected
                           ? "flex items-center justify-between rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2.5"
-                          : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-slate-900 transition"
+                          : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-zinc-950 transition"
                       }
                     >
                       <button
@@ -624,7 +624,7 @@ function ConnectWorkspace() {
                             id: f.vajraId,
                             channelId: chId,
                             title: f.name,
-                            subtitle: "Direct Chat Â· " + f.vajraId,
+                            subtitle: "Direct Chat · " + f.vajraId,
                           });
                           void loadSocial(chId);
                         }}
@@ -662,7 +662,7 @@ function ConnectWorkspace() {
                     className={
                       selected
                         ? "flex items-center justify-between rounded-xl bg-sky-500/15 border border-sky-400/35 px-3 py-2.5"
-                        : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-slate-900 transition"
+                        : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-zinc-950 transition"
                     }
                   >
                     <button
@@ -673,7 +673,7 @@ function ConnectWorkspace() {
                           id: g.id,
                           channelId: g.id,
                           title: g.name,
-                          subtitle: "Study Room Â· Live",
+                          subtitle: "Study Room · Live",
                         });
                         void loadSocial(g.id);
                       }}
@@ -726,7 +726,7 @@ function ConnectWorkspace() {
             </div>
           ) : (
             <>
-              <div className="border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2 bg-[#080D1A]">
+              <div className="border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2 bg-[#060608]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
@@ -774,7 +774,7 @@ function ConnectWorkspace() {
                           className={
                             mine
                               ? "max-w-[82%] rounded-2xl rounded-br-sm bg-sky-500 px-3.5 py-2 text-xs sm:text-sm text-slate-950 font-medium space-y-1.5 break-words"
-                              : "max-w-[82%] rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-100 space-y-1.5 break-words"
+                              : "max-w-[82%] rounded-2xl rounded-bl-sm border border-slate-800 bg-zinc-950 px-3.5 py-2 text-xs sm:text-sm text-slate-100 space-y-1.5 break-words"
                           }
                         >
                           <div className="flex items-center justify-between gap-3">
@@ -827,7 +827,7 @@ function ConnectWorkspace() {
               </div>
 
               {imagePreview && (
-                <div className="border-t border-slate-800 bg-slate-950 px-4 py-2 flex items-center justify-between">
+                <div className="border-t border-slate-800 bg-black px-4 py-2 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <img
                       src={imagePreview}
@@ -852,7 +852,7 @@ function ConnectWorkspace() {
               >
                 <label
                   title="Send image"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-800 bg-slate-950 text-slate-300 hover:border-sky-400/40 hover:text-sky-300 transition"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-800 bg-black text-slate-300 hover:border-sky-400/40 hover:text-sky-300 transition"
                 >
                   <ImagePlus className="h-4 w-4" />
                   <input
@@ -868,7 +868,7 @@ function ConnectWorkspace() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Type a message..."
-                  className="flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-800 bg-black px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
                 />
 
                 <button

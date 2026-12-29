@@ -52,7 +52,7 @@ export function ExtraWidgets({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {/* 1. Cohort Standing & Study Milestones */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/85 p-5 flex flex-col justify-between gap-4">
+      <div className="rounded-2xl border border-slate-800 bg-[#111115]/85 p-5 flex flex-col justify-between gap-4">
         <div>
           <div className="flex items-center justify-between mb-3">
             <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-white">
@@ -70,7 +70,7 @@ export function ExtraWidgets({
                   className={`flex items-center justify-between rounded-xl px-3 py-2 text-xs ${
                     isMe
                       ? "border border-sky-400/40 bg-sky-500/10"
-                      : "bg-slate-950/70 border border-slate-800/80"
+                      : "bg-black/70 border border-slate-800/80"
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -100,7 +100,7 @@ export function ExtraWidgets({
                 className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
                   m.unlocked
                     ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-100"
-                    : "border-slate-800 bg-slate-950/50 text-slate-500"
+                    : "border-slate-800 bg-black/50 text-slate-500"
                 }`}
               >
                 <p className="font-medium truncate">{m.unlocked ? `✓ ${m.name}` : m.name}</p>
@@ -112,7 +112,7 @@ export function ExtraWidgets({
       </div>
 
       {/* 2. Error Notebook */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/85 p-5">
+      <div className="rounded-2xl border border-slate-800 bg-[#111115]/85 p-5">
         <div className="flex items-center justify-between mb-3">
           <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-white">
             <AlertCircle className="h-4 w-4 text-amber-400" /> Error Notebook
@@ -132,7 +132,7 @@ export function ExtraWidgets({
               <Link
                 key={q.id}
                 href={`/pyq/${q.exam_slug}/${q.subject_slug}/${q.chapter_slug}?filter=incorrect`}
-                className="block rounded-xl border border-slate-800 bg-slate-950/70 p-3 hover:border-amber-400/40 transition"
+                className="block rounded-xl border border-slate-800 bg-black/70 p-3 hover:border-amber-400/40 transition"
               >
                 <div className="flex items-center justify-between text-[11px] text-amber-300 mb-1">
                   <span>{q.chapter_name} · {q.year}</span>
@@ -148,7 +148,7 @@ export function ExtraWidgets({
       </div>
 
       {/* 3. Saved Revision List */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/85 p-5">
+      <div className="rounded-2xl border border-slate-800 bg-[#111115]/85 p-5">
         <div className="flex items-center justify-between mb-3">
           <h3 className="flex items-center gap-2 font-display text-sm font-semibold text-white">
             <Bookmark className="h-4 w-4 text-sky-400" /> Revision List
@@ -168,7 +168,7 @@ export function ExtraWidgets({
               <Link
                 key={q.id}
                 href={`/pyq/${q.exam_slug}/${q.subject_slug}/${q.chapter_slug}?filter=selected`}
-                className="block rounded-xl border border-slate-800 bg-slate-950/70 p-3 hover:border-sky-400/40 transition"
+                className="block rounded-xl border border-slate-800 bg-black/70 p-3 hover:border-sky-400/40 transition"
               >
                 <div className="flex items-center justify-between text-[11px] text-sky-300 mb-1">
                   <span>{q.chapter_name} · {q.year}</span>

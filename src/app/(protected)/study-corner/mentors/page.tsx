@@ -111,7 +111,7 @@ export default function MentorsGuidancePage() {
               </h2>
               <p className="truncate text-xs text-slate-400">{m.channelName}</p>
               <div className="flex items-center justify-between pt-0.5">
-                <span className="rounded-md bg-slate-900 px-2 py-0.5 text-[10px] font-medium text-slate-300 border border-slate-800">
+                <span className="rounded-md bg-zinc-950 px-2 py-0.5 text-[10px] font-medium text-slate-300 border border-slate-800">
                   {m.category}
                 </span>
                 <span className="text-[11px] font-medium text-indigo-400">Decode →</span>
@@ -156,26 +156,26 @@ export default function MentorsGuidancePage() {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+              <div className="rounded-xl border border-slate-800 bg-zinc-950/70 p-3.5">
                 <p className="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><GraduationCap className="h-3.5 w-3.5 text-sky-400" /> Qualification</p>
                 <p className="mt-1 text-xs font-medium text-white">{selected.qualification}</p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+              <div className="rounded-xl border border-slate-800 bg-zinc-950/70 p-3.5">
                 <p className="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><User className="h-3.5 w-3.5 text-indigo-400" /> Age Group</p>
                 <p className="mt-1 text-xs font-medium text-white">{selected.approxAge}</p>
               </div>
-              <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+              <div className="rounded-xl border border-slate-800 bg-zinc-950/70 p-3.5">
                 <p className="text-[11px] uppercase tracking-wider text-slate-400 flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-emerald-400" /> Experience</p>
                 <p className="mt-1 text-xs font-medium text-white">{selected.experience}</p>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1">
+            <div className="rounded-xl border border-slate-800 bg-zinc-950/70 p-4 space-y-1">
               <p className="text-xs font-semibold text-indigo-300 flex items-center gap-1.5"><Sparkles className="h-4 w-4" /> Way of Guidance</p>
               <p className="text-sm text-slate-200 leading-relaxed">{selected.guidanceStyle}</p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-2">
+            <div className="rounded-xl border border-slate-800 bg-zinc-950/70 p-4 space-y-2">
               <p className="text-xs font-semibold text-sky-300">Key Strengths</p>
               <ul className="space-y-1.5 text-sm text-slate-200">
                 {selected.strengths.map((s) => (

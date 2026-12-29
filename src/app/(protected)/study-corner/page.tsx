@@ -188,7 +188,7 @@ export default function StudyCornerHubPage() {
                   <div className={`flex h-10 w-10 items-center justify-center rounded-xl border ${app.accent}`}>
                     <Icon className="h-5 w-5" />
                   </div>
-                  <span className="rounded-full border border-slate-700/80 bg-slate-900/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                  <span className="rounded-full border border-slate-700/80 bg-zinc-950/85 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
                     {app.badge}
                   </span>
                 </div>

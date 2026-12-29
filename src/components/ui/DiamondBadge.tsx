@@ -22,7 +22,7 @@ export function DiamondBadge({ tierId, size = "md", className }: DiamondBadgePro
         color: tier.color,
       }}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border bg-slate-950/75 font-display font-semibold tracking-wider uppercase backdrop-blur-md",
+        "inline-flex items-center gap-1.5 rounded-full border bg-black/75 font-display font-semibold tracking-wider uppercase backdrop-blur-md",
         size === "sm" ? "px-2.5 py-0.5 text-[10px]" : "px-3 py-1 text-xs",
         className
       )}

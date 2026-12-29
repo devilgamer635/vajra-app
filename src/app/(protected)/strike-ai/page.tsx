@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: APP / protected / strike_ai / page] =====
+// ===== [SECTION: APP / protected / strike_ai / page] =====
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -76,7 +76,7 @@ export default function StrikeAiPage() {
         {
           id: "err_" + (Date.now() + 1),
           role: "assistant",
-          content: "Network hiccup while reaching Strike AIâ€”please try again.",
+          content: "Network hiccup while reaching Strike AI—please try again.",
         },
       ]);
     } finally {
@@ -150,7 +150,7 @@ export default function StrikeAiPage() {
               "rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed",
               msg.role === "user"
                 ? "ml-auto max-w-[85%] bg-sky-500/15 border border-sky-400/30 text-white"
-                : "mr-auto max-w-[92%] bg-slate-950/85 border border-slate-800 text-slate-100"
+                : "mr-auto max-w-[92%] bg-black/85 border border-slate-800 text-slate-100"
             )}
           >
             <p className="mb-1 text-[10px] font-mono uppercase tracking-wider text-slate-400">

@@ -386,7 +386,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
           const isCurrent = idx === currentIndex;
 
           let badgeClass =
-            "rounded-lg bg-slate-900 border border-slate-700/80 text-slate-300 hover:bg-slate-800";
+            "rounded-lg bg-zinc-950 border border-slate-700/80 text-slate-300 hover:bg-slate-800";
           if (st === "answered") {
             badgeClass = "rounded-lg bg-emerald-600 text-white";
           } else if (st === "not_answered") {
@@ -429,7 +429,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
   );
 
   return (
-    <div className="min-h-[calc(100dvh-3.5rem)] bg-[#070B16] pb-10">
+    <div className="min-h-[calc(100dvh-3.5rem)] bg-[#000000] pb-10">
       {/* OFFICIAL TESTING-BODY CBT HEADER */}
       <header className="sticky top-0 z-20 border-b border-slate-800 bg-[#090F1E]/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-6">
@@ -453,7 +453,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
               className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 font-mono text-xs sm:text-sm font-bold ${
                 isLowTime
                   ? "border-rose-500/50 bg-rose-500/15 text-rose-300 animate-pulse"
-                  : "border-slate-700 bg-slate-950 text-cyan-300"
+                  : "border-slate-700 bg-black text-cyan-300"
               }`}
             >
               <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -469,7 +469,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
             <button
               type="button"
               onClick={() => setMobilePaletteOpen(true)}
-              className="lg:hidden inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200"
+              className="lg:hidden inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-xs font-semibold text-slate-200"
             >
               <LayoutGrid className="h-3.5 w-3.5 text-sky-400" />
               <span>
@@ -489,7 +489,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
         </div>
 
         {/* Subject Section Tabs (NTA / BITSAT / VITEEE Section Bar) */}
-        <div className="border-t border-slate-800/80 bg-slate-950/90 px-3 py-1.5 sm:px-6">
+        <div className="border-t border-slate-800/80 bg-black/90 px-3 py-1.5 sm:px-6">
           <div className="mx-auto flex max-w-7xl items-center gap-2 overflow-x-auto">
             <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 shrink-0">
               Sections:
@@ -517,8 +517,8 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
                   <span
                     className={`rounded px-1.5 py-0.2 font-mono text-[10px] ${
                       isCurrentSub
-                        ? "bg-slate-950/20 text-slate-950"
-                        : "bg-slate-900 text-slate-400"
+                        ? "bg-black/20 text-slate-950"
+                        : "bg-zinc-950 text-slate-400"
                     }`}
                   >
                     {subCount}
@@ -533,7 +533,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
       {/* SUBMIT CONFIRMATION MODAL */}
       {confirmSubmit && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-amber-400/35 bg-[#0B1120] p-5 shadow-2xl space-y-4">
+          <div className="w-full max-w-md rounded-2xl border border-amber-400/35 bg-[#0a0a0d] p-5 shadow-2xl space-y-4">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-400/35 bg-amber-500/15 text-amber-300">
                 <AlertTriangle className="h-5 w-5" />
@@ -548,7 +548,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-950 p-3 text-center text-xs">
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-black p-3 text-center text-xs">
               <div>
                 <p className="text-[10px] text-slate-400">Answered</p>
                 <p className="mt-0.5 font-mono text-base font-bold text-emerald-400">
@@ -574,7 +574,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setConfirmSubmit(false)}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                className="rounded-xl border border-slate-700 bg-zinc-950 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
               >
                 Continue Test
               </button>
@@ -619,7 +619,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
               </div>
 
               <div className="flex items-center gap-2 text-xs">
-                <span className="rounded-md border border-slate-700 bg-slate-950 px-2 py-0.5 font-mono text-[11px] uppercase text-slate-300">
+                <span className="rounded-md border border-slate-700 bg-black px-2 py-0.5 font-mono text-[11px] uppercase text-slate-300">
                   {activeQuestion.question_type === "numerical"
                     ? "Numerical"
                     : activeQuestion.question_type === "multi_correct"
@@ -693,14 +693,14 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
                       className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition active:scale-[0.99] min-w-0 ${
                         isSelected
                           ? "border-sky-400 bg-sky-500/15 text-white"
-                          : "border-slate-800 bg-slate-950/75 text-slate-200 hover:border-slate-600"
+                          : "border-slate-800 bg-black/75 text-slate-200 hover:border-slate-600"
                       }`}
                     >
                       <span
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold border ${
                           isSelected
                             ? "border-sky-400 bg-sky-500 text-slate-950"
-                            : "border-slate-700 bg-slate-900 text-slate-300"
+                            : "border-slate-700 bg-zinc-950 text-slate-300"
                         }`}
                       >
                         {opt.key}
@@ -739,7 +739,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
               <button
                 type="button"
                 onClick={handleClearResponse}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-slate-500 hover:text-white transition"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs font-semibold text-slate-300 hover:border-slate-500 hover:text-white transition"
               >
                 <Eraser className="h-3.5 w-3.5" />
                 Clear
@@ -770,7 +770,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
                 type="button"
                 disabled={currentIndex === 0}
                 onClick={() => navigateToQuestion(currentIndex - 1)}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 disabled:opacity-35 transition"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 disabled:opacity-35 transition"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Back
@@ -780,7 +780,7 @@ export default function MockTestPlayer({ session }: MockTestPlayerProps) {
                 type="button"
                 disabled={currentIndex >= questions.length - 1}
                 onClick={() => navigateToQuestion(currentIndex + 1)}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 disabled:opacity-35 transition"
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 disabled:opacity-35 transition"
               >
                 Next
                 <ChevronRight className="h-4 w-4" />

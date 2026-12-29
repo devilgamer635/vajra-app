@@ -221,10 +221,10 @@ export function KaTeXRenderer({ text, className = "" }: KaTeXRendererProps) {
             return (
               <div
                 key={bIdx}
-                className="my-2 max-w-full overflow-x-auto rounded-xl border border-slate-700/80 bg-slate-950/60"
+                className="my-2 max-w-full overflow-x-auto rounded-xl border border-slate-700/80 bg-black/60"
               >
                 <table className="w-full border-collapse text-left text-xs sm:text-sm">
-                  <thead className="bg-slate-900/90 text-slate-100">
+                  <thead className="bg-zinc-950/90 text-slate-100">
                     <tr>
                       {block.headers.map((h, hIdx) => (
                         <th

@@ -289,7 +289,7 @@ export function AuthScreen() {
         return;
       }
 
-      setStatusMessage(`ID ${data.userCode} ready Â· Loading workspace...`);
+      setStatusMessage(`ID ${data.userCode} ready · Loading workspace...`);
       const supabase = createClient();
       await supabase.auth.signInWithPassword({
         email: data.internalEmail,
@@ -373,7 +373,7 @@ export function AuthScreen() {
         <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0B0C10]/90 backdrop-blur-2xl p-6 sm:p-8 shadow-[0_30px_90px_-25px_rgba(255,255,255,0.12)] animate-in fade-in slide-in-from-bottom-2 duration-300">
           <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
           {mode !== "google_onboarding" ? (
-            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/90 p-1 border border-white/[0.08]">
+            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-black/90 p-1 border border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => switchMode("login")}
@@ -436,7 +436,7 @@ export function AuthScreen() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter your username"
-                  className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                  className="w-full rounded-xl border border-white/[0.1] bg-black/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                 />
               </div>
 
@@ -459,7 +459,7 @@ export function AuthScreen() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                    className="w-full rounded-xl border border-white/[0.1] bg-black/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                   />
                   <button
                     type="button"
@@ -492,7 +492,7 @@ export function AuthScreen() {
 
               <div className="relative my-4 flex items-center justify-center">
                 <span className="h-px w-full bg-white/[0.08]" />
-                <span className="bg-[#0B1120] px-3 text-[11px] uppercase tracking-wider text-slate-500">
+                <span className="bg-[#0a0a0d] px-3 text-[11px] uppercase tracking-wider text-slate-500">
                   or
                 </span>
                 <span className="h-px w-full bg-white/[0.08]" />
@@ -535,7 +535,7 @@ export function AuthScreen() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                  className="w-full rounded-xl border border-white/[0.1] bg-black/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                 />
               </div>
 
@@ -552,7 +552,7 @@ export function AuthScreen() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ""))}
                     placeholder="Choose a unique username"
-                    className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                    className="w-full rounded-xl border border-white/[0.1] bg-black/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2">
                     {usernameStatus.state === "checking" && (
@@ -596,7 +596,7 @@ export function AuthScreen() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                      className="w-full rounded-xl border border-white/[0.1] bg-black/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                     />
                     <button
                       type="button"
@@ -635,7 +635,7 @@ export function AuthScreen() {
                   id="signup-class"
                   value={studentClass}
                   onChange={(e) => setStudentClass(e.target.value as StudentClass)}
-                  className="w-full rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/[0.1] bg-black/90 px-3.5 py-2.5 text-sm text-white focus:border-sky-400 focus:outline-none"
                 >
                   <option value="11th">Class 11th</option>
                   <option value="12th">Class 12th</option>
@@ -650,15 +650,15 @@ export function AuthScreen() {
                 <button
                   type="button"
                   onClick={() => setInstituteDropdownOpen((o) => !o)}
-                  className="flex w-full items-center justify-between rounded-xl border border-white/[0.1] bg-slate-950/90 px-3.5 py-2.5 text-left text-sm text-white hover:border-slate-600 focus:outline-none"
+                  className="flex w-full items-center justify-between rounded-xl border border-white/[0.1] bg-black/90 px-3.5 py-2.5 text-left text-sm text-white hover:border-slate-600 focus:outline-none"
                 >
                   <span className="truncate">{institute}</span>
                   <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
                 </button>
 
                 {instituteDropdownOpen && (
-                  <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-slate-700 bg-slate-950 p-2 shadow-2xl">
-                    <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 mb-1.5">
+                  <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-slate-700 bg-black p-2 shadow-2xl">
+                    <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-zinc-950 px-2.5 py-1.5 mb-1.5">
                       <Search className="h-3.5 w-3.5 text-sky-400" />
                       <input
                         type="text"
@@ -726,7 +726,7 @@ export function AuthScreen() {
                 <>
                   <div className="relative my-3 flex items-center justify-center">
                     <span className="h-px w-full bg-white/[0.08]" />
-                    <span className="bg-[#0B1120] px-3 text-[11px] uppercase tracking-wider text-slate-500">
+                    <span className="bg-[#0a0a0d] px-3 text-[11px] uppercase tracking-wider text-slate-500">
                       or
                     </span>
                     <span className="h-px w-full bg-white/[0.08]" />
