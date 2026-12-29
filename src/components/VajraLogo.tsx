@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: UI / VajraLogo] =====
+// ===== [SECTION: UI / VajraLogo] =====
 import React from "react";
 import { cn } from "@/lib/utils";
 
@@ -28,15 +28,15 @@ export function VajraLogo({
       {variant === "auto" ? (
         <>
           <img
-            src="/images/vajra-logo-black.png"
-            alt="VAJRA"
+            src="/images/VIRTUS-logo-black.png"
+            alt="VIRTUS"
             width={cfg.icon}
             height={cfg.icon}
             className="block dark:hidden shrink-0 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
           />
           <img
-            src="/images/vajra-logo-white.png"
-            alt="VAJRA"
+            src="/images/VIRTUS-logo-white.png"
+            alt="VIRTUS"
             width={cfg.icon}
             height={cfg.icon}
             className="hidden dark:block shrink-0 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
@@ -46,10 +46,10 @@ export function VajraLogo({
         <img
           src={
             variant === "light"
-              ? "/images/vajra-logo-black.png"
-              : "/images/vajra-logo-white.png"
+              ? "/images/VIRTUS-logo-black.png"
+              : "/images/VIRTUS-logo-white.png"
           }
-          alt="VAJRA"
+          alt="VIRTUS"
           width={cfg.icon}
           height={cfg.icon}
           className="shrink-0 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
@@ -68,7 +68,7 @@ export function VajraLogo({
             cfg.text
           )}
         >
-          VAJRA
+          VIRTUS
         </span>
       )}
     </span>

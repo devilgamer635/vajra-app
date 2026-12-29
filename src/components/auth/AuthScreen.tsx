@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: AUTH / AuthScreen] =====
+// ===== [SECTION: AUTH / AuthScreen] =====
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
