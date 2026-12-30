@@ -597,34 +597,30 @@ export default function MockConfigurator({
                 <label className="block text-[11px] font-medium text-slate-400">
                   Questions (5–100)
                 </label>
-                <input
-                  type="number"
-                  min={5}
-                  max={maxQuestionsForExam}
-                  value={questionCount}
-                  onChange={(e) => {
-                    const nextQ = Math.min(maxQuestionsForExam, Math.max(5, Number(e.target.value) || 10));
-                    setQuestionCount(nextQ);
-                    setDurationMinutes(scaleDurationForQuestions(nextQ));
-                  }}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs sm:text-sm font-mono font-semibold text-white focus:border-sky-400 focus:outline-none"
-                />
+                <select
+      value={questionCount}
+      onChange={(e) => setQuestionCount(Number(e.target.value))}
+      className="w-full rounded-xl border border-white/15 bg-[#0b1324] px-3 py-2.5 text-sm font-mono text-white focus:border-cyan-400 focus:outline-none"
+    >
+      {[10, 15, 20, 25, 30, 45, 50, 75, 90].map((q) => (
+        <option key={q} value={q}>{q} Questions</option>
+      ))}
+    </select>
               </div>
 
               <div>
                 <label className="block text-[11px] font-medium text-slate-400">
                   Duration (Minutes)
                 </label>
-                <input
-                  type="number"
-                  min={5}
-                  max={240}
-                  value={durationMinutes}
-                  onChange={(e) =>
-                    setDurationMinutes(Math.min(240, Math.max(5, Number(e.target.value) || 30)))
-                  }
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs sm:text-sm font-mono font-semibold text-white focus:border-sky-400 focus:outline-none"
-                />
+                <select
+      value={durationMinutes}
+      onChange={(e) => setDurationMinutes(Number(e.target.value))}
+      className="w-full rounded-xl border border-white/15 bg-[#0b1324] px-3 py-2.5 text-sm font-mono text-white focus:border-cyan-400 focus:outline-none"
+    >
+      {[15, 24, 30, 45, 60, 90, 120, 180].map((m) => (
+        <option key={m} value={m}>{m} Minutes</option>
+      ))}
+    </select>
               </div>
 
               <div>
