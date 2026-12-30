@@ -1,6 +1,6 @@
+"use client";
 /* eslint-disable @next/next/no-img-element */
 /* eslint-disable jsx-a11y/alt-text */
-"use client";
 import { getQuestionMarking } from "@/lib/mock/marking";
 import { DiagramImage } from "@/components/DiagramImage";
 

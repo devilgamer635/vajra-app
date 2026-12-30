@@ -9,6 +9,8 @@ import { GemBurstOverlay, emitGemCredit } from "./GemBurstOverlay";
 import { GlobalSearch } from "@/components/ui/GlobalSearch";
 import { TopProgressBar } from "@/components/ui/TopProgressBar";
 import { AppTourModal } from "@/components/tour/AppTourModal";
+import { CelebrationOverlay } from "@/components/ui/CelebrationOverlay";
+import { triggerCelebration } from "@/lib/study-vault/client";
 import type { Profile } from "@/types/database.types";
 
 interface AppShellProps {
@@ -22,6 +24,7 @@ export function AppShell({ profile, children }: AppShellProps) {
   const [searchOpen, setSearchOpen] = useState(false);
 
   const isLiveMockTest = /^\/mock\/[^/]+$/.test(pathname);
+  const isFocusOrMockScreen = isLiveMockTest || pathname === "/study-corner/timer";
 
   useEffect(() => {
     if (!profile) return;
@@ -35,7 +38,7 @@ export function AppShell({ profile, children }: AppShellProps) {
         });
         if (res.ok) {
           const data = await res.json();
-          if (data.awarded > 0) emitGemCredit(data);
+          if (data.awarded > 0) { emitGemCredit(data); triggerCelebration({ title: "Study Gems Earned!", subtitle: "Consistent study session bonus", type: "gems", gems: Number(data.awarded) }); };
         }
       } catch {
         // Silent retry next interval
@@ -54,14 +57,14 @@ export function AppShell({ profile, children }: AppShellProps) {
       <TopBar
         initialGems={profile?.vajra_gems_balance ?? 0}
         onOpenDrawer={() => {
-          if (!isLiveMockTest) setDrawerOpen(true);
+          if (!isFocusOrMockScreen) setDrawerOpen(true);
         }}
         onOpenSearch={() => {
-          if (!isLiveMockTest) setSearchOpen(true);
+          if (!isFocusOrMockScreen) setSearchOpen(true);
         }}
       />
 
-      {!isLiveMockTest && (
+      {!isFocusOrMockScreen && (
         <>
           <NavDrawer
             open={drawerOpen}
@@ -78,7 +81,8 @@ export function AppShell({ profile, children }: AppShellProps) {
       <main className="flex-1 w-full mx-auto max-w-7xl px-3 sm:px-6 py-5 sm:py-7 safe-bottom">
         {children}
       </main>
-    </div>
+          <CelebrationOverlay />
+</div>
   );
 }
 // ===== [END SECTION] =====

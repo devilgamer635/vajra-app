@@ -1,29 +1,15 @@
-﻿// ===== [SECTION: API / strike_ai] =====
-import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { generateWithFailover } from "@/lib/ai/providerPool";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  generateIndependentStrikeReply,
+  queryStrikeMemory,
+  saveToStrikeMemory,
+  voteStrikeMemory,
+} from "@/lib/strike-ai/engine";
 
 interface ChatTurn {
   role: "user" | "assistant";
   content: string;
-}
-
-function getAdminSupabase() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
-
-function makeCacheKey(questionId: string | null, prompt: string): string {
-  const normalized = prompt.toLowerCase().replace(/\s+/g, " ").trim();
-  return crypto
-    .createHash("sha256")
-    .update(`${questionId ?? "global"}::${normalized}`)
-    .digest("hex");
 }
 
 function buildSystemPrompt(): string {
@@ -36,16 +22,26 @@ function buildSystemPrompt(): string {
   });
 
   return [
-    `Current Date: ${today} (IST). Always treat this as the real present date; never claim it is 2024.`,
-    "You are Strike AI, a fast, sharp, and encouraging engineering entrance exam study partner inside VIRTUS (covering JEE Main, JEE Advanced, BITSAT, TG/AP EAPCET, MHT CET, VITEEE, SRMJEEE, COMEDK, KCET, WBJEE, and more).",
-    "Respond naturally to the student's intent: if they greet you or ask a general study/exam-date/strategy question, reply warmly and concisely like a supportive senior mentor; if they ask a Physics, Chemistry, or Mathematics problem, identify the chapter/concept accurately, solve it step-by-step with crystal-clear logic, verify units/signs, and highlight the final answer and any exam traps.",
-    "Use clean LaTeX math ($...$ inline, $$...$$ block) for equations, and keep explanations easy to read without robotic templates.",
+    `Current Date: ${today} (IST). Always treat this as the real present date.`,
+    "You are Strike AI, an independent, sharp, and encouraging JEE / engineering entrance study mentor inside Virtus.",
+    "Identify the chapter and concept accurately, solve Physics, Chemistry, and Mathematics doubts step-by-step with clear LaTeX math ($...$ inline, $$...$$ block), verify units and signs, highlight final answers and common exam traps, and keep general study/strategy answers crisp and practical.",
   ].join(" ");
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
+
+    // Feedback / rating endpoint to continuously improve strike_memory
+    if (body?.action === "feedback" && typeof body?.memoryId === "string") {
+      const vote = body?.vote === "down" ? "down" : "up";
+      const updated = await voteStrikeMemory(body.memoryId, vote);
+      if (!updated) {
+        return NextResponse.json({ error: "Memory entry not found" }, { status: 404 });
+      }
+      return NextResponse.json({ ok: true, ...updated });
+    }
+
     const questionId =
       typeof body?.questionId === "string" && body.questionId.trim()
         ? body.questionId.trim()
@@ -54,115 +50,112 @@ export async function POST(req: NextRequest) {
       body?.mode === "hint" || body?.mode === "solution" || body?.mode === "doubt"
         ? (body.mode as "hint" | "solution" | "doubt")
         : "doubt";
+    const subject = typeof body?.subject === "string" ? body.subject : null;
+    const chapterSlug = typeof body?.chapterSlug === "string" ? body.chapterSlug : null;
 
-    const supabase = getAdminSupabase();
+    const admin = createAdminClient();
 
-    // 1. ZERO-API-CALL PYQ MODE: Serve stored hint/solution directly from Supabase
-    if (supabase && questionId && (mode === "hint" || mode === "solution")) {
-      const { data: q } = await supabase
-        .from("questions")
-        .select("hint_latex, solution_latex, correct_answer")
+    // 1. Instant verified PYQ hint/solution lookup from DB (zero LLM call)
+    if (questionId && (mode === "hint" || mode === "solution")) {
+      const { data: pyq } = await admin
+        .from("pyq_questions")
+        .select("question_latex, correct_answer, solution_latex, topic, chapter_title")
         .eq("id", questionId)
-        .single();
-
-      if (q) {
-        const stored =
-          mode === "hint"
-            ? q.hint_latex?.trim()
-            : q.solution_latex?.trim();
-
-        if (stored && stored.length > 10) {
-          return NextResponse.json({
-            reply: stored,
-            source: "database",
-            cached: true,
-          });
-        }
-      }
-    }
-
-    const messages = Array.isArray(body?.messages) ? (body.messages as ChatTurn[]) : [];
-    const cleaned = messages
-      .filter(
-        (m): m is ChatTurn =>
-          (m?.role === "user" || m?.role === "assistant") &&
-          typeof m?.content === "string" &&
-          m.content.trim().length > 0
-      )
-      .slice(-14);
-
-    if (cleaned.length === 0) {
-      return NextResponse.json({ error: "Message is required." }, { status: 400 });
-    }
-
-    const latestUserMsg = cleaned[cleaned.length - 1].content.trim();
-    const isCacheable = cleaned.length === 1 && latestUserMsg.length >= 12;
-    const cacheKey = isCacheable ? makeCacheKey(questionId, latestUserMsg) : null;
-
-    // 2. SHARED DOUBT CACHE: Return instantly if another student already asked this
-    if (supabase && cacheKey) {
-      const { data: hit } = await supabase
-        .from("strike_ai_cache")
-        .select("reply, hit_count")
-        .eq("cache_key", cacheKey)
         .maybeSingle();
 
-      if (hit?.reply) {
-        void supabase
-          .from("strike_ai_cache")
-          .update({
-            hit_count: (hit.hit_count ?? 1) + 1,
-            last_hit_at: new Date().toISOString(),
-          })
-          .eq("cache_key", cacheKey);
-
+      if (pyq) {
+        const text =
+          mode === "hint"
+            ? `**Concept & Hint (${pyq.chapter_title} · ${pyq.topic}):** Identify the governing principle and write down the conservation or formula relation first before substituting numbers.`
+            : `**Verified Solution (Answer: ${pyq.correct_answer}):**\n\n${pyq.solution_latex || "Review the key steps and check units."}`;
         return NextResponse.json({
-          reply: hit.reply,
-          source: "cache",
+          text,
           cached: true,
+          provider: "pyq_archive_verified",
+          memoryId: null,
         });
       }
     }
 
-    const transcript = cleaned
-      .map((m) => `${m.role === "assistant" ? "Strike AI" : "Student"}: ${m.content}`)
-      .join("\n\n");
+    const rawMessages: ChatTurn[] = Array.isArray(body?.messages)
+      ? body.messages
+          .filter(
+            (m: unknown): m is ChatTurn =>
+              Boolean(m) &&
+              typeof m === "object" &&
+              ((m as ChatTurn).role === "user" || (m as ChatTurn).role === "assistant") &&
+              typeof (m as ChatTurn).content === "string" &&
+              (m as ChatTurn).content.trim().length > 0
+          )
+          .slice(-8)
+      : [];
 
-    const prompt =
-      cleaned.length === 1
-        ? cleaned[0].content
-        : `Conversation history:\n${transcript}\n\nRespond to the student's latest message above.`;
+    const latestUserPrompt =
+      typeof body?.prompt === "string" && body.prompt.trim()
+        ? body.prompt.trim()
+        : [...rawMessages].reverse().find((m) => m.role === "user")?.content?.trim() || "";
 
-    // 3. MULTI-PROVIDER FAILOVER: Only hit external AI when not in DB/cache
-    const reply = await generateWithFailover({
-      systemInstruction: buildSystemPrompt(),
-      prompt,
-      useGoogleSearch: !questionId,
-      maxTokens: 1800,
-    });
-
-    if (supabase && cacheKey && reply && reply.trim().length > 20) {
-      void supabase.from("strike_ai_cache").upsert({
-        cache_key: cacheKey,
-        question_id: questionId,
-        prompt_preview: latestUserMsg.slice(0, 200),
-        reply,
-        hit_count: 1,
-        last_hit_at: new Date().toISOString(),
-      });
+    if (!latestUserPrompt) {
+      return NextResponse.json({ error: "Please enter a question or prompt." }, { status: 400 });
     }
 
-    return NextResponse.json({ reply, source: "ai", cached: false });
+    // 2. Self-Improving RAG Memory check (strike_memory) before calling external LLMs
+    const skipMemory = Boolean(body?.bypassMemory);
+    if (!skipMemory) {
+      const memMatch = await queryStrikeMemory({
+        prompt: latestUserPrompt,
+        subject,
+        chapterSlug,
+      });
+      if (memMatch) {
+        return NextResponse.json({
+          text: memMatch.hit.answer_markdown,
+          cached: true,
+          provider: `strike_memory (${memMatch.hit.provider})`,
+          memoryId: memMatch.hit.id,
+          similarityScore: Number(memMatch.score.toFixed(2)),
+        });
+      }
+    }
+
+    // 3. Independent Multi-Provider Inference (Groq -> OpenRouter Free -> Local Ollama)
+    const conversation: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+      { role: "system", content: buildSystemPrompt() },
+      ...(rawMessages.length > 0
+        ? rawMessages.map((m) => ({ role: m.role, content: m.content.trim() }))
+        : [{ role: "user" as const, content: latestUserPrompt }]),
+    ];
+
+    const generated = await generateIndependentStrikeReply(conversation);
+    if (!generated) {
+      return NextResponse.json(
+        {
+          error:
+            "Strike AI providers are temporarily busy. Please ensure GROQ_API_KEY or OPENROUTER_API_KEY is active in .env.local and try again.",
+        },
+        { status: 503 }
+      );
+    }
+
+    // 4. Persist verified resolution into strike_memory for future zero-cost RAG recall
+    const memoryId = await saveToStrikeMemory({
+      questionText: latestUserPrompt,
+      subject,
+      chapterSlug,
+      answerMarkdown: generated.text,
+      provider: generated.provider,
+    });
+
+    return NextResponse.json({
+      text: generated.text,
+      cached: false,
+      provider: generated.provider,
+      memoryId,
+    });
   } catch (err) {
     return NextResponse.json(
-      {
-        error:
-          (err as Error).message ||
-          "Strike AI is momentarily busy across providers. Please retry in a few seconds.",
-      },
-      { status: 503 }
+      { error: (err as Error).message || "Strike AI encountered an error." },
+      { status: 500 }
     );
   }
 }
-// ===== [END SECTION] =====
-

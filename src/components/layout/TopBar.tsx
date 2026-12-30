@@ -56,7 +56,7 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/[0.07] bg-[#050507]/85 backdrop-blur-2xl safe-top">
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200/90 bg-white/95 shadow-xs backdrop-blur-2xl safe-top">
       <div className="mx-auto grid h-16 max-w-7xl grid-cols-3 items-center px-3 sm:px-6">
         {/* Top-Left: Sidebar + Search */}
         <div className="flex items-center gap-2">
@@ -64,7 +64,7 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
             type="button"
             onClick={onOpenDrawer}
             aria-label="Open navigation menu"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 hover:border-white/25 hover:bg-white/[0.08] hover:text-white active:scale-95 transition"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/60 hover:text-slate-900 active:scale-95 transition"
           >
             <Menu className="h-4 w-4" />
           </button>
@@ -73,9 +73,9 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
             type="button"
             onClick={onOpenSearch}
             aria-label="Search"
-            className="flex h-9 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 sm:px-3 text-xs text-zinc-400 hover:border-white/25 hover:bg-white/[0.08] hover:text-white active:scale-95 transition"
+            className="flex h-9 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 sm:px-3 text-xs text-zinc-400 hover:border-white/25 hover:bg-white/[0.08] hover:text-slate-900 active:scale-95 transition"
           >
-            <Search className="h-3.5 w-3.5 text-zinc-300" />
+            <Search className="h-3.5 w-3.5 text-slate-700" />
             <span className="hidden md:inline">Search</span>
             <kbd className="hidden lg:inline rounded border border-white/10 bg-black/50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
               Ctrl K
@@ -88,7 +88,7 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
           <Link
             href="/home"
             aria-label="VIRTUS Home"
-            className="font-display text-base sm:text-lg font-extrabold tracking-[0.26em] text-white hover:opacity-85 transition"
+            className="font-display text-base sm:text-lg font-extrabold tracking-[0.26em] text-slate-900 hover:opacity-85 transition"
           >
             VIRTUS
           </Link>
@@ -102,7 +102,7 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
             className="flex items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 hover:border-white/25 hover:bg-white/[0.08] transition"
           >
             <VajraDiamondIcon className="h-4 w-4" />
-            <span className="font-mono text-xs sm:text-sm font-bold text-white">
+            <span className="font-mono text-xs sm:text-sm font-bold text-slate-900">
               {displayGems.toLocaleString("en-IN")}
             </span>
           </Link>

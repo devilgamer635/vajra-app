@@ -1,913 +1,977 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import katex from "katex";
-import "katex/dist/katex.min.css";
 import {
+  AlertTriangle,
   ArrowLeft,
-  RotateCw,
+  Bookmark,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Bookmark,
-  Shuffle,
-  CheckCircle2,
-  AlertCircle,
-  Search,
-  Plus,
-  Trash2,
-  Sparkles,
-  Flame,
-  Trophy,
-  Keyboard,
-  RotateCcw,
+  Clock,
+  ExternalLink,
   Layers,
-  X,
+  List,
+  RotateCcw,
+  Search,
+  Shuffle,
+  Sparkles,
+  Star,
 } from "lucide-react";
-import { ALL_FLASHCARD_DECKS, type ChapterFlashcardDeck } from "@/config/flashcards.config";
-import type { SubjectSlug } from "@/config/syllabus.config";
+import {
+  fetchAllChapters,
+  fetchAllFlashcards,
+  loadGlobalProgress,
+  saveChapterProgress,
+  triggerCelebration,
+} from "@/lib/study-vault/client";
+import type {
+  ProgressMap,
+  StudyChapter,
+  VaultFlashcard,
+  VaultSubject,
+} from "@/lib/study-vault/types";
 
-type CardStatus = "mastered" | "review";
-type FilterMode = "all" | "review" | "bookmarked" | "unseen";
+type CardFilterMode = "all" | "important" | "bookmarked" | "review" | "mastered";
 
-interface CustomCard {
-  id: string;
-  tag: "Core Formulas" | "Key Concepts & Points" | "Exam Trap & Shortcut";
-  front: string;
-  back: string[];
-  isCustom: true;
-}
-
-interface UnifiedCard {
-  id: string;
-  tag: "Core Formulas" | "Key Concepts & Points" | "Exam Trap & Shortcut";
-  front: string;
-  back: string[];
-  isCustom?: boolean;
-}
-
-const STORAGE_STATUS_KEY = "vajra_fc_status_v1";
-const STORAGE_BOOKMARKS_KEY = "vajra_fc_bookmarks_v1";
-const STORAGE_CUSTOM_KEY = "vajra_fc_custom_v1";
-
-function renderFormattedText(text: string): React.ReactNode {
-  if (!text.includes("$")) return text;
-  const parts = text.split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g);
-  return parts.map((part, index) => {
-    if (part.startsWith("$$") && part.endsWith("$$")) {
-      const expr = part.slice(2, -2);
-      try {
-        const html = katex.renderToString(expr, { throwOnError: false, displayMode: true });
-        return <span key={index} dangerouslySetInnerHTML={{ __html: html }} />;
-      } catch {
-        return <span key={index}>{part}</span>;
-      }
-    }
-    if (part.startsWith("$") && part.endsWith("$")) {
-      const expr = part.slice(1, -1);
-      try {
-        const html = katex.renderToString(expr, { throwOnError: false, displayMode: false });
-        return <span key={index} dangerouslySetInnerHTML={{ __html: html }} />;
-      } catch {
-        return <span key={index}>{part}</span>;
-      }
-    }
-    return <React.Fragment key={index}>{part}</React.Fragment>;
-  });
-}
-
-function tagBadgeStyle(tag: UnifiedCard["tag"]) {
-  if (tag === "Core Formulas") {
-    return "bg-sky-500/15 border-sky-400/35 text-sky-300";
+function formatFormulaText(raw: string): string {
+  if (!raw) return "";
+  let s = raw;
+  s = s.replace(/\\text\{([^{}]*)\}/g, "$1");
+  s = s.replace(/\\mathrm\{([^{}]*)\}/g, "$1");
+  s = s.replace(/\\mathbf\{([^{}]*)\}/g, "$1");
+  s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)");
+  s = s.replace(/\\sqrt\{([^{}]*)\}/g, "\u221a($1)");
+  s = s.replace(/\^\\circ/g, "\u00b0");
+  const replacements: Array<[RegExp, string]> = [
+    [/\\pm\b/g, "\u00b1"],
+    [/\\mp\b/g, "\u2213"],
+    [/\\times\b/g, "\u00d7"],
+    [/\\cdot\b/g, "\u00b7"],
+    [/\\div\b/g, "\u00f7"],
+    [/\\leq\b/g, "\u2264"],
+    [/\\le\b/g, "\u2264"],
+    [/\\geq\b/g, "\u2265"],
+    [/\\ge\b/g, "\u2265"],
+    [/\\neq\b/g, "\u2260"],
+    [/\\approx\b/g, "\u2248"],
+    [/\\propto\b/g, "\u221d"],
+    [/\\infty\b/g, "\u221e"],
+    [/\\rightarrow\b/g, "\u2192"],
+    [/\\to\b/g, "\u2192"],
+    [/\\Rightarrow\b/g, "\u21d2"],
+    [/\\leftrightarrow\b/g, "\u2194"],
+    [/\\partial\b/g, "\u2202"],
+    [/\\sum\b/g, "\u2211"],
+    [/\\int\b/g, "\u222b"],
+    [/\\alpha\b/g, "\u03b1"],
+    [/\\beta\b/g, "\u03b2"],
+    [/\\gamma\b/g, "\u03b3"],
+    [/\\delta\b/g, "\u03b4"],
+    [/\\Delta\b/g, "\u0394"],
+    [/\\theta\b/g, "\u03b8"],
+    [/\\lambda\b/g, "\u03bb"],
+    [/\\mu\b/g, "\u03bc"],
+    [/\\pi\b/g, "\u03c0"],
+    [/\\sigma\b/g, "\u03c3"],
+    [/\\rho\b/g, "\u03c1"],
+    [/\\omega\b/g, "\u03c9"],
+    [/\\Omega\b/g, "\u03a9"],
+    [/\\phi\b/g, "\u03c6"],
+    [/\\psi\b/g, "\u03c8"],
+    [/\\eta\b/g, "\u03b7"],
+    [/\\varepsilon\b/g, "\u03b5"],
+    [/\\epsilon\b/g, "\u03b5"],
+  ];
+  for (const [pattern, target] of replacements) {
+    s = s.replace(pattern, target);
   }
-  if (tag === "Exam Trap & Shortcut") {
-    return "bg-amber-500/15 border-amber-400/35 text-amber-300";
-  }
-  return "bg-indigo-500/15 border-indigo-400/35 text-indigo-300";
+  s = s.replace(/\\left|\\right/g, "");
+  s = s.replace(/\$/g, "");
+  s = s.replace(/\{([^{}]{1,20})\}/g, "$1");
+  return s.replace(/\s+/g, " ").trim();
 }
 
-export default function DedicatedFlashcardsPage() {
-  const [fcSubject, setFcSubject] = useState<SubjectSlug>("physics");
-  const [fcClass, setFcClass] = useState<"11th" | "12th" | "all">("11th");
+function seededShuffle<T>(items: T[], seed: number): T[] {
+  const arr = [...items];
+  let state = seed >>> 0;
+  for (let i = arr.length - 1; i > 0; i--) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    const j = state % (i + 1);
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+export default function FlashcardsVaultPage() {
+  const [chapters, setChapters] = useState<StudyChapter[]>([]);
+  const [flashcards, setFlashcards] = useState<VaultFlashcard[]>([]);
+  const [progressMap, setProgressMap] = useState<ProgressMap>({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [selectedClass, setSelectedClass] = useState<11 | 12 | "all">(11);
+  const [selectedSubject, setSelectedSubject] = useState<VaultSubject>("physics");
   const [searchQuery, setSearchQuery] = useState("");
-  const [highWeightageOnly, setHighWeightageOnly] = useState(false);
+  const [selectedChapterSlug, setSelectedChapterSlug] = useState<string | null>(null);
 
-  const [selectedSlug, setSelectedSlug] = useState<string>(ALL_FLASHCARD_DECKS.physics[0].slug);
-  const [cardIndex, setCardIndex] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const [filterMode, setFilterMode] = useState<FilterMode>("all");
-  const [shuffleOrder, setShuffleOrder] = useState<string[] | null>(null);
-
-  // Persistent Mastery, Bookmarks, and Custom Cards
-  const [cardStatus, setCardStatus] = useState<Record<string, CardStatus>>({});
-  const [bookmarks, setBookmarks] = useState<Record<string, boolean>>({});
-  const [customCardsBySlug, setCustomCardsBySlug] = useState<Record<string, CustomCard[]>>({});
-  const [sessionReviewed, setSessionReviewed] = useState(0);
-
-  // Add Custom Card Modal State
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newTag, setNewTag] = useState<CustomCard["tag"]>("Core Formulas");
-  const [newFront, setNewFront] = useState("");
-  const [newBackLines, setNewBackLines] = useState("");
+  const [cardFilter, setCardFilter] = useState<CardFilterMode>("all");
+  const [activeCardIndex, setActiveCardIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [viewMode, setViewMode] = useState<"study" | "list">("study");
+  const [shuffleSeed, setShuffleSeed] = useState(0);
 
   useEffect(() => {
-    try {
-      const savedStatus = localStorage.getItem(STORAGE_STATUS_KEY);
-      if (savedStatus) setCardStatus(JSON.parse(savedStatus));
-      const savedBookmarks = localStorage.getItem(STORAGE_BOOKMARKS_KEY);
-      if (savedBookmarks) setBookmarks(JSON.parse(savedBookmarks));
-      const savedCustom = localStorage.getItem(STORAGE_CUSTOM_KEY);
-      if (savedCustom) setCustomCardsBySlug(JSON.parse(savedCustom));
-    } catch {
-      // Ignore storage errors in private browsing
+    let active = true;
+    (async () => {
+      try {
+        const [chs, fcs, prog] = await Promise.all([
+          fetchAllChapters(),
+          fetchAllFlashcards(),
+          loadGlobalProgress(),
+        ]);
+        if (!active) return;
+        setChapters(chs);
+        setFlashcards(fcs);
+        setProgressMap(prog);
+        if (chs.length === 0 || fcs.length === 0) {
+          setLoadError(
+            "Flashcards vault returned no rows from Supabase. Check RLS SELECT policies on study_chapters and flashcards."
+          );
+        }
+      } catch {
+        if (active) {
+          setLoadError("Unable to reach Supabase study vault. Check your network and .env.local keys.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+
+    const onProg = (e: Event) => {
+      const detail = (e as CustomEvent<ProgressMap>).detail;
+      if (detail && active) setProgressMap(detail);
+    };
+    window.addEventListener("virtus:progress-updated", onProg);
+    return () => {
+      active = false;
+      window.removeEventListener("virtus:progress-updated", onProg);
+    };
+  }, []);
+
+  const cardsByChapterId = useMemo(() => {
+    const map = new Map<string, VaultFlashcard[]>();
+    for (const card of flashcards) {
+      const list = map.get(card.chapter_id) ?? [];
+      list.push(card);
+      map.set(card.chapter_id, list);
     }
-  }, []);
+    return map;
+  }, [flashcards]);
 
-  const persistStatus = useCallback((next: Record<string, CardStatus>) => {
-    setCardStatus(next);
-    try {
-      localStorage.setItem(STORAGE_STATUS_KEY, JSON.stringify(next));
-    } catch {}
-  }, []);
+  const dashboardStats = useMemo(() => {
+    let important = 0;
+    for (const c of flashcards) {
+      if (c.is_important) important++;
+    }
+    let bookmarked = 0;
+    let mastered = 0;
+    for (const p of Object.values(progressMap)) {
+      bookmarked += p.bookmarked_card_keys.length;
+      mastered += p.mastered_card_keys.length;
+    }
+    return {
+      totalChapters: chapters.length,
+      totalCards: flashcards.length,
+      important,
+      bookmarked,
+      mastered,
+    };
+  }, [chapters, flashcards, progressMap]);
 
-  const persistBookmarks = useCallback((next: Record<string, boolean>) => {
-    setBookmarks(next);
-    try {
-      localStorage.setItem(STORAGE_BOOKMARKS_KEY, JSON.stringify(next));
-    } catch {}
-  }, []);
-
-  const persistCustom = useCallback((next: Record<string, CustomCard[]>) => {
-    setCustomCardsBySlug(next);
-    try {
-      localStorage.setItem(STORAGE_CUSTOM_KEY, JSON.stringify(next));
-    } catch {}
-  }, []);
-
-  const filteredDecks = useMemo(() => {
+  const filteredChapters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return ALL_FLASHCARD_DECKS[fcSubject].filter((d) => {
-      if (fcClass !== "all" && d.class_level !== fcClass) return false;
-      if (highWeightageOnly && d.weightage_pct < 4) return false;
-      if (q && !d.name.toLowerCase().includes(q)) return false;
+    return chapters.filter((ch) => {
+      if (selectedClass !== "all" && ch.class_level !== selectedClass) return false;
+      if (ch.subject !== selectedSubject) return false;
+      if (q && !ch.title.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [fcSubject, fcClass, searchQuery, highWeightageOnly]);
+  }, [chapters, selectedClass, selectedSubject, searchQuery]);
 
-  useEffect(() => {
-    if (filteredDecks.length > 0 && !filteredDecks.some((d) => d.slug === selectedSlug)) {
-      setSelectedSlug(filteredDecks[0].slug);
-      setCardIndex(0);
-      setFlipped(false);
-      setShuffleOrder(null);
-    }
-  }, [filteredDecks, selectedSlug]);
-
-  const activeDeck: ChapterFlashcardDeck | undefined =
-    filteredDecks.find((d) => d.slug === selectedSlug) ?? filteredDecks[0];
-
-  const allCardsForActiveDeck: UnifiedCard[] = useMemo(() => {
-    if (!activeDeck) return [];
-    const builtIn: UnifiedCard[] = activeDeck.cards.map((c, idx) => ({
-      id: `${activeDeck.slug}::${idx}`,
-      tag: c.tag,
-      front: c.front,
-      back: c.back,
-    }));
-    const custom: UnifiedCard[] = (customCardsBySlug[activeDeck.slug] ?? []).map((c) => ({
-      ...c,
-      isCustom: true,
-    }));
-    return [...builtIn, ...custom];
-  }, [activeDeck, customCardsBySlug]);
-
-  const visibleCards: UnifiedCard[] = useMemo(() => {
-    let list = allCardsForActiveDeck;
-    if (filterMode === "review") {
-      list = list.filter((c) => cardStatus[c.id] === "review");
-    } else if (filterMode === "bookmarked") {
-      list = list.filter((c) => Boolean(bookmarks[c.id]));
-    } else if (filterMode === "unseen") {
-      list = list.filter((c) => !cardStatus[c.id]);
-    }
-
-    if (shuffleOrder && shuffleOrder.length > 0) {
-      const orderMap = new Map(shuffleOrder.map((id, idx) => [id, idx]));
-      list = [...list].sort((a, b) => (orderMap.get(a.id) ?? 999) - (orderMap.get(b.id) ?? 999));
-    }
-    return list;
-  }, [allCardsForActiveDeck, filterMode, cardStatus, bookmarks, shuffleOrder]);
-
-  useEffect(() => {
-    if (cardIndex >= visibleCards.length) {
-      setCardIndex(0);
-      setFlipped(false);
-    }
-  }, [visibleCards.length, cardIndex]);
-
-  const currentCard = visibleCards[cardIndex] ?? visibleCards[0];
-
-  // Global mastery stats across all 87 chapters
-  const globalStats = useMemo(() => {
-    let total = 0;
-    let mastered = 0;
-    let review = 0;
-    (["physics", "chemistry", "mathematics"] as SubjectSlug[]).forEach((sub) => {
-      ALL_FLASHCARD_DECKS[sub].forEach((deck) => {
-        const customLen = customCardsBySlug[deck.slug]?.length ?? 0;
-        const deckTotal = deck.cards.length + customLen;
-        total += deckTotal;
-        for (let i = 0; i < deck.cards.length; i++) {
-          const st = cardStatus[`${deck.slug}::${i}`];
-          if (st === "mastered") mastered++;
-          else if (st === "review") review++;
-        }
-        (customCardsBySlug[deck.slug] ?? []).forEach((c) => {
-          const st = cardStatus[c.id];
-          if (st === "mastered") mastered++;
-          else if (st === "review") review++;
-        });
-      });
-    });
-    return { total, mastered, review };
-  }, [cardStatus, customCardsBySlug]);
-
-  const deckProgress = useMemo(() => {
-    if (!allCardsForActiveDeck.length) return { mastered: 0, review: 0, pct: 0 };
-    const mastered = allCardsForActiveDeck.filter((c) => cardStatus[c.id] === "mastered").length;
-    const review = allCardsForActiveDeck.filter((c) => cardStatus[c.id] === "review").length;
-    const pct = Math.round((mastered / allCardsForActiveDeck.length) * 100);
-    return { mastered, review, pct };
-  }, [allCardsForActiveDeck, cardStatus]);
-
-  const handleNext = useCallback(() => {
-    if (visibleCards.length === 0) return;
-    setFlipped(false);
-    setCardIndex((i) => (i + 1) % visibleCards.length);
-  }, [visibleCards.length]);
-
-  const handlePrev = useCallback(() => {
-    if (visibleCards.length === 0) return;
-    setFlipped(false);
-    setCardIndex((i) => (i === 0 ? visibleCards.length - 1 : i - 1));
-  }, [visibleCards.length]);
-
-  const handleRateCard = useCallback(
-    (status: CardStatus) => {
-      if (!currentCard) return;
-      persistStatus({ ...cardStatus, [currentCard.id]: status });
-      setSessionReviewed((r) => r + 1);
-      if (visibleCards.length > 1) {
-        setFlipped(false);
-        setCardIndex((i) => (i + 1) % visibleCards.length);
-      } else {
-        setFlipped(false);
-      }
-    },
-    [currentCard, cardStatus, persistStatus, visibleCards.length]
+  const selectedChapter = useMemo(
+    () => chapters.find((ch) => ch.slug === selectedChapterSlug) ?? null,
+    [chapters, selectedChapterSlug]
   );
 
-  const handleToggleBookmark = useCallback(() => {
-    if (!currentCard) return;
-    const next = { ...bookmarks };
-    if (next[currentCard.id]) delete next[currentCard.id];
-    else next[currentCard.id] = true;
-    persistBookmarks(next);
-  }, [currentCard, bookmarks, persistBookmarks]);
+  const chapterCards = useMemo(() => {
+    if (!selectedChapter) return [];
+    return cardsByChapterId.get(selectedChapter.id) ?? [];
+  }, [selectedChapter, cardsByChapterId]);
 
-  const handleShuffle = useCallback(() => {
-    if (allCardsForActiveDeck.length <= 1) return;
-    const ids = allCardsForActiveDeck.map((c) => c.id);
-    for (let i = ids.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [ids[i], ids[j]] = [ids[j], ids[i]];
-    }
-    setShuffleOrder(ids);
-    setCardIndex(0);
-    setFlipped(false);
-  }, [allCardsForActiveDeck]);
+  const chapterProgress = useMemo(() => {
+    if (!selectedChapter) return undefined;
+    return progressMap[selectedChapter.slug];
+  }, [selectedChapter, progressMap]);
 
-  // Keyboard shortcuts
+  const cardFilterCounts = useMemo(() => {
+    const bm = new Set(chapterProgress?.bookmarked_card_keys ?? []);
+    const rv = new Set(chapterProgress?.review_card_keys ?? []);
+    const ms = new Set(chapterProgress?.mastered_card_keys ?? []);
+    return {
+      all: chapterCards.length,
+      important: chapterCards.filter((c) => c.is_important).length,
+      bookmarked: chapterCards.filter((c) => bm.has(c.card_key)).length,
+      review: chapterCards.filter((c) => rv.has(c.card_key)).length,
+      mastered: chapterCards.filter((c) => ms.has(c.card_key)).length,
+    };
+  }, [chapterCards, chapterProgress]);
+
+  const displayedCards = useMemo(() => {
+    const bm = new Set(chapterProgress?.bookmarked_card_keys ?? []);
+    const rv = new Set(chapterProgress?.review_card_keys ?? []);
+    const ms = new Set(chapterProgress?.mastered_card_keys ?? []);
+    const base = chapterCards.filter((card) => {
+      if (cardFilter === "important") return card.is_important;
+      if (cardFilter === "bookmarked") return bm.has(card.card_key);
+      if (cardFilter === "review") return rv.has(card.card_key);
+      if (cardFilter === "mastered") return ms.has(card.card_key);
+      return true;
+    });
+    return shuffleSeed === 0 ? base : seededShuffle(base, shuffleSeed);
+  }, [chapterCards, cardFilter, chapterProgress, shuffleSeed]);
+
+  const safeIndex =
+    displayedCards.length === 0 ? 0 : Math.min(activeCardIndex, displayedCards.length - 1);
+  const currentCard = displayedCards[safeIndex] ?? null;
+
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (showAddModal) return;
+    if (!selectedChapter || viewMode !== "study") return;
+    const handleKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
-        return;
-      }
-      if (e.code === "Space" || e.key === "Enter") {
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (e.code === "Space") {
         e.preventDefault();
-        setFlipped((f) => !f);
+        setIsFlipped((prev) => !prev);
       } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        handleNext();
+        setActiveCardIndex((prev) =>
+          displayedCards.length > 0 ? Math.min(displayedCards.length - 1, prev + 1) : 0
+        );
+        setIsFlipped(false);
       } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        handlePrev();
-      } else if (e.key === "1") {
-        e.preventDefault();
-        handleRateCard("review");
-      } else if (e.key === "2") {
-        e.preventDefault();
-        handleRateCard("mastered");
-      } else if (e.key.toLowerCase() === "b") {
-        e.preventDefault();
-        handleToggleBookmark();
-      } else if (e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        handleShuffle();
+        setActiveCardIndex((prev) => Math.max(0, prev - 1));
+        setIsFlipped(false);
       }
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [showAddModal, handleNext, handlePrev, handleRateCard, handleToggleBookmark, handleShuffle]);
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [selectedChapter, viewMode, displayedCards.length]);
 
-  const handleCreateCustomCard = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeDeck || !newFront.trim() || !newBackLines.trim()) return;
-    const lines = newBackLines
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (lines.length === 0) return;
-
-    const created: CustomCard = {
-      id: `${activeDeck.slug}::custom::${Date.now()}`,
-      tag: newTag,
-      front: newFront.trim(),
-      back: lines,
-      isCustom: true,
-    };
-
-    const existing = customCardsBySlug[activeDeck.slug] ?? [];
-    persistCustom({
-      ...customCardsBySlug,
-      [activeDeck.slug]: [...existing, created],
-    });
-    setNewFront("");
-    setNewBackLines("");
-    setShowAddModal(false);
-    setFilterMode("all");
-    setShuffleOrder(null);
-    setCardIndex(allCardsForActiveDeck.length);
-    setFlipped(false);
+  const openChapter = (slug: string) => {
+    setSelectedChapterSlug(slug);
+    setCardFilter("all");
+    setActiveCardIndex(0);
+    setIsFlipped(false);
+    setViewMode("study");
+    setShuffleSeed(0);
   };
 
-  const handleDeleteCustomCard = (cardId: string) => {
-    if (!activeDeck) return;
-    const existing = customCardsBySlug[activeDeck.slug] ?? [];
-    persistCustom({
-      ...customCardsBySlug,
-      [activeDeck.slug]: existing.filter((c) => c.id !== cardId),
+  const toggleBookmark = async (cardKey: string) => {
+    if (!selectedChapter) return;
+    const next = await saveChapterProgress(selectedChapter.slug, (prev) => {
+      const set = new Set(prev.bookmarked_card_keys);
+      if (set.has(cardKey)) set.delete(cardKey);
+      else set.add(cardKey);
+      return { ...prev, bookmarked_card_keys: Array.from(set) };
     });
-    setCardIndex(0);
-    setFlipped(false);
+    setProgressMap(next);
   };
+
+  const toggleMastered = async (cardKey: string) => {
+    if (!selectedChapter) return;
+    let shouldCelebrate = false;
+    const next = await saveChapterProgress(selectedChapter.slug, (prev) => {
+      const mastered = new Set(prev.mastered_card_keys);
+      const review = new Set(prev.review_card_keys);
+      if (mastered.has(cardKey)) {
+        mastered.delete(cardKey);
+      } else {
+        mastered.add(cardKey);
+        review.delete(cardKey);
+      }
+      const allDone =
+        chapterCards.length > 0 &&
+        chapterCards.every((card) => mastered.has(card.card_key));
+      const nextCelebrated = prev.completed_celebrated || allDone;
+      if (allDone && !prev.completed_celebrated) shouldCelebrate = true;
+      return {
+        ...prev,
+        mastered_card_keys: Array.from(mastered),
+        review_card_keys: Array.from(review),
+        completed_celebrated: nextCelebrated,
+        syllabus_stages: allDone
+          ? { ...prev.syllabus_stages, revision: true }
+          : prev.syllabus_stages,
+      };
+    });
+    setProgressMap(next);
+    if (shouldCelebrate) {
+      triggerCelebration({
+        title: "Chapter Mastered: " + selectedChapter.title,
+        subtitle: "All " + chapterCards.length + " flashcards completed and synced!",
+        type: "chapter",
+        gems: 15,
+      });
+    }
+  };
+
+  const toggleReview = async (cardKey: string) => {
+    if (!selectedChapter) return;
+    const next = await saveChapterProgress(selectedChapter.slug, (prev) => {
+      const review = new Set(prev.review_card_keys);
+      const mastered = new Set(prev.mastered_card_keys);
+      if (review.has(cardKey)) {
+        review.delete(cardKey);
+      } else {
+        review.add(cardKey);
+        mastered.delete(cardKey);
+      }
+      return {
+        ...prev,
+        review_card_keys: Array.from(review),
+        mastered_card_keys: Array.from(mastered),
+      };
+    });
+    setProgressMap(next);
+  };
+
+  const setChapterRating = async (slug: string, rating: number) => {
+    const next = await saveChapterProgress(slug, (prev) => ({
+      ...prev,
+      chapter_star_rating: prev.chapter_star_rating === rating ? 0 : rating,
+    }));
+    setProgressMap(next);
+  };
+
+  const bookmarkedSet = new Set(chapterProgress?.bookmarked_card_keys ?? []);
+  const masteredSet = new Set(chapterProgress?.mastered_card_keys ?? []);
+  const reviewSet = new Set(chapterProgress?.review_card_keys ?? []);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-16 pt-1">
-      {/* Header & Global Mastery Strip */}
-      <div className="border-b border-slate-800 pb-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
           <Link
             href="/study-corner"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 transition"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:text-sky-300"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Corner
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
           </Link>
-
-          <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-semibold text-emerald-300">
-              <Trophy className="h-3.5 w-3.5" />
-              Mastered: {globalStats.mastered}/{globalStats.total}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 font-semibold text-amber-300">
-              <AlertCircle className="h-3.5 w-3.5" />
-              Needs Revision: {globalStats.review}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 font-semibold text-sky-300">
-              <Flame className="h-3.5 w-3.5" />
-              Session Reviewed: {sessionReviewed}
-            </span>
-          </div>
+          <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            Flashcards Vault
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Exact chapter decks with gold high-yield revision cards, formulas, and cross-module sync.
+          </p>
         </div>
+        {selectedChapter && (
+          <button
+            type="button"
+            onClick={() => setSelectedChapterSlug(null)}
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0b1324] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 hover:text-white transition"
+          >
+            <Layers className="h-3.5 w-3.5 text-sky-400" /> All Chapters
+          </button>
+        )}
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white flex items-center gap-2">
-              <Sparkles className="h-6 w-6 text-sky-400" />
-              87-Chapter Active-Recall Flashcards
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Formulas, exam traps, spaced-repetition mastery tracking &amp; custom revision cards across Class 11th &amp; 12th
-            </p>
+      {/* Dashboard Stats */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-3.5">
+          <p className="text-[11px] font-medium text-slate-400">Total Chapters</p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold text-white">
+            {dashboardStats.totalChapters}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-3.5">
+          <p className="text-[11px] font-medium text-slate-400">Total Cards</p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold text-sky-300">
+            {dashboardStats.totalCards}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-amber-400/40 bg-gradient-to-br from-amber-500/15 to-[#0b1324] p-3.5">
+          <p className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-200">
+            <Sparkles className="h-3 w-3" /> Important Cards
+          </p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold text-amber-300">
+            {dashboardStats.important}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-emerald-400/35 bg-[#0b1324] p-3.5">
+          <p className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300">
+            <CheckCircle2 className="h-3 w-3" /> Mastered
+          </p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold text-emerald-300">
+            {dashboardStats.mastered}
+          </p>
+        </div>
+        <div className="col-span-2 sm:col-span-1 rounded-2xl border border-violet-400/35 bg-[#0b1324] p-3.5">
+          <p className="inline-flex items-center gap-1 text-[11px] font-medium text-violet-300">
+            <Bookmark className="h-3 w-3" /> Bookmarks
+          </p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold text-violet-300">
+            {dashboardStats.bookmarked}
+          </p>
+        </div>
+      </div>
+
+      {loadError && (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs sm:text-sm text-rose-200">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-rose-400" />
+          <span>{loadError}</span>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div
+              key={i}
+              className="h-36 rounded-2xl border border-slate-800 bg-[#0b1324] animate-pulse"
+            />
+          ))}
+        </div>
+      ) : !selectedChapter ? (
+        /* Class -> Subject -> Chapter Selection */
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-800/90 bg-[#0b1324] p-4 space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {([11, 12, "all"] as const).map((cls) => (
+                  <button
+                    key={String(cls)}
+                    type="button"
+                    onClick={() => setSelectedClass(cls)}
+                    className={
+                      selectedClass === cls
+                        ? "rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition"
+                        : "rounded-xl border border-slate-800 bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white transition"
+                    }
+                  >
+                    {cls === "all" ? "All Classes" : "Class " + cls}
+                  </button>
+                ))}
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search chapter..."
+                  className="w-full rounded-xl border border-slate-800 bg-zinc-950 py-2 pl-9 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(["physics", "chemistry", "mathematics"] as VaultSubject[]).map((sub) => {
+                const subCount = chapters.filter(
+                  (c) =>
+                    c.subject === sub &&
+                    (selectedClass === "all" || c.class_level === selectedClass)
+                ).length;
+                return (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => setSelectedSubject(sub)}
+                    className={
+                      selectedSubject === sub
+                        ? "rounded-xl bg-sky-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 capitalize transition"
+                        : "rounded-xl border border-slate-800 bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white capitalize transition"
+                    }
+                  >
+                    {sub} ({subCount})
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {(["physics", "chemistry", "mathematics"] as SubjectSlug[]).map((sub) => (
-              <button
-                key={sub}
-                type="button"
-                onClick={() => {
-                  setFcSubject(sub);
-                  setCardIndex(0);
-                  setFlipped(false);
-                  setShuffleOrder(null);
-                }}
-                className={
-                  fcSubject === sub
-                    ? "rounded-xl bg-sky-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 capitalize shadow-md shadow-sky-500/20"
-                    : "rounded-xl border border-slate-800 bg-[#0D1424] px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-700 capitalize"
-                }
-              >
-                {sub} ({ALL_FLASHCARD_DECKS[sub].length})
-              </button>
-            ))}
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredChapters.map((ch) => {
+              const chCards = cardsByChapterId.get(ch.id) ?? [];
+              const goldCount = chCards.filter((c) => c.is_important).length;
+              const prog = progressMap[ch.slug];
+              const chCardKeys = new Set(chCards.map((c) => c.card_key));
+              const masteredInCh = (prog?.mastered_card_keys ?? []).filter((k) =>
+                chCardKeys.has(k)
+              ).length;
+              const pct =
+                chCards.length > 0 ? Math.round((masteredInCh / chCards.length) * 100) : 0;
+              const rating = prog?.chapter_star_rating ?? 0;
 
-            <div className="flex rounded-xl border border-slate-800 bg-[#0D1424] p-0.5">
-              {(["11th", "12th", "all"] as const).map((cls) => (
+              return (
+                <div
+                  key={ch.slug}
+                  className="flex flex-col justify-between rounded-2xl border border-slate-800/90 bg-[#0b1324] p-4 hover:border-sky-400/45 transition space-y-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="rounded-full border border-slate-700 bg-zinc-950 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-300">
+                        Class {ch.class_level} {"\u00b7"} Ch. {ch.chapter_number}
+                      </span>
+                      <span className="rounded-full border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                        {ch.weightage_tag}
+                      </span>
+                    </div>
+                    <h2 className="text-sm sm:text-base font-semibold text-white leading-snug">
+                      {ch.title}
+                    </h2>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
+                      <span className="font-medium text-sky-300">{chCards.length} Cards</span>
+                      <span className="text-slate-600">{"\u2022"}</span>
+                      <span className="font-medium text-amber-300">{goldCount} Gold</span>
+                      <span className="text-slate-600">{"\u2022"}</span>
+                      <span className="text-emerald-300">{pct}% Mastered</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all"
+                        style={{ width: pct + "%" }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-0.5" aria-label="Chapter rating">
+                        {[1, 2, 3, 4, 5].map((starVal) => (
+                          <button
+                            key={starVal}
+                            type="button"
+                            onClick={() => setChapterRating(ch.slug, starVal)}
+                            aria-label={"Rate " + ch.title + " " + starVal + " stars"}
+                            className="p-0.5 text-slate-600 hover:text-amber-300 transition"
+                          >
+                            <Star
+                              className={
+                                starVal <= rating
+                                  ? "h-3.5 w-3.5 fill-amber-400 text-amber-400"
+                                  : "h-3.5 w-3.5"
+                              }
+                            />
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openChapter(ch.slug)}
+                        className="rounded-xl bg-sky-500/15 border border-sky-400/40 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500 hover:text-slate-950 transition"
+                      >
+                        Open Deck
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {filteredChapters.length === 0 && (
+            <p className="py-10 text-center text-sm text-slate-400">
+              No chapters match your current class, subject, or search filter.
+            </p>
+          )}
+        </div>
+      ) : (
+        /* Dedicated Chapter Deck View */
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="space-y-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+                  {selectedChapter.subject} {"\u00b7"} Class {selectedChapter.class_level} {"\u00b7"} Ch.{" "}
+                  {selectedChapter.chapter_number}
+                </p>
+                <h2 className="text-xl sm:text-2xl font-bold text-white">
+                  {selectedChapter.title}
+                </h2>
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((starVal) => (
+                      <button
+                        key={starVal}
+                        type="button"
+                        onClick={() => setChapterRating(selectedChapter.slug, starVal)}
+                        aria-label={"Rate chapter " + starVal + " stars"}
+                        className="p-0.5 text-slate-600 hover:text-amber-300"
+                      >
+                        <Star
+                          className={
+                            starVal <= (chapterProgress?.chapter_star_rating ?? 0)
+                              ? "h-4 w-4 fill-amber-400 text-amber-400"
+                              : "h-4 w-4"
+                          }
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  {selectedChapter.ncert_pdf_url && (
+                    <a
+                      href={selectedChapter.ncert_pdf_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-cyan-300 hover:text-cyan-200"
+                    >
+                      NCERT PDF <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                  <Link
+                    href="/study-corner/notes"
+                    className="text-xs font-medium text-emerald-300 hover:text-emerald-200"
+                  >
+                    Open Short Notes
+                  </Link>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
                 <button
-                  key={cls}
                   type="button"
                   onClick={() => {
-                    setFcClass(cls);
-                    setCardIndex(0);
-                    setFlipped(false);
-                    setShuffleOrder(null);
+                    setShuffleSeed((prev) => (prev === 0 ? Date.now() : 0));
+                    setActiveCardIndex(0);
+                    setIsFlipped(false);
                   }}
                   className={
-                    fcClass === cls
-                      ? "rounded-lg bg-indigo-500 px-3 py-1 text-xs font-semibold text-white"
-                      : "rounded-lg px-3 py-1 text-xs text-slate-400 hover:text-white"
+                    shuffleSeed !== 0
+                      ? "inline-flex items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200"
+                      : "inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
                   }
                 >
-                  {cls === "all" ? "All" : `Class ${cls}`}
+                  <Shuffle className="h-3.5 w-3.5" />
+                  {shuffleSeed !== 0 ? "Shuffled" : "Shuffle"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode((m) => (m === "study" ? "list" : "study"))}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white"
+                >
+                  {viewMode === "study" ? (
+                    <>
+                      <List className="h-3.5 w-3.5" /> All Cards Grid
+                    </>
+                  ) : (
+                    <>
+                      <Layers className="h-3.5 w-3.5" /> Study Card View
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Filter Tabs */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "all", label: "All", count: cardFilterCounts.all, activeCls: "bg-sky-500 text-slate-950" },
+                  {
+                    id: "important",
+                    label: "Gold Important",
+                    count: cardFilterCounts.important,
+                    activeCls: "bg-amber-400 text-slate-950",
+                  },
+                  {
+                    id: "bookmarked",
+                    label: "Bookmarked",
+                    count: cardFilterCounts.bookmarked,
+                    activeCls: "bg-violet-400 text-slate-950",
+                  },
+                  {
+                    id: "review",
+                    label: "Need Review",
+                    count: cardFilterCounts.review,
+                    activeCls: "bg-orange-400 text-slate-950",
+                  },
+                  {
+                    id: "mastered",
+                    label: "Mastered",
+                    count: cardFilterCounts.mastered,
+                    activeCls: "bg-emerald-400 text-slate-950",
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setCardFilter(tab.id);
+                    setActiveCardIndex(0);
+                    setIsFlipped(false);
+                  }}
+                  className={
+                    cardFilter === tab.id
+                      ? "rounded-xl px-3 py-1.5 text-xs font-bold transition " + tab.activeCls
+                      : "rounded-xl border border-slate-800 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white transition"
+                  }
+                >
+                  {tab.label} ({tab.count})
                 </button>
               ))}
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Main Split Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Left Sidebar: Chapter Navigator */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-3.5 flex flex-col space-y-3 max-h-[560px]">
-          <div className="relative">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${fcSubject} chapters...`}
-              className="w-full rounded-xl border border-slate-800 bg-black/90 pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              {filteredDecks.length} Chapters
-            </span>
-            <button
-              type="button"
-              onClick={() => setHighWeightageOnly((v) => !v)}
-              className={
-                highWeightageOnly
-                  ? "rounded-lg bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 text-[10px] font-semibold text-amber-300"
-                  : "rounded-lg border border-slate-800 bg-black px-2 py-0.5 text-[10px] font-medium text-slate-400 hover:text-slate-200"
-              }
-            >
-              High Weightage (≥4%)
-            </button>
-          </div>
-
-          <div className="overflow-y-auto space-y-1 pr-1 flex-1">
-            {filteredDecks.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-500">
-                No chapters match your filter.
-              </p>
-            ) : (
-              filteredDecks.map((deck, idx) => {
-                const customCount = customCardsBySlug[deck.slug]?.length ?? 0;
-                const totalDeckCards = deck.cards.length + customCount;
-                let masteredCount = 0;
-                for (let i = 0; i < deck.cards.length; i++) {
-                  if (cardStatus[`${deck.slug}::${i}`] === "mastered") masteredCount++;
-                }
-                (customCardsBySlug[deck.slug] ?? []).forEach((c) => {
-                  if (cardStatus[c.id] === "mastered") masteredCount++;
-                });
-                const isComplete = masteredCount === totalDeckCards && totalDeckCards > 0;
-
-                return (
-                  <button
-                    key={deck.slug}
-                    type="button"
-                    onClick={() => {
-                      setSelectedSlug(deck.slug);
-                      setCardIndex(0);
-                      setFlipped(false);
-                      setShuffleOrder(null);
-                    }}
-                    className={
-                      deck.slug === activeDeck?.slug
-                        ? "w-full text-left rounded-xl bg-sky-500/15 border border-sky-400/40 px-3 py-2.5 text-xs font-semibold text-white flex items-center justify-between gap-2"
-                        : "w-full text-left rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-zinc-950 flex items-center justify-between gap-2"
-                    }
-                  >
-                    <span className="truncate flex items-center gap-1.5">
-                      {isComplete && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />}
-                      <span className="truncate">
-                        {idx + 1}. {deck.name}
-                      </span>
-                    </span>
-                    <span className="shrink-0 flex items-center gap-1.5 font-mono text-[10px] text-slate-400">
-                      <span>
-                        {masteredCount}/{totalDeckCards}
-                      </span>
-                      <span className="text-slate-600">·</span>
-                      <span>{deck.weightage_pct}%</span>
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Right Panel: Interactive 3D Flashcard Stage */}
-        {activeDeck ? (
-          <div className="lg:col-span-2 flex flex-col justify-between space-y-4">
-            {/* Deck Toolbar & Progress Bar */}
-            <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-3.5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-base sm:text-lg font-bold text-white">
-                      {activeDeck.name}
-                    </h2>
-                    <span className="rounded-md bg-indigo-500/15 border border-indigo-400/30 px-2 py-0.5 text-[10px] font-semibold text-indigo-300">
-                      Class {activeDeck.class_level} · {activeDeck.weightage_pct}%
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={handleShuffle}
-                    title="Shuffle deck (S)"
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-black px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-sky-400/40 hover:text-white"
-                  >
-                    <Shuffle className="h-3.5 w-3.5 text-sky-400" />
-                    Shuffle
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAddModal(true)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-sky-500/15 border border-sky-400/35 px-2.5 py-1.5 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/25"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Card
-                  </button>
-                </div>
-              </div>
-
-              {/* Mastery Progress Bar */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-slate-400">
-                  <span>
-                    Chapter Mastery: <strong className="text-emerald-400">{deckProgress.pct}%</strong> ({deckProgress.mastered} mastered, {deckProgress.review} flagged for revision)
-                  </span>
-                  {deckProgress.pct > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = { ...cardStatus };
-                        allCardsForActiveDeck.forEach((c) => delete next[c.id]);
-                        persistStatus(next);
-                      }}
-                      className="inline-flex items-center gap-1 text-[10px] text-slate-500 hover:text-slate-300"
-                    >
-                      <RotateCcw className="h-2.5 w-2.5" /> Reset Chapter
-                    </button>
-                  )}
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-zinc-950 overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300"
-                    style={{ width: `${deckProgress.pct}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Filter Pills */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                {(
-                  [
-                    { id: "all", label: `All (${allCardsForActiveDeck.length})` },
-                    {
-                      id: "review",
-                      label: `Needs Revision (${allCardsForActiveDeck.filter((c) => cardStatus[c.id] === "review").length})`,
-                    },
-                    {
-                      id: "bookmarked",
-                      label: `Bookmarked (${allCardsForActiveDeck.filter((c) => bookmarks[c.id]).length})`,
-                    },
-                    {
-                      id: "unseen",
-                      label: `Unrated (${allCardsForActiveDeck.filter((c) => !cardStatus[c.id]).length})`,
-                    },
-                  ] as { id: FilterMode; label: string }[]
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => {
-                      setFilterMode(tab.id);
-                      setCardIndex(0);
-                      setFlipped(false);
-                    }}
-                    className={
-                      filterMode === tab.id
-                        ? "rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-white"
-                        : "rounded-lg px-2.5 py-1 text-[11px] text-slate-400 hover:text-slate-200"
-                    }
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
+          {displayedCards.length === 0 ? (
+            <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-10 text-center space-y-2">
+              <p className="text-sm font-semibold text-white">No cards in this filter yet.</p>
+              <button
+                type="button"
+                onClick={() => setCardFilter("all")}
+                className="text-xs font-semibold text-sky-400 hover:text-sky-300"
+              >
+                Show all {chapterCards.length} cards
+              </button>
             </div>
-
-            {/* Interactive Flashcard */}
-            {currentCard ? (
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={`${currentCard.id}-${flipped ? "back" : "front"}`}
-                  initial={{ opacity: 0.75, rotateY: flipped ? -12 : 12, scale: 0.99 }}
-                  animate={{ opacity: 1, rotateY: 0, scale: 1 }}
-                  exit={{ opacity: 0.75, scale: 0.99 }}
-                  transition={{ duration: 0.22, ease: "easeOut" }}
-                  onClick={() => setFlipped((f) => !f)}
-                  className="cursor-pointer min-h-[340px] rounded-2xl border border-sky-400/35 bg-gradient-to-br from-[#101A30] via-[#0C1426] to-[#080D19] p-6 sm:p-8 flex flex-col justify-between shadow-2xl hover:border-sky-400/60 transition select-none"
+          ) : viewMode === "list" ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {displayedCards.map((card, idx) => (
+                <button
+                  key={card.card_key}
+                  type="button"
+                  onClick={() => {
+                    setActiveCardIndex(idx);
+                    setIsFlipped(false);
+                    setViewMode("study");
+                  }}
+                  className={
+                    card.is_important
+                      ? "text-left rounded-2xl border border-amber-400/50 bg-gradient-to-br from-amber-500/15 to-[#0b1324] p-4 hover:border-amber-300 transition space-y-2"
+                      : "text-left rounded-2xl border border-slate-800 bg-[#0b1324] p-4 hover:border-sky-400/45 transition space-y-2"
+                  }
                 >
-                  {/* Top Bar of Card */}
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={
-                          "rounded-full border px-3 py-0.5 text-[11px] font-semibold " +
-                          tagBadgeStyle(currentCard.tag)
-                        }
-                      >
-                        {currentCard.tag}
-                      </span>
-                      {currentCard.isCustom && (
-                        <span className="rounded-full border border-purple-400/35 bg-purple-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-purple-300">
-                          Custom Card
+                    <span className="text-[11px] font-semibold text-slate-400">
+                      #{idx + 1} {"\u00b7"} {card.topic}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {card.is_important && (
+                        <span className="rounded-full bg-amber-400/20 border border-amber-400/45 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                          GOLD
                         </span>
                       )}
-                      {cardStatus[currentCard.id] === "mastered" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                          <CheckCircle2 className="h-3 w-3" /> Mastered
-                        </span>
+                      {masteredSet.has(card.card_key) && (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                       )}
-                      {cardStatus[currentCard.id] === "review" && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-400/35 px-2.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                          <AlertCircle className="h-3 w-3" /> Revision
-                        </span>
+                      {bookmarkedSet.has(card.card_key) && (
+                        <Bookmark className="h-3.5 w-3.5 fill-violet-400 text-violet-400" />
                       )}
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {currentCard.isCustom && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeleteCustomCard(currentCard.id);
-                          }}
-                          title="Delete custom card"
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400 transition"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleToggleBookmark();
-                        }}
-                        title="Bookmark card (B)"
-                        className={
-                          bookmarks[currentCard.id]
-                            ? "rounded-lg bg-amber-500/20 p-1.5 text-amber-300"
-                            : "rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-                        }
-                      >
-                        <Bookmark className="h-4 w-4" fill={bookmarks[currentCard.id] ? "currentColor" : "none"} />
-                      </button>
-                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                        <RotateCw className="h-3 w-3" /> {flipped ? "Front" : "Flip"}
-                      </span>
                     </div>
                   </div>
+                  <p className="text-sm font-semibold text-white">{card.heading}</p>
+                  <p className="text-xs text-slate-300 line-clamp-2">
+                    {formatFormulaText(card.front_content)}
+                  </p>
+                </button>
+              ))}
+            </div>
+          ) : currentCard ? (
+            <div className="space-y-4">
+              {/* Interactive Flashcard Face */}
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => setIsFlipped((prev) => !prev)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    setIsFlipped((prev) => !prev);
+                  }
+                }}
+                className={
+                  currentCard.is_important
+                    ? "cursor-pointer rounded-3xl border-2 border-amber-400/65 bg-gradient-to-br from-amber-500/20 via-[#121626] to-[#0b1324] p-5 sm:p-8 shadow-xl shadow-amber-500/10 transition hover:border-amber-300 min-h-[280px] flex flex-col justify-between"
+                    : "cursor-pointer rounded-3xl border border-slate-700/90 bg-gradient-to-br from-[#101b33] to-[#0b1324] p-5 sm:p-8 shadow-xl transition hover:border-sky-400/60 min-h-[280px] flex flex-col justify-between"
+                }
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-slate-700 bg-zinc-950/90 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                      Card {safeIndex + 1} / {displayedCards.length}
+                    </span>
+                    <span className="rounded-full border border-sky-400/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300">
+                      {currentCard.topic}
+                    </span>
+                    {currentCard.is_important && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/60 bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-200">
+                        <Sparkles className="h-3 w-3" /> GOLD IMPORTANT
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    {isFlipped ? "Back \u00b7 Notes & Formulas" : "Front \u00b7 Question"}
+                  </span>
+                </div>
 
-                  {/* Card Body */}
-                  {!flipped ? (
-                    <div className="my-auto py-8 text-center space-y-3">
-                      <p className="text-xs font-mono text-indigo-300">
-                        {activeDeck.name} · Class {activeDeck.class_level}
-                      </p>
-                      <h3 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug">
-                        {renderFormattedText(currentCard.front)}
-                      </h3>
-                      <p className="text-xs text-slate-400 pt-2">
-                        Tap card or press <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-200">Space</kbd> to test recall
-                      </p>
-                    </div>
+                <div className="my-6 space-y-4">
+                  <h3 className="text-lg sm:text-2xl font-bold text-white leading-snug">
+                    {currentCard.heading}
+                  </h3>
+
+                  {!isFlipped ? (
+                    <p className="text-sm sm:text-base leading-relaxed text-slate-200">
+                      {formatFormulaText(currentCard.front_content)}
+                    </p>
                   ) : (
-                    <div className="my-auto py-4 space-y-3.5">
-                      <p className="text-xs font-semibold text-sky-300 border-b border-slate-800/80 pb-2">
-                        {renderFormattedText(currentCard.front)}
+                    <div className="space-y-4">
+                      <p className="text-sm sm:text-base leading-relaxed text-slate-100">
+                        {formatFormulaText(currentCard.back_content)}
                       </p>
-                      <ul className="space-y-2.5 text-xs sm:text-sm text-slate-100 list-disc pl-5">
-                        {currentCard.back.map((line, i) => (
-                          <li key={i} className="leading-relaxed">
-                            {renderFormattedText(line)}
-                          </li>
-                        ))}
-                      </ul>
+
+                      {currentCard.formulas.length > 0 && (
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {currentCard.formulas.map((fm, fIdx) => (
+                            <div
+                              key={fIdx}
+                              className="rounded-xl border border-amber-400/35 bg-zinc-950/90 p-3"
+                            >
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                                {fm.label}
+                              </p>
+                              <p className="mt-1 font-mono text-xs sm:text-sm text-white break-words">
+                                {formatFormulaText(fm.latex)}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {currentCard.key_points.length > 0 && (
+                        <div className="rounded-xl border border-slate-800 bg-zinc-950/70 p-3.5 space-y-1.5">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+                            Key Points
+                          </p>
+                          <ul className="space-y-1 text-xs sm:text-sm text-slate-200">
+                            {currentCard.key_points.map((pt, pIdx) => (
+                              <li key={pIdx} className="leading-snug">
+                                {"\u2022"} {formatFormulaText(pt)}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {currentCard.common_trap && (
+                        <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs sm:text-sm text-rose-200">
+                          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-rose-400" />
+                          <div>
+                            <span className="font-semibold text-rose-300">Exam Trap: </span>
+                            {formatFormulaText(currentCard.common_trap)}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
+                </div>
 
-                  {/* Footer inside Card */}
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-800/80 pt-3">
-                    <span>
-                      Card {cardIndex + 1} of {visibleCards.length}
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                  <span>Tap card or press Space to flip</span>
+                  {currentCard.tags.length > 0 && (
+                    <span className="truncate">
+                      {currentCard.tags.slice(0, 3).join(" \u00b7 ")}
                     </span>
-                    <Link
-                      href={`/pyq/jee-main/${fcSubject}/${activeDeck.slug}`}
-                      onClick={(e) => e.stopPropagation()}
-                      className="font-semibold text-sky-400 hover:underline"
-                    >
-                      Practice Chapter PYQs →
-                    </Link>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            ) : (
-              <div className="min-h-[300px] rounded-2xl border border-slate-800 bg-[#0D1424] p-8 flex flex-col items-center justify-center text-center space-y-3">
-                <Layers className="h-8 w-8 text-slate-500" />
-                <p className="text-sm font-semibold text-white">No cards in this filter view</p>
-                <p className="text-xs text-slate-400 max-w-sm">
-                  Switch back to &ldquo;All&rdquo; cards or add your own custom formula/trap card to this chapter.
-                </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Action Controls */}
+              <div className="grid grid-cols-3 gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setFilterMode("all")}
-                  className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950"
+                  onClick={() => toggleBookmark(currentCard.card_key)}
+                  className={
+                    bookmarkedSet.has(currentCard.card_key)
+                      ? "flex items-center justify-center gap-1.5 rounded-xl border border-violet-400/60 bg-violet-500/20 py-2.5 px-3 text-xs font-semibold text-violet-200 transition"
+                      : "flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1324] py-2.5 px-3 text-xs font-medium text-slate-300 hover:border-violet-400/40 transition"
+                  }
                 >
-                  Show All Cards
+                  <Bookmark
+                    className={
+                      bookmarkedSet.has(currentCard.card_key) ? "h-4 w-4 fill-violet-300" : "h-4 w-4"
+                    }
+                  />
+                  <span className="truncate">
+                    {bookmarkedSet.has(currentCard.card_key) ? "Bookmarked" : "Bookmark"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => toggleReview(currentCard.card_key)}
+                  className={
+                    reviewSet.has(currentCard.card_key)
+                      ? "flex items-center justify-center gap-1.5 rounded-xl border border-orange-400/60 bg-orange-500/20 py-2.5 px-3 text-xs font-semibold text-orange-200 transition"
+                      : "flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1324] py-2.5 px-3 text-xs font-medium text-slate-300 hover:border-orange-400/40 transition"
+                  }
+                >
+                  <Clock className="h-4 w-4" />
+                  <span className="truncate">Need Review</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => toggleMastered(currentCard.card_key)}
+                  className={
+                    masteredSet.has(currentCard.card_key)
+                      ? "flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/60 bg-emerald-500/20 py-2.5 px-3 text-xs font-semibold text-emerald-200 transition"
+                      : "flex items-center justify-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1324] py-2.5 px-3 text-xs font-medium text-slate-300 hover:border-emerald-400/40 transition"
+                  }
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span className="truncate">
+                    {masteredSet.has(currentCard.card_key) ? "Mastered" : "Mark Mastered"}
+                  </span>
                 </button>
               </div>
-            )}
 
-            {/* Self-Rating & Navigation Controls */}
-            {currentCard && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleRateCard("review")}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 py-2.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition"
-                  >
-                    <AlertCircle className="h-4 w-4" />
-                    Needs Revision (1)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRateCard("mastered")}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 py-2.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    Got It / Mastered (2)
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={handlePrev}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0D1424] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-sky-400/40"
-                  >
-                    <ChevronLeft className="h-4 w-4" /> Previous
-                  </button>
-
-                  <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-500">
-                    <Keyboard className="h-3.5 w-3.5" />
-                    <span>Space: Flip · ←/→: Nav · 1/2: Rate · B: Bookmark</span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0D1424] px-4 py-2.5 text-xs font-semibold text-slate-200 hover:border-sky-400/40"
-                  >
-                    Next <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
+              {/* Navigation Bar */}
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={safeIndex === 0}
+                  onClick={() => {
+                    setActiveCardIndex((prev) => Math.max(0, prev - 1));
+                    setIsFlipped(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1324] px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-40 hover:border-sky-400/50 transition"
+                >
+                  <ChevronLeft className="h-4 w-4" /> Previous
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsFlipped((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-sky-400 transition"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" /> {isFlipped ? "Show Front" : "Flip Card"}
+                </button>
+                <button
+                  type="button"
+                  disabled={safeIndex >= displayedCards.length - 1}
+                  onClick={() => {
+                    setActiveCardIndex((prev) => Math.min(displayedCards.length - 1, prev + 1));
+                    setIsFlipped(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1324] px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-40 hover:border-sky-400/50 transition"
+                >
+                  Next <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
-            )}
-          </div>
-        ) : null}
-      </div>
-
-      {/* Add Custom Card Modal */}
-      {showAddModal && activeDeck && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <form
-            onSubmit={handleCreateCustomCard}
-            className="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0D1424] p-6 space-y-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div>
-                <h3 className="font-display text-base font-bold text-white">
-                  Add Custom Flashcard
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  Saving to <span className="text-sky-400">{activeDeck.name}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
             </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Card Category</label>
-              <select
-                value={newTag}
-                onChange={(e) => setNewTag(e.target.value as CustomCard["tag"])}
-                className="w-full rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
-              >
-                <option value="Core Formulas">Core Formulas</option>
-                <option value="Key Concepts & Points">Key Concepts &amp; Points</option>
-                <option value="Exam Trap & Shortcut">Exam Trap &amp; Shortcut</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">
-                Front Prompt / Question (supports $LaTeX$)
-              </label>
-              <input
-                type="text"
-                required
-                value={newFront}
-                onChange={(e) => setNewFront(e.target.value)}
-                placeholder="e.g. Condition for pure rolling on an inclined plane ($a$ and $f_s$)"
-                className="w-full rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">
-                Back Points (one bullet per line, supports $LaTeX$)
-              </label>
-              <textarea
-                required
-                rows={4}
-                value={newBackLines}
-                onChange={(e) => setNewBackLines(e.target.value)}
-                placeholder={"$a = \\frac{g \\sin\\theta}{1 + I_{cm}/mR^2}$\nMinimum friction required: $\\mu_{min} = \\frac{\\tan\\theta}{1 + mR^2/I_{cm}}$"}
-                className="w-full rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
-              />
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="rounded-xl border border-slate-800 px-4 py-2 text-xs font-medium text-slate-300 hover:text-white"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400"
-              >
-                Save Flashcard
-              </button>
-            </div>
-          </form>
+          ) : null}
         </div>
       )}
     </div>

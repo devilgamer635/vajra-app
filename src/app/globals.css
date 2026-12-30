@@ -81,3 +81,81 @@ html:not(.dark) .bg-zinc-950, html:not(.dark) .bg-zinc-900\/80, html:not(.dark) 
 html:not(.dark) .text-white { color: #0f172a !important; }
 html:not(.dark) .text-zinc-300, html:not(.dark) .text-zinc-400, html:not(.dark) .text-slate-300, html:not(.dark) .text-slate-400 { color: #475569 !important; }
 html:not(.dark) .border-white\/10, html:not(.dark) .border-white\/15, html:not(.dark) .border-slate-800 { border-color: rgba(15, 23, 42, 0.12) !important; }
+@keyframes virtusPopperFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+@keyframes virtusBannerIn {
+  0% { transform: translateY(-14px) scale(0.95); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.virtus-popper-piece {
+  animation-name: virtusPopperFall;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: forwards;
+}
+.virtus-pop-in {
+  animation: virtusBannerIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* VIRTUS_UX_POLISH_V1 */
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Unified light-mode overrides for new vault & hub surfaces */
+html:not(.dark) .bg-\[\#0b1324\],
+html:not(.dark) .bg-\[\#0d1526\],
+html:not(.dark) .bg-\[\#101a30\] {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+html:not(.dark) .bg-zinc-950\/85,
+html:not(.dark) .bg-zinc-950\/80,
+html:not(.dark) .bg-zinc-950\/90,
+html:not(.dark) .bg-zinc-950\/70 {
+  background-color: #f8fafc !important;
+}
+
+html:not(.dark) .border-slate-800\/90,
+html:not(.dark) .border-slate-700,
+html:not(.dark) .border-slate-700\/90 {
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+html:not(.dark) .text-slate-100,
+html:not(.dark) .text-slate-200 {
+  color: #1e293b !important;
+}
+
+/* Subtle interactive press & ambient glow utilities */
+button:not(:disabled),
+a {
+  transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .virtus-popper-piece,
+  .virtus-pop-in {
+    animation: none !important;
+  }
+  button:not(:disabled):active {
+    transform: none;
+  }
+}

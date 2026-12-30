@@ -1,394 +1,716 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
+  AlertCircle,
   ArrowLeft,
-  CalendarClock,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  Trash2,
+  BookOpen,
+  Calendar,
+  Check,
   CheckCircle2,
-  Circle,
-  Edit3,
   Clock,
+  FileCheck2,
+  Flame,
+  Layers,
+  ListChecks,
+  PlayCircle,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Timer,
+  Trash2,
+  Video,
 } from "lucide-react";
+import { PlanConquerNav } from "@/components/plan-conquer/PlanNav";
+import {
+  createPlanTask,
+  deletePlanTask,
+  loadPlanTasks,
+  rescheduleBacklogTasks,
+  toIsoDate,
+  togglePlanTaskCompleted,
+} from "@/lib/plan-conquer/client";
+import type { PlanStudyTask, PlanTaskType } from "@/lib/plan-conquer/types";
+import { fetchAllChapters } from "@/lib/study-vault/client";
+import type { StudyChapter } from "@/lib/study-vault/types";
 
-interface CalendarEvent {
-  id: string;
-  date: string; // YYYY-MM-DD
-  startTime: string;
-  endTime: string;
-  title: string;
-  subject: "Physics" | "Chemistry" | "Mathematics" | "Mock Test" | "Revision";
-  done: boolean;
+const TASK_TYPES: Array<{
+  type: PlanTaskType;
+  label: string;
+  defaultMinutes: number;
+  badgeClass: string;
+  icon: typeof Video;
+  syncNote: string;
+}> = [
+  {
+    type: "watch_lecture",
+    label: "Watch Lecture",
+    defaultMinutes: 60,
+    badgeClass: "border-sky-200 bg-sky-50 text-sky-700",
+    icon: Video,
+    syncNote: "Syncs Theory stage",
+  },
+  {
+    type: "theory_reading",
+    label: "Theory Reading",
+    defaultMinutes: 45,
+    badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700",
+    icon: BookOpen,
+    syncNote: "Syncs Theory stage",
+  },
+  {
+    type: "solve_pyqs",
+    label: "Solve 30 PYQs",
+    defaultMinutes: 60,
+    badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+    icon: Sparkles,
+    syncNote: "Syncs PYQs stage",
+  },
+  {
+    type: "flashcard_drill",
+    label: "Flashcard Drill",
+    defaultMinutes: 25,
+    badgeClass: "border-purple-200 bg-purple-50 text-purple-700",
+    icon: Layers,
+    syncNote: "Syncs Revision stage",
+  },
+  {
+    type: "error_log_review",
+    label: "Error Log Review",
+    defaultMinutes: 30,
+    badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
+    icon: AlertCircle,
+    syncNote: "Syncs Revision stage",
+  },
+  {
+    type: "full_mock",
+    label: "Full Mock",
+    defaultMinutes: 180,
+    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    icon: FileCheck2,
+    syncNote: "Syncs Mock Test stage",
+  },
+];
+
+function getTaskMeta(type: PlanTaskType) {
+  return TASK_TYPES.find((t) => t.type === type) ?? TASK_TYPES[0];
 }
 
-const SUBJECT_STYLES: Record<CalendarEvent["subject"], string> = {
-  Physics: "border-sky-500/40 bg-sky-500/15 text-sky-200",
-  Chemistry: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
-  Mathematics: "border-indigo-500/40 bg-indigo-500/15 text-indigo-200",
-  "Mock Test": "border-rose-500/40 bg-rose-500/15 text-rose-200",
-  Revision: "border-amber-500/40 bg-amber-500/15 text-amber-200",
-};
-
-function toIsoDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+function formatShortDay(iso: string): { dayName: string; dayNum: string; month: string } {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1);
+  return {
+    dayName: dt.toLocaleDateString("en-IN", { weekday: "short" }),
+    dayNum: String(dt.getDate()),
+    month: dt.toLocaleDateString("en-IN", { month: "short" }),
+  };
 }
 
-export default function ScheduleCalendarPage() {
-  const [view, setView] = useState<"day" | "week" | "month" | "year">("week");
-  const [cursorDate, setCursorDate] = useState<Date>(() => new Date());
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
+function ScheduleContent() {
+  const searchParams = useSearchParams();
+  const initialChapterParam = searchParams.get("chapter") ?? "";
 
-  // Create / Edit modal state
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formDate, setFormDate] = useState<string>(() => toIsoDate(new Date()));
-  const [formStart, setFormStart] = useState("07:00");
-  const [formEnd, setFormEnd] = useState("09:00");
-  const [formTitle, setFormTitle] = useState("");
-  const [formSubject, setFormSubject] = useState<CalendarEvent["subject"]>("Physics");
+  const todayIso = useMemo(() => toIsoDate(new Date()), []);
+  const [selectedDate, setSelectedDate] = useState<string>(todayIso);
+  const [tasks, setTasks] = useState<PlanStudyTask[]>([]);
+  const [chapters, setChapters] = useState<StudyChapter[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [rescheduling, setRescheduling] = useState(false);
+  const [bannerMsg, setBannerMsg] = useState<string | null>(null);
+
+  // Add Task Form State
+  const [taskType, setTaskType] = useState<PlanTaskType>("solve_pyqs");
+  const [subjectFilter, setSubjectFilter] = useState<"physics" | "chemistry" | "mathematics">("physics");
+  const [chapterSlug, setChapterSlug] = useState<string>(initialChapterParam);
+  const [customTitle, setCustomTitle] = useState<string>("");
+  const [estimatedMinutes, setEstimatedMinutes] = useState<number>(60);
+  const [submitting, setSubmitting] = useState(false);
+
+  const hydrate = useCallback(async () => {
+    try {
+      const [loadedTasks, loadedChapters] = await Promise.all([
+        loadPlanTasks(),
+        fetchAllChapters(),
+      ]);
+      setTasks(loadedTasks);
+      setChapters(loadedChapters);
+
+      if (initialChapterParam) {
+        const match = loadedChapters.find((c) => c.slug === initialChapterParam);
+        if (match) {
+          setSubjectFilter(match.subject);
+          setChapterSlug(match.slug);
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [initialChapterParam]);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("vajra_gcal_events_v1");
-      if (raw) {
-        setEvents(JSON.parse(raw));
-      } else {
-        const today = toIsoDate(new Date());
-        const tmrw = toIsoDate(new Date(Date.now() + 86400000));
-        setEvents([
-          { id: "e1", date: today, startTime: "06:30", endTime: "08:30", title: "Electrodynamics PYQ Sprint (30 Qs)", subject: "Physics", done: false },
-          { id: "e2", date: today, startTime: "16:00", endTime: "18:00", title: "Organic Mechanisms & NCERT Notes", subject: "Chemistry", done: false },
-          { id: "e3", date: today, startTime: "20:00", endTime: "22:00", title: "Definite Integration Practice", subject: "Mathematics", done: false },
-          { id: "e4", date: tmrw, startTime: "09:00", endTime: "12:00", title: "Full 3-Hour NTA Mock Test", subject: "Mock Test", done: false },
-        ]);
-      }
-    } catch {}
+    void hydrate();
+  }, [hydrate]);
+
+  const chapterMap = useMemo(() => {
+    const m = new Map<string, StudyChapter>();
+    for (const c of chapters) m.set(c.slug, c);
+    return m;
+  }, [chapters]);
+
+  const subjectChapters = useMemo(
+    () => chapters.filter((c) => c.subject === subjectFilter),
+    [chapters, subjectFilter]
+  );
+
+  const upcomingStrip = useMemo(() => {
+    const list: string[] = [];
+    for (let i = -1; i < 6; i++) {
+      const d = new Date();
+      d.setDate(d.getDate() + i);
+      list.push(toIsoDate(d));
+    }
+    return list;
   }, []);
 
-  const persistEvents = (next: CalendarEvent[]) => {
-    const sorted = [...next].sort((a, b) => `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`));
-    setEvents(sorted);
-    try { localStorage.setItem("vajra_gcal_events_v1", JSON.stringify(sorted)); } catch {}
+  const overdueTasks = useMemo(
+    () => tasks.filter((t) => !t.completed && t.task_date < todayIso),
+    [tasks, todayIso]
+  );
+
+  const selectedDayTasks = useMemo(
+    () => tasks.filter((t) => t.task_date === selectedDate),
+    [tasks, selectedDate]
+  );
+
+  const stats = useMemo(() => {
+    const dayTotal = selectedDayTasks.length;
+    const dayDone = selectedDayTasks.filter((t) => t.completed).length;
+    const dayPlannedMins = selectedDayTasks.reduce((a, t) => a + t.estimated_minutes, 0);
+    const totalCompletedMins = tasks
+      .filter((t) => t.completed)
+      .reduce((a, t) => a + t.estimated_minutes, 0);
+    return {
+      dayTotal,
+      dayDone,
+      dayPlannedMins,
+      totalCompletedHrs: Math.round((totalCompletedMins / 60) * 10) / 10,
+      overdueCount: overdueTasks.length,
+    };
+  }, [selectedDayTasks, tasks, overdueTasks.length]);
+
+  const handleSelectTaskType = (nextType: PlanTaskType) => {
+    setTaskType(nextType);
+    const meta = getTaskMeta(nextType);
+    setEstimatedMinutes(meta.defaultMinutes);
   };
 
-  const handleSaveEvent = () => {
-    if (!formTitle.trim() || !formDate) return;
-    if (editingId) {
-      persistEvents(
-        events.map((ev) =>
-          ev.id === editingId
-            ? { ...ev, date: formDate, startTime: formStart, endTime: formEnd, title: formTitle.trim(), subject: formSubject }
-            : ev
-        )
+  const handleAddTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setBannerMsg(null);
+    try {
+      const meta = getTaskMeta(taskType);
+      const linkedChapter = chapterSlug ? chapterMap.get(chapterSlug) : null;
+      const finalTitle =
+        customTitle.trim() ||
+        (linkedChapter ? `${meta.label}: ${linkedChapter.title}` : meta.label);
+
+      const created = await createPlanTask({
+        task_date: selectedDate,
+        chapter_slug: linkedChapter?.slug ?? null,
+        subject: linkedChapter?.subject ?? subjectFilter,
+        task_type: taskType,
+        title: finalTitle,
+        estimated_minutes: Math.max(10, Math.min(300, estimatedMinutes)),
+      });
+      setTasks((prev) => [...prev, created]);
+      setCustomTitle("");
+      setBannerMsg(`Added "${finalTitle}" to ${selectedDate}.`);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggle = async (task: PlanStudyTask) => {
+    setBusyId(task.id);
+    try {
+      const updated = await togglePlanTaskCompleted(task, !task.completed);
+      setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
+      if (updated.completed && updated.chapter_slug) {
+        const ch = chapterMap.get(updated.chapter_slug);
+        setBannerMsg(
+          `Completed! Synced ${updated.estimated_minutes}m & syllabus progress for ${ch?.title ?? updated.chapter_slug}.`
+        );
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (taskId: string) => {
+    setBusyId(taskId);
+    try {
+      await deletePlanTask(taskId);
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSmartReschedule = async () => {
+    if (overdueTasks.length === 0 || rescheduling) return;
+    setRescheduling(true);
+    setBannerMsg(null);
+    try {
+      const count = overdueTasks.length;
+      const nextTasks = await rescheduleBacklogTasks(tasks);
+      setTasks(nextTasks);
+      setBannerMsg(
+        `Smart Backlog Rescheduler redistributed ${count} missed task${count > 1 ? "s" : ""} across your lightest upcoming days.`
       );
-      setEditingId(null);
-    } else {
-      persistEvents([
-        ...events,
-        {
-          id: `ev_${Date.now()}`,
-          date: formDate,
-          startTime: formStart,
-          endTime: formEnd,
-          title: formTitle.trim(),
-          subject: formSubject,
-          done: false,
-        },
-      ]);
+    } finally {
+      setRescheduling(false);
     }
-    setFormTitle("");
   };
-
-  const startEdit = (ev: CalendarEvent) => {
-    setEditingId(ev.id);
-    setFormDate(ev.date);
-    setFormStart(ev.startTime);
-    setFormEnd(ev.endTime);
-    setFormTitle(ev.title);
-    setFormSubject(ev.subject);
-  };
-
-  const stepCursor = (dir: -1 | 1) => {
-    const d = new Date(cursorDate);
-    if (view === "day") d.setDate(d.getDate() + dir);
-    else if (view === "week") d.setDate(d.getDate() + dir * 7);
-    else if (view === "month") d.setMonth(d.getMonth() + dir);
-    else d.setFullYear(d.getFullYear() + dir);
-    setCursorDate(d);
-    setFormDate(toIsoDate(d));
-  };
-
-  const selectedIso = toIsoDate(cursorDate);
-
-  const weekDays = useMemo(() => {
-    const start = new Date(cursorDate);
-    const dayOfWeek = start.getDay();
-    start.setDate(start.getDate() - dayOfWeek);
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      return d;
-    });
-  }, [cursorDate]);
-
-  const monthGrid = useMemo(() => {
-    const year = cursorDate.getFullYear();
-    const month = cursorDate.getMonth();
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const cells: (Date | null)[] = Array(firstDay).fill(null);
-    for (let day = 1; day <= daysInMonth; day++) {
-      cells.push(new Date(year, month, day));
-    }
-    return cells;
-  }, [cursorDate]);
-
-  const eventsByDate = useMemo(() => {
-    const map = new Map<string, CalendarEvent[]>();
-    for (const ev of events) {
-      const list = map.get(ev.date) ?? [];
-      list.push(ev);
-      map.set(ev.date, list);
-    }
-    return map;
-  }, [events]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/study-corner" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition">
-          <ArrowLeft className="h-4 w-4" /> Back to Study Corner
-        </Link>
-        <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0D1424] p-1">
-          {(["day", "week", "month", "year"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setView(v)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold capitalize transition ${
-                view === v ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <CalendarClock className="h-7 w-7 text-cyan-400" />
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Study Planner &amp; Timetable</h1>
-            <p className="text-sm text-slate-400">Plan, edit, and track your Day, Week, Month &amp; Year study blocks.</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              const now = new Date();
-              setCursorDate(now);
-              setFormDate(toIsoDate(now));
-            }}
-            className="rounded-xl border border-slate-700 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-400"
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <Link
+            href="/study-corner"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
           >
-            Today
-          </button>
-          <button type="button" onClick={() => stepCursor(-1)} className="rounded-xl border border-slate-800 bg-[#0D1424] p-2 text-slate-300 hover:text-white">
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-          <span className="min-w-[150px] text-center text-sm font-bold text-white">
-            {view === "year"
-              ? cursorDate.getFullYear()
-              : cursorDate.toLocaleDateString("en-IN", { month: "long", year: "numeric", ...(view === "day" ? { day: "numeric" } : {}) })}
-          </span>
-          <button type="button" onClick={() => stepCursor(1)} className="rounded-xl border border-slate-800 bg-[#0D1424] p-2 text-slate-300 hover:text-white">
-            <ChevronRight className="h-4 w-4" />
-          </button>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
+          </Link>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            Deep Study Schedule Planner
+          </h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-600">
+            Assign chapter-linked academic tasks. Completing tasks auto-updates your Syllabus Tracker and study hours.
+          </p>
         </div>
-      </div>
 
-      {/* Quick Create / Edit Bar */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-4 grid gap-3 sm:grid-cols-12">
-        <input
-          type="date"
-          value={formDate}
-          onChange={(e) => setFormDate(e.target.value)}
-          className="sm:col-span-2 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-xs text-white"
-        />
-        <div className="sm:col-span-3 flex items-center gap-1.5">
-          <input type="time" value={formStart} onChange={(e) => setFormStart(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-zinc-950 px-2.5 py-2 text-xs text-white" />
-          <span className="text-slate-500 text-xs">to</span>
-          <input type="time" value={formEnd} onChange={(e) => setFormEnd(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-zinc-950 px-2.5 py-2 text-xs text-white" />
-        </div>
-        <select
-          value={formSubject}
-          onChange={(e) => setFormSubject(e.target.value as CalendarEvent["subject"])}
-          className="sm:col-span-2 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-xs text-white"
-        >
-          <option>Physics</option>
-          <option>Chemistry</option>
-          <option>Mathematics</option>
-          <option>Mock Test</option>
-          <option>Revision</option>
-        </select>
-        <input
-          value={formTitle}
-          onChange={(e) => setFormTitle(e.target.value)}
-          placeholder="Task or topic (e.g. Rotational Motion DPP + PYQs)"
-          className="sm:col-span-3 rounded-xl border border-slate-700 bg-zinc-950 px-3 py-2 text-xs text-white"
-        />
         <button
           type="button"
-          onClick={handleSaveEvent}
-          className="sm:col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400 transition"
+          onClick={handleSmartReschedule}
+          disabled={overdueTasks.length === 0 || rescheduling}
+          className={
+            overdueTasks.length > 0
+              ? "inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-amber-600 disabled:opacity-50"
+              : "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-400 cursor-not-allowed"
+          }
         >
-          <Plus className="h-4 w-4" /> {editingId ? "Update" : "Add Block"}
+          <RefreshCw className={`h-3.5 w-3.5 ${rescheduling ? "animate-spin" : ""}`} />
+          Smart Backlog Rescheduler {overdueTasks.length > 0 ? `(${overdueTasks.length})` : "(0)"}
         </button>
       </div>
 
-      {/* DAY VIEW */}
-      {view === "day" && (
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 space-y-3">
-          <h2 className="text-sm font-bold text-cyan-300">
-            Schedule for {cursorDate.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-          </h2>
-          {(eventsByDate.get(selectedIso) ?? []).length === 0 ? (
-            <p className="text-sm text-slate-400 py-6 text-center">No study blocks planned for this day yet. Add one above!</p>
-          ) : (
-            (eventsByDate.get(selectedIso) ?? []).map((ev) => (
-              <div key={ev.id} className={`flex items-center justify-between gap-3 rounded-xl border p-4 ${SUBJECT_STYLES[ev.subject]}`}>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs font-bold">
-                    <Clock className="h-3.5 w-3.5" /> {ev.startTime} – {ev.endTime} · {ev.subject}
-                  </div>
-                  <p className={`text-sm font-semibold ${ev.done ? "line-through opacity-60" : "text-white"}`}>{ev.title}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => persistEvents(events.map((x) => (x.id === ev.id ? { ...x, done: !x.done } : x)))}>
-                    {ev.done ? <CheckCircle2 className="h-5 w-5 text-emerald-400" /> : <Circle className="h-5 w-5" />}
-                  </button>
-                  <button type="button" onClick={() => startEdit(ev)} className="hover:text-white">
-                    <Edit3 className="h-4 w-4" />
-                  </button>
-                  <button type="button" onClick={() => persistEvents(events.filter((x) => x.id !== ev.id))} className="text-rose-300 hover:text-rose-200">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
+      <PlanConquerNav />
+
+      {bannerMsg && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            {bannerMsg}
+          </span>
+          <button
+            type="button"
+            onClick={() => setBannerMsg(null)}
+            className="text-emerald-700 hover:underline"
+          >
+            Dismiss
+          </button>
         </div>
       )}
 
-      {/* WEEK VIEW */}
-      {view === "week" && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
-          {weekDays.map((day) => {
-            const iso = toIsoDate(day);
-            const dayEvents = eventsByDate.get(iso) ?? [];
-            const isSelected = iso === selectedIso;
-            return (
-              <div
-                key={iso}
-                onClick={() => { setCursorDate(day); setFormDate(iso); }}
-                className={`cursor-pointer rounded-2xl border p-3.5 space-y-2.5 min-h-[220px] transition ${
-                  isSelected ? "border-cyan-400/60 bg-[#101C33]" : "border-slate-800 bg-[#0D1424] hover:border-slate-700"
-                }`}
-              >
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="text-xs font-bold text-slate-400">{day.toLocaleDateString("en-IN", { weekday: "short" })}</span>
-                  <span className={`text-sm font-extrabold ${isSelected ? "text-cyan-300" : "text-white"}`}>{day.getDate()}</span>
-                </div>
-                <div className="space-y-2">
-                  {dayEvents.map((ev) => (
-                    <div key={ev.id} className={`rounded-lg border p-2 text-[11px] space-y-1 ${SUBJECT_STYLES[ev.subject]}`}>
-                      <div className="flex items-center justify-between font-bold">
-                        <span>{ev.startTime}</span>
-                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          <button type="button" onClick={() => persistEvents(events.map((x) => (x.id === ev.id ? { ...x, done: !x.done } : x)))}>
-                            {ev.done ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <Circle className="h-3.5 w-3.5" />}
-                          </button>
-                          <button type="button" onClick={() => startEdit(ev)}><Edit3 className="h-3 w-3" /></button>
-                          <button type="button" onClick={() => persistEvents(events.filter((x) => x.id !== ev.id))}><Trash2 className="h-3 w-3 text-rose-300" /></button>
-                        </div>
-                      </div>
-                      <p className={`font-medium leading-snug ${ev.done ? "line-through opacity-60" : "text-white"}`}>{ev.title}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-[11px] font-medium text-slate-500">Selected Day Progress</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900">
+            {stats.dayDone}/{stats.dayTotal}
+          </p>
+          <p className="text-[10px] text-slate-500">tasks completed</p>
         </div>
-      )}
-
-      {/* MONTH VIEW */}
-      {view === "month" && (
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-4">
-          <div className="grid grid-cols-7 gap-2 text-center text-xs font-bold text-slate-400 pb-2">
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d}>{d}</div>)}
-          </div>
-          <div className="grid grid-cols-7 gap-2">
-            {monthGrid.map((cell, idx) => {
-              if (!cell) return <div key={`empty_${idx}`} className="h-24 rounded-xl bg-zinc-950/30" />;
-              const iso = toIsoDate(cell);
-              const list = eventsByDate.get(iso) ?? [];
-              return (
-                <button
-                  key={iso}
-                  type="button"
-                  onClick={() => { setCursorDate(cell); setFormDate(iso); setView("day"); }}
-                  className={`h-24 rounded-xl border p-2 text-left flex flex-col justify-between transition ${
-                    iso === selectedIso ? "border-cyan-400 bg-cyan-500/10" : "border-slate-800 bg-zinc-950/60 hover:border-slate-700"
-                  }`}
-                >
-                  <span className="text-xs font-bold text-white">{cell.getDate()}</span>
-                  <div className="space-y-0.5 overflow-hidden">
-                    {list.slice(0, 2).map((ev) => (
-                      <div key={ev.id} className="truncate rounded bg-cyan-500/20 px-1 py-0.5 text-[10px] text-cyan-200">
-                        {ev.title}
-                      </div>
-                    ))}
-                    {list.length > 2 && <p className="text-[10px] text-slate-400">+{list.length - 2} more</p>}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-[11px] font-medium text-slate-500">Planned Load</p>
+          <p className="mt-1 text-2xl font-bold text-indigo-600">
+            {Math.round((stats.dayPlannedMins / 60) * 10) / 10}h
+          </p>
+          <p className="text-[10px] text-slate-500">{stats.dayPlannedMins} mins scheduled</p>
         </div>
-      )}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-[11px] font-medium text-slate-500">Schedule Hours Logged</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-600">{stats.totalCompletedHrs}h</p>
+          <p className="text-[10px] text-slate-500">synced to telemetry</p>
+        </div>
+        <div
+          className={
+            stats.overdueCount > 0
+              ? "rounded-2xl border border-amber-200 bg-amber-50/80 p-4 shadow-sm"
+              : "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          }
+        >
+          <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+            <Flame className="h-3 w-3" /> Missed Backlog
+          </p>
+          <p className="mt-1 text-2xl font-bold text-amber-800">{stats.overdueCount}</p>
+          <p className="text-[10px] text-amber-700">
+            {stats.overdueCount > 0 ? "1-click reschedule ready" : "Zero overdue tasks"}
+          </p>
+        </div>
+      </div>
 
-      {/* YEAR VIEW */}
-      {view === "year" && (
-        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {Array.from({ length: 12 }, (_, mIdx) => {
-            const monthDate = new Date(cursorDate.getFullYear(), mIdx, 1);
-            const prefix = `${cursorDate.getFullYear()}-${String(mIdx + 1).padStart(2, "0")}`;
-            const count = events.filter((e) => e.date.startsWith(prefix)).length;
+      {/* Date Strip + Picker */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+            <Calendar className="h-3.5 w-3.5 text-indigo-600" /> Select Study Date
+          </p>
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
+          />
+        </div>
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+          {upcomingStrip.map((iso) => {
+            const { dayName, dayNum, month } = formatShortDay(iso);
+            const active = selectedDate === iso;
+            const isToday = iso === todayIso;
+            const count = tasks.filter((t) => t.task_date === iso).length;
+            const doneCount = tasks.filter((t) => t.task_date === iso && t.completed).length;
+
             return (
               <button
-                key={mIdx}
+                key={iso}
                 type="button"
-                onClick={() => { setCursorDate(monthDate); setView("month"); }}
-                className="rounded-2xl border border-slate-800 bg-[#0D1424] p-4 text-left hover:border-cyan-400/50 transition space-y-2"
+                onClick={() => setSelectedDate(iso)}
+                className={
+                  active
+                    ? "flex flex-col items-center rounded-xl border border-indigo-600 bg-indigo-600 px-1 py-2.5 text-white shadow-sm"
+                    : "flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 px-1 py-2.5 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40"
+                }
               >
-                <p className="text-base font-bold text-white">{monthDate.toLocaleDateString("en-IN", { month: "long" })}</p>
-                <p className="text-xs text-cyan-300">{count} scheduled block{count === 1 ? "" : "s"}</p>
-                <p className="text-[11px] text-slate-500">Click to open month →</p>
+                <span className={`text-[10px] font-semibold ${active ? "text-indigo-100" : "text-slate-500"}`}>
+                  {isToday ? "Today" : dayName}
+                </span>
+                <span className="mt-0.5 text-base font-bold leading-none">{dayNum}</span>
+                <span className={`mt-0.5 text-[10px] ${active ? "text-indigo-100" : "text-slate-400"}`}>
+                  {month}
+                </span>
+                <span
+                  className={`mt-1.5 rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                    active
+                      ? "bg-white/20 text-white"
+                      : count > 0
+                        ? "bg-indigo-100 text-indigo-700"
+                        : "bg-slate-200/70 text-slate-500"
+                  }`}
+                >
+                  {doneCount}/{count}
+                </span>
               </button>
             );
           })}
         </div>
-      )}
+      </div>
+
+      {/* Main Split: Task Creator + Task Board */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left: Add Concrete Task */}
+        <form
+          onSubmit={handleAddTask}
+          className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4 h-fit"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-900">Assign Academic Task</h2>
+            <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700">
+              {selectedDate}
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Task Action
+            </label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {TASK_TYPES.map((item) => {
+                const Icon = item.icon;
+                const active = taskType === item.type;
+                return (
+                  <button
+                    key={item.type}
+                    type="button"
+                    onClick={() => handleSelectTaskType(item.type)}
+                    className={
+                      active
+                        ? "flex items-center gap-1.5 rounded-xl border border-indigo-600 bg-indigo-50 px-2.5 py-2 text-left text-xs font-bold text-indigo-800"
+                        : "flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-left text-xs font-medium text-slate-600 hover:bg-slate-100"
+                    }
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Auto-sync rule: <strong className="text-indigo-700">{getTaskMeta(taskType).syncNote}</strong>
+            </p>
+          </div>
+
+          <div className="grid grid-cols-3 gap-1.5">
+            {(["physics", "chemistry", "mathematics"] as const).map((sub) => (
+              <button
+                key={sub}
+                type="button"
+                onClick={() => {
+                  setSubjectFilter(sub);
+                  setChapterSlug("");
+                }}
+                className={
+                  subjectFilter === sub
+                    ? "rounded-xl bg-slate-900 py-1.5 text-xs font-bold text-white capitalize"
+                    : "rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 capitalize"
+                }
+              >
+                {sub}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Link Syllabus Chapter
+            </label>
+            <select
+              value={chapterSlug}
+              onChange={(e) => setChapterSlug(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            >
+              <option value="">General / Mixed Chapters</option>
+              {subjectChapters.map((ch) => (
+                <option key={ch.slug} value={ch.slug}>
+                  Class {ch.class_level} · Ch. {ch.chapter_number} — {ch.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Task Note (Optional)
+            </label>
+            <input
+              type="text"
+              value={customTitle}
+              onChange={(e) => setCustomTitle(e.target.value)}
+              placeholder={`e.g. ${getTaskMeta(taskType).label} (2022–2025 shifts)`}
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                Estimated Duration
+              </label>
+              <span className="text-xs font-bold text-indigo-700">{estimatedMinutes} mins</span>
+            </div>
+            <input
+              type="range"
+              min={15}
+              max={240}
+              step={5}
+              value={estimatedMinutes}
+              onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
+              className="w-full accent-indigo-600"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-50"
+          >
+            <Plus className="h-4 w-4" /> Add Task to {selectedDate}
+          </button>
+        </form>
+
+        {/* Right: Day's Task Board + Backlog Panel */}
+        <div className="lg:col-span-7 space-y-4">
+          {overdueTasks.length > 0 && (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                  <AlertCircle className="h-4 w-4 text-amber-600" />
+                  {overdueTasks.length} Overdue Backlog Task{overdueTasks.length > 1 ? "s" : ""}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleSmartReschedule}
+                  disabled={rescheduling}
+                  className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-amber-700"
+                >
+                  <RefreshCw className={`h-3 w-3 ${rescheduling ? "animate-spin" : ""}`} />
+                  Auto-Distribute to Lighter Days
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                {overdueTasks.slice(0, 4).map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-white px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800 truncate">{t.title}</p>
+                      <p className="text-[10px] text-amber-700">
+                        Missed on {t.task_date} · {t.estimated_minutes}m
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggle(t)}
+                      className="shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                    >
+                      Mark Done
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
+                <ListChecks className="h-4 w-4 text-indigo-600" />
+                Tasks for {selectedDate}
+              </h2>
+              <span className="text-xs font-semibold text-slate-500">
+                {stats.dayDone} of {stats.dayTotal} done
+              </span>
+            </div>
+
+            {loading ? (
+              <div className="space-y-2.5">
+                {Array.from({ length: 3 }, (_, i) => (
+                  <div key={i} className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+                ))}
+              </div>
+            ) : selectedDayTasks.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-10 text-center">
+                <PlayCircle className="mx-auto h-8 w-8 text-slate-300" />
+                <p className="mt-2 text-sm font-semibold text-slate-700">No tasks scheduled for {selectedDate}</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Add a lecture, PYQ sprint, flashcard drill, or mock test on the left.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {selectedDayTasks.map((task) => {
+                  const meta = getTaskMeta(task.task_type);
+                  const ch = task.chapter_slug ? chapterMap.get(task.chapter_slug) : null;
+                  const isBusy = busyId === task.id;
+
+                  return (
+                    <div
+                      key={task.id}
+                      className={
+                        task.completed
+                          ? "flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5"
+                          : "flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 hover:border-indigo-200"
+                      }
+                    >
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => handleToggle(task)}
+                        aria-label={`Toggle ${task.title}`}
+                        className={
+                          task.completed
+                            ? "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-emerald-600 bg-emerald-600 text-white"
+                            : "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 border-slate-300 bg-white text-transparent hover:border-emerald-500"
+                        }
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                      </button>
+
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}`}>
+                            {meta.label}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                            <Clock className="h-3 w-3" /> {task.estimated_minutes}m
+                          </span>
+                          {ch && (
+                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 capitalize">
+                              {ch.subject} · Ch. {ch.chapter_number}
+                            </span>
+                          )}
+                        </div>
+                        <p
+                          className={
+                            task.completed
+                              ? "text-sm font-semibold text-slate-500 line-through"
+                              : "text-sm font-semibold text-slate-900"
+                          }
+                        >
+                          {task.title}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {!task.completed && (
+                          <Link
+                            href={`/study-corner/timer?taskId=${encodeURIComponent(task.id)}${
+                              task.chapter_slug ? `&chapter=${encodeURIComponent(task.chapter_slug)}` : ""
+                            }`}
+                            className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                          >
+                            <Timer className="h-3 w-3" /> Focus
+                          </Link>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleDelete(task.id)}
+                          aria-label={`Delete ${task.title}`}
+                          className="rounded-lg border border-slate-200 p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
+  );
+}
+
+export default function DeepStudySchedulePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-6xl px-4 py-10">
+          <div className="h-48 rounded-2xl border border-slate-200 bg-white animate-pulse" />
+        </div>
+      }
+    >
+      <ScheduleContent />
+    </Suspense>
   );
 }

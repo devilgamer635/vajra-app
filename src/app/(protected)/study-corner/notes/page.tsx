@@ -2,534 +2,721 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import katex from "katex";
-import "katex/dist/katex.min.css";
 import {
   ArrowLeft,
-  Plus,
-  Trash2,
-  Sparkles,
-  Search,
-  Pin,
-  Layers,
+  Check,
   CheckCircle2,
-  Copy,
-  AlertTriangle,
-  BookOpen,
-  Tag,
+  ExternalLink,
+  Layers,
+  Moon,
+  Search,
+  Sparkles,
+  Sun,
 } from "lucide-react";
-import { FULL_SYLLABUS, type SubjectSlug } from "@/config/syllabus.config";
+import {
+  fetchAllChapters,
+  fetchAllShortNoteTopics,
+  loadGlobalProgress,
+  saveChapterProgress,
+  triggerCelebration,
+} from "@/lib/study-vault/client";
+import type {
+  ProgressMap,
+  StudyChapter,
+  VaultShortNoteTopic,
+  VaultSubject,
+} from "@/lib/study-vault/types";
 
-type NoteSubject = "Physics" | "Chemistry" | "Mathematics";
-type NoteCategory =
-  | "Formula Shortcut"
-  | "Silly / Calculation Mistake"
-  | "Concept Gap"
-  | "Exception / Reaction";
-
-interface ShortNote {
-  id: string;
-  subject: NoteSubject;
-  chapterSlug?: string;
-  chapterName?: string;
-  category?: NoteCategory;
-  pinned?: boolean;
-  promotedToCard?: boolean;
-  createdAt?: string;
-  title: string;
-  body: string;
-}
-
-const NOTES_STORAGE_KEY = "vajra_study_short_notes_v2";
-const CUSTOM_FC_STORAGE_KEY = "vajra_fc_custom_v1";
-
-const SUBJECT_TO_SLUG: Record<NoteSubject, SubjectSlug> = {
-  Physics: "physics",
-  Chemistry: "chemistry",
-  Mathematics: "mathematics",
-};
-
-function renderLatexText(text: string): React.ReactNode {
-  if (!text.includes("$")) return text;
-  const parts = text.split(/(\$\$[^$]+\$\$|\$[^$]+\$)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("$$") && part.endsWith("$$")) {
-      try {
-        const html = katex.renderToString(part.slice(2, -2), {
-          throwOnError: false,
-          displayMode: true,
-        });
-        return <span key={idx} dangerouslySetInnerHTML={{ __html: html }} />;
-      } catch {
-        return <span key={idx}>{part}</span>;
-      }
-    }
-    if (part.startsWith("$") && part.endsWith("$")) {
-      try {
-        const html = katex.renderToString(part.slice(1, -1), {
-          throwOnError: false,
-          displayMode: false,
-        });
-        return <span key={idx} dangerouslySetInnerHTML={{ __html: html }} />;
-      } catch {
-        return <span key={idx}>{part}</span>;
-      }
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
-}
-
-function categoryStyle(cat?: NoteCategory) {
-  switch (cat) {
-    case "Silly / Calculation Mistake":
-      return "border-rose-400/35 bg-rose-500/15 text-rose-300";
-    case "Exception / Reaction":
-      return "border-amber-400/35 bg-amber-500/15 text-amber-300";
-    case "Concept Gap":
-      return "border-indigo-400/35 bg-indigo-500/15 text-indigo-300";
-    default:
-      return "border-sky-400/35 bg-sky-500/15 text-sky-300";
+function formatMathText(raw: string): string {
+  if (!raw) return "";
+  let s = raw;
+  s = s.replace(/\\text\{([^{}]*)\}/g, "$1");
+  s = s.replace(/\\mathrm\{([^{}]*)\}/g, "$1");
+  s = s.replace(/\\mathbf\{([^{}]*)\}/g, "$1");
+  s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)");
+  s = s.replace(/\\sqrt\{([^{}]*)\}/g, "\u221a($1)");
+  s = s.replace(/\^\\circ/g, "\u00b0");
+  const replacements: Array<[RegExp, string]> = [
+    [/\\pm\b/g, "\u00b1"],
+    [/\\mp\b/g, "\u2213"],
+    [/\\times\b/g, "\u00d7"],
+    [/\\cdot\b/g, "\u00b7"],
+    [/\\div\b/g, "\u00f7"],
+    [/\\leq\b/g, "\u2264"],
+    [/\\le\b/g, "\u2264"],
+    [/\\geq\b/g, "\u2265"],
+    [/\\ge\b/g, "\u2265"],
+    [/\\neq\b/g, "\u2260"],
+    [/\\approx\b/g, "\u2248"],
+    [/\\propto\b/g, "\u221d"],
+    [/\\infty\b/g, "\u221e"],
+    [/\\rightarrow\b/g, "\u2192"],
+    [/\\to\b/g, "\u2192"],
+    [/\\Rightarrow\b/g, "\u21d2"],
+    [/\\leftrightarrow\b/g, "\u2194"],
+    [/\\partial\b/g, "\u2202"],
+    [/\\sum\b/g, "\u2211"],
+    [/\\int\b/g, "\u222b"],
+    [/\\alpha\b/g, "\u03b1"],
+    [/\\beta\b/g, "\u03b2"],
+    [/\\gamma\b/g, "\u03b3"],
+    [/\\delta\b/g, "\u03b4"],
+    [/\\Delta\b/g, "\u0394"],
+    [/\\theta\b/g, "\u03b8"],
+    [/\\lambda\b/g, "\u03bb"],
+    [/\\mu\b/g, "\u03bc"],
+    [/\\pi\b/g, "\u03c0"],
+    [/\\sigma\b/g, "\u03c3"],
+    [/\\rho\b/g, "\u03c1"],
+    [/\\omega\b/g, "\u03c9"],
+    [/\\Omega\b/g, "\u03a9"],
+    [/\\phi\b/g, "\u03c6"],
+    [/\\psi\b/g, "\u03c8"],
+    [/\\eta\b/g, "\u03b7"],
+    [/\\varepsilon\b/g, "\u03b5"],
+    [/\\epsilon\b/g, "\u03b5"],
+  ];
+  for (const [pattern, target] of replacements) {
+    s = s.replace(pattern, target);
   }
+  s = s.replace(/\\left|\\right/g, "");
+  s = s.replace(/\$/g, "");
+  s = s.replace(/\{([^{}]{1,20})\}/g, "$1");
+  return s.replace(/\s+/g, " ").trim();
 }
 
-export default function DedicatedShortNotesPage() {
-  const [notes, setNotes] = useState<ShortNote[]>([]);
-  const [noteSubject, setNoteSubject] = useState<NoteSubject>("Physics");
-  const [chapterSlug, setChapterSlug] = useState<string>(FULL_SYLLABUS.physics[0].slug);
-  const [category, setCategory] = useState<NoteCategory>("Formula Shortcut");
-  const [noteTitle, setNoteTitle] = useState("");
-  const [noteBody, setNoteBody] = useState("");
+export default function ShortNotesMiniAppPage() {
+  const [chapters, setChapters] = useState<StudyChapter[]>([]);
+  const [topics, setTopics] = useState<VaultShortNoteTopic[]>([]);
+  const [progressMap, setProgressMap] = useState<ProgressMap>({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Filters & Feedback
-  const [filterSubject, setFilterSubject] = useState<NoteSubject | "All">("All");
-  const [filterCategory, setFilterCategory] = useState<NoteCategory | "All">("All");
+  const [selectedClass, setSelectedClass] = useState<11 | 12 | "all">(11);
+  const [selectedSubject, setSelectedSubject] = useState<VaultSubject>("physics");
   const [searchQuery, setSearchQuery] = useState("");
-  const [copiedAll, setCopiedAll] = useState(false);
-
-  const chapterOptions = useMemo(
-    () => FULL_SYLLABUS[SUBJECT_TO_SLUG[noteSubject]],
-    [noteSubject]
-  );
+  const [selectedChapterSlug, setSelectedChapterSlug] = useState<string | null>(null);
+  const [highYieldOnly, setHighYieldOnly] = useState(false);
+  const [paperTheme, setPaperTheme] = useState<"paper" | "night">("paper");
 
   useEffect(() => {
-    if (chapterOptions.length > 0 && !chapterOptions.some((c) => c.slug === chapterSlug)) {
-      setChapterSlug(chapterOptions[0].slug);
-    }
-  }, [chapterOptions, chapterSlug]);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(NOTES_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setNotes(parsed);
+    let active = true;
+    (async () => {
+      try {
+        const [chs, tps, prog] = await Promise.all([
+          fetchAllChapters(),
+          fetchAllShortNoteTopics(),
+          loadGlobalProgress(),
+        ]);
+        if (!active) return;
+        setChapters(chs);
+        setTopics(tps);
+        setProgressMap(prog);
+        if (chs.length === 0 || tps.length === 0) {
+          setLoadError(
+            "Short Notes returned no rows from Supabase. Check RLS SELECT policies on study_chapters and short_notes_topics."
+          );
+        }
+      } catch {
+        if (active) {
+          setLoadError("Unable to reach Supabase study vault. Check your network and .env.local keys.");
+        }
+      } finally {
+        if (active) setLoading(false);
       }
-    } catch {
-      // ignore
-    }
+    })();
+
+    const onProg = (e: Event) => {
+      const detail = (e as CustomEvent<ProgressMap>).detail;
+      if (detail && active) setProgressMap(detail);
+    };
+    window.addEventListener("virtus:progress-updated", onProg);
+    return () => {
+      active = false;
+      window.removeEventListener("virtus:progress-updated", onProg);
+    };
   }, []);
 
-  const saveNotes = (next: ShortNote[]) => {
-    setNotes(next);
-    try {
-      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore
+  const topicsByChapterId = useMemo(() => {
+    const map = new Map<string, VaultShortNoteTopic[]>();
+    for (const tp of topics) {
+      const list = map.get(tp.chapter_id) ?? [];
+      list.push(tp);
+      map.set(tp.chapter_id, list);
     }
-  };
+    return map;
+  }, [topics]);
 
-  const handleAddNote = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!noteTitle.trim() || !noteBody.trim()) return;
-    const selectedChapter = chapterOptions.find((c) => c.slug === chapterSlug);
-
-    const created: ShortNote = {
-      id: `note_${Date.now()}`,
-      subject: noteSubject,
-      chapterSlug: selectedChapter?.slug,
-      chapterName: selectedChapter?.name,
-      category,
-      pinned: false,
-      promotedToCard: false,
-      createdAt: new Date().toLocaleDateString("en-IN", {
-        day: "numeric",
-        month: "short",
-      }),
-      title: noteTitle.trim(),
-      body: noteBody.trim(),
-    };
-
-    saveNotes([created, ...notes]);
-    setNoteTitle("");
-    setNoteBody("");
-  };
-
-  const handleDeleteNote = (id: string) => {
-    saveNotes(notes.filter((n) => n.id !== id));
-  };
-
-  const handleTogglePin = (id: string) => {
-    saveNotes(
-      notes.map((n) => (n.id === id ? { ...n, pinned: !n.pinned } : n))
-    );
-  };
-
-  const handlePromoteToFlashcard = (note: ShortNote) => {
-    const targetSlug =
-      note.chapterSlug || FULL_SYLLABUS[SUBJECT_TO_SLUG[note.subject]][0].slug;
-    const tagMap: Record<
-      NoteCategory,
-      "Core Formulas" | "Key Concepts & Points" | "Exam Trap & Shortcut"
-    > = {
-      "Formula Shortcut": "Core Formulas",
-      "Silly / Calculation Mistake": "Exam Trap & Shortcut",
-      "Exception / Reaction": "Exam Trap & Shortcut",
-      "Concept Gap": "Key Concepts & Points",
-    };
-
-    try {
-      const raw = localStorage.getItem(CUSTOM_FC_STORAGE_KEY);
-      const existingMap = raw ? JSON.parse(raw) : {};
-      const list = Array.isArray(existingMap[targetSlug]) ? existingMap[targetSlug] : [];
-      const bullets = note.body
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean);
-
-      list.push({
-        id: `${targetSlug}::custom::${Date.now()}`,
-        tag: tagMap[note.category ?? "Formula Shortcut"],
-        front: note.title,
-        back: bullets.length > 0 ? bullets : [note.body],
-        isCustom: true,
-      });
-
-      existingMap[targetSlug] = list;
-      localStorage.setItem(CUSTOM_FC_STORAGE_KEY, JSON.stringify(existingMap));
-
-      saveNotes(
-        notes.map((n) => (n.id === note.id ? { ...n, promotedToCard: true } : n))
-      );
-    } catch {
-      // ignore
+  const dashboardStats = useMemo(() => {
+    const allTopicKeys = new Set(topics.map((t) => t.topic_key));
+    let completedTopics = 0;
+    let highYieldTopics = 0;
+    for (const t of topics) {
+      if (t.is_high_yield) highYieldTopics++;
     }
-  };
+    for (const p of Object.values(progressMap)) {
+      for (const key of p.completed_topic_keys) {
+        if (allTopicKeys.has(key)) completedTopics++;
+      }
+    }
+    const pct = topics.length > 0 ? Math.round((completedTopics / topics.length) * 100) : 0;
+    return {
+      totalChapters: chapters.length,
+      totalTopics: topics.length,
+      highYieldTopics,
+      completedTopics,
+      pct,
+    };
+  }, [chapters, topics, progressMap]);
 
-  const filteredNotes = useMemo(() => {
+  const filteredChapters = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return notes
-      .filter((n) => {
-        if (filterSubject !== "All" && n.subject !== filterSubject) return false;
-        if (filterCategory !== "All" && (n.category ?? "Formula Shortcut") !== filterCategory) {
-          return false;
-        }
-        if (q) {
-          const blob = [n.title, n.body, n.chapterName ?? "", n.subject, n.category ?? ""]
-            .join(" ")
-            .toLowerCase();
-          if (!blob.includes(q)) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
-  }, [notes, filterSubject, filterCategory, searchQuery]);
+    return chapters.filter((ch) => {
+      if (selectedClass !== "all" && ch.class_level !== selectedClass) return false;
+      if (ch.subject !== selectedSubject) return false;
+      if (q && !ch.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [chapters, selectedClass, selectedSubject, searchQuery]);
 
-  const handleCopyMarkdown = () => {
-    if (filteredNotes.length === 0) return;
-    const md = filteredNotes
-      .map(
-        (n) =>
-          `### [${n.subject}${n.chapterName ? ` · ${n.chapterName}` : ""}] ${n.title}\n- **Type:** ${n.category ?? "Formula Shortcut"}\n${n.body
-            .split("\n")
-            .map((line) => `- ${line}`)
-            .join("\n")}`
-      )
-      .join("\n\n");
-    navigator.clipboard?.writeText(md);
-    setCopiedAll(true);
-    setTimeout(() => setCopiedAll(false), 2000);
+  const selectedChapter = useMemo(
+    () => chapters.find((ch) => ch.slug === selectedChapterSlug) ?? null,
+    [chapters, selectedChapterSlug]
+  );
+
+  const chapterTopics = useMemo(() => {
+    if (!selectedChapter) return [];
+    return topicsByChapterId.get(selectedChapter.id) ?? [];
+  }, [selectedChapter, topicsByChapterId]);
+
+  const displayedTopics = useMemo(
+    () => (highYieldOnly ? chapterTopics.filter((t) => t.is_high_yield) : chapterTopics),
+    [chapterTopics, highYieldOnly]
+  );
+
+  const chapterProgress = useMemo(() => {
+    if (!selectedChapter) return undefined;
+    return progressMap[selectedChapter.slug];
+  }, [selectedChapter, progressMap]);
+
+  const completedSet = new Set(chapterProgress?.completed_topic_keys ?? []);
+  const chapterDoneCount = chapterTopics.filter((t) => completedSet.has(t.topic_key)).length;
+  const chapterPct =
+    chapterTopics.length > 0 ? Math.round((chapterDoneCount / chapterTopics.length) * 100) : 0;
+
+  const toggleTopic = async (topicKey: string) => {
+    if (!selectedChapter) return;
+    let shouldCelebrate = false;
+    const next = await saveChapterProgress(selectedChapter.slug, (prev) => {
+      const done = new Set(prev.completed_topic_keys);
+      if (done.has(topicKey)) {
+        done.delete(topicKey);
+      } else {
+        done.add(topicKey);
+      }
+      const allDone =
+        chapterTopics.length > 0 &&
+        chapterTopics.every((t) => done.has(t.topic_key));
+      if (allDone && !prev.completed_celebrated) {
+        shouldCelebrate = true;
+      }
+      return {
+        ...prev,
+        completed_topic_keys: Array.from(done),
+        syllabus_stages: {
+          ...prev.syllabus_stages,
+          theory: allDone ? true : prev.syllabus_stages.theory,
+        },
+        completed_celebrated: prev.completed_celebrated || allDone,
+      };
+    });
+    setProgressMap(next);
+    if (shouldCelebrate) {
+      triggerCelebration({
+        title: "Short Notes Complete: " + selectedChapter.title,
+        subtitle: "All " + chapterTopics.length + " topics synced across Virtus!",
+        type: "chapter",
+        gems: 10,
+      });
+    }
   };
+
+  const isPaper = paperTheme === "paper";
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-16 pt-1">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
       {/* Header */}
-      <div className="border-b border-slate-800 pb-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
           <Link
             href="/study-corner"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 transition"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:text-sky-300"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Corner
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
           </Link>
-
-          <Link
-            href="/study-corner/flashcards"
-            className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20"
-          >
-            <Layers className="h-3.5 w-3.5" />
-            Open 87-Chapter Flashcards →
-          </Link>
-        </div>
-
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white flex items-center gap-2">
-              <Sparkles className="h-6 w-6 text-cyan-400" />
-              Short Notes &amp; JEE Mistake Log
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400">
-              Capture mock-test mistakes, $LaTeX$ formulas &amp; inorganic exceptions tagged by chapter—and promote them straight into Flashcards
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            <span>
-              Total Saved: <strong className="text-white">{notes.length}</strong>
-            </span>
-            {filteredNotes.length > 0 && (
-              <button
-                type="button"
-                onClick={handleCopyMarkdown}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0D1424] px-3 py-1.5 text-[11px] font-medium text-slate-300 hover:border-sky-400/40"
-              >
-                <Copy className="h-3 w-3 text-sky-400" />
-                {copiedAll ? "Copied Markdown!" : "Copy All Notes"}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Add New Note / Mistake Form */}
-      <form
-        onSubmit={handleAddNote}
-        className="rounded-2xl border border-slate-800 bg-[#0D1424] p-5 space-y-4 shadow-xl"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-bold text-white flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
-            Log a New Mistake, Formula or Exception
-          </h2>
-          <span className="text-[11px] text-slate-400">
-            Supports inline math like <code className="text-sky-300">$v_e = \sqrt{"{2gR}"}$</code>
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-slate-400">Subject</label>
-            <select
-              value={noteSubject}
-              onChange={(e) => setNoteSubject(e.target.value as NoteSubject)}
-              className="w-full rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
-            >
-              <option value="Physics">Physics</option>
-              <option value="Chemistry">Chemistry</option>
-              <option value="Mathematics">Mathematics</option>
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-slate-400">Chapter (87 Syllabus)</label>
-            <select
-              value={chapterSlug}
-              onChange={(e) => setChapterSlug(e.target.value)}
-              className="w-full rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
-            >
-              {chapterOptions.map((ch) => (
-                <option key={ch.slug} value={ch.slug}>
-                  {ch.name} (Class {ch.class_level})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-slate-400">Entry Type</label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as NoteCategory)}
-              className="w-full rounded-xl border border-slate-800 bg-black px-3 py-2 text-xs text-white focus:border-sky-400 focus:outline-none"
-            >
-              <option value="Formula Shortcut">Formula Shortcut</option>
-              <option value="Silly / Calculation Mistake">Silly / Calculation Mistake</option>
-              <option value="Concept Gap">Concept Gap</option>
-              <option value="Exception / Reaction">Exception / Reaction</option>
-            </select>
-          </div>
-        </div>
-
-        <input
-          type="text"
-          required
-          value={noteTitle}
-          onChange={(e) => setNoteTitle(e.target.value)}
-          placeholder="Title (e.g. Forgot 2m_e c^2 term in positron emission Q-value)"
-          className="w-full rounded-xl border border-slate-800 bg-black px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
-        />
-
-        <textarea
-          required
-          rows={3}
-          value={noteBody}
-          onChange={(e) => setNoteBody(e.target.value)}
-          placeholder="Write key takeaway, step-by-step fix, or formula (one point per line)..."
-          className="w-full rounded-xl border border-slate-800 bg-black px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
-        />
-
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-sky-400 transition"
-          >
-            <Plus className="h-4 w-4" />
-            Save to Mistake Log
-          </button>
-        </div>
-      </form>
-
-      {/* Search & Filter Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search saved notes, chapters, or formulas..."
-            className="w-full rounded-xl border border-slate-800 bg-[#0D1424] pl-8 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-sky-400/50 focus:outline-none"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(["All", "Physics", "Chemistry", "Mathematics"] as const).map((sub) => (
-            <button
-              key={sub}
-              type="button"
-              onClick={() => setFilterSubject(sub)}
-              className={
-                filterSubject === sub
-                  ? "rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950"
-                  : "rounded-xl border border-slate-800 bg-[#0D1424] px-3 py-1.5 text-xs text-slate-300 hover:border-slate-700"
-              }
-            >
-              {sub}
-            </button>
-          ))}
-
-          <select
-            value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value as NoteCategory | "All")}
-            className="rounded-xl border border-slate-800 bg-[#0D1424] px-3 py-1.5 text-xs text-slate-200 focus:border-sky-400 focus:outline-none"
-          >
-            <option value="All">All Types</option>
-            <option value="Formula Shortcut">Formula Shortcut</option>
-            <option value="Silly / Calculation Mistake">Silly / Calculation Mistake</option>
-            <option value="Concept Gap">Concept Gap</option>
-            <option value="Exception / Reaction">Exception / Reaction</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Saved Notes Grid */}
-      {filteredNotes.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-10 text-center space-y-2">
-          <BookOpen className="h-8 w-8 text-slate-500 mx-auto" />
-          <p className="text-sm font-semibold text-white">No notes or mistakes logged yet</p>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
-            After every mock test or PYQ session, log the exact trap or formula you missed above—then click &ldquo;Send to Flashcards&rdquo; to turn it into an active-recall card.
+          <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            Short Notes Notebook
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Concise notebook sheets with highlighted values, formulas, and globally synced topic checkboxes.
           </p>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredNotes.map((note) => (
-            <div
-              key={note.id}
-              className={
-                note.pinned
-                  ? "rounded-2xl border border-amber-400/45 bg-[#0D1424] p-5 flex flex-col justify-between space-y-3 shadow-lg"
-                  : "rounded-2xl border border-slate-800 bg-[#0D1424] p-5 flex flex-col justify-between space-y-3 hover:border-slate-700 transition"
-              }
+
+        {selectedChapter && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPaperTheme((t) => (t === "paper" ? "night" : "paper"))}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0b1324] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400/50 transition"
             >
-              <div className="space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-md bg-zinc-950 border border-slate-700 px-2 py-0.5 text-[10px] font-semibold text-slate-200">
-                      {note.subject}
-                    </span>
-                    <span
-                      className={
-                        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-semibold " +
-                        categoryStyle(note.category)
-                      }
-                    >
-                      <Tag className="h-2.5 w-2.5" />
-                      {note.category ?? "Formula Shortcut"}
-                    </span>
-                    {note.chapterName && (
-                      <span className="text-[10px] text-slate-400 truncate max-w-[160px]">
-                        · {note.chapterName}
-                      </span>
-                    )}
-                  </div>
+              {isPaper ? (
+                <>
+                  <Moon className="h-3.5 w-3.5 text-sky-300" /> Night Sheet
+                </>
+              ) : (
+                <>
+                  <Sun className="h-3.5 w-3.5 text-amber-300" /> Paper Sheet
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedChapterSlug(null);
+                setHighYieldOnly(false);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0b1324] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 transition"
+            >
+              All Chapters
+            </button>
+          </div>
+        )}
+      </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleTogglePin(note.id)}
-                      title={note.pinned ? "Unpin note" : "Pin to top"}
-                      className={
-                        note.pinned
-                          ? "rounded-lg bg-amber-500/20 p-1.5 text-amber-300"
-                          : "rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-                      }
-                    >
-                      <Pin className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteNote(note.id)}
-                      title="Delete note"
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
+      {/* Dashboard Stats */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-3.5">
+          <p className="text-[11px] font-medium text-slate-400">Total Chapters</p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold text-white">
+            {dashboardStats.totalChapters}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-3.5">
+          <p className="text-[11px] font-medium text-slate-400">Total Topics</p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold text-sky-300">
+            {dashboardStats.totalTopics}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-amber-400/35 bg-[#0b1324] p-3.5">
+          <p className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-200">
+            <Sparkles className="h-3 w-3" /> High-Yield
+          </p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold text-amber-300">
+            {dashboardStats.highYieldTopics}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-emerald-400/35 bg-[#0b1324] p-3.5">
+          <p className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300">
+            <CheckCircle2 className="h-3 w-3" /> Synced Done
+          </p>
+          <p className="mt-1 text-xl sm:text-2xl font-bold text-emerald-300">
+            {dashboardStats.completedTopics} ({dashboardStats.pct}%)
+          </p>
+        </div>
+      </div>
 
-                <h3 className="font-display text-base font-bold text-white leading-snug">
-                  {renderLatexText(note.title)}
-                </h3>
+      {loadError && (
+        <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 text-xs sm:text-sm text-rose-200">
+          {loadError}
+        </div>
+      )}
 
-                <div className="space-y-1 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  {note.body.split("\n").map((line, i) => (
-                    <p key={i}>{renderLatexText(line)}</p>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border-t border-slate-800/80 pt-3 flex items-center justify-between gap-2">
-                <span className="text-[10px] text-slate-500">
-                  {note.createdAt ? `Logged ${note.createdAt}` : "Saved locally"}
-                </span>
-
-                {note.promotedToCard ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Added to Flashcards
-                  </span>
-                ) : (
+      {loading ? (
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div
+              key={i}
+              className="h-32 rounded-2xl border border-slate-800 bg-[#0b1324] animate-pulse"
+            />
+          ))}
+        </div>
+      ) : !selectedChapter ? (
+        /* Class -> Subject -> Chapter Picker */
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-slate-800/90 bg-[#0b1324] p-4 space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {([11, 12, "all"] as const).map((cls) => (
                   <button
+                    key={String(cls)}
                     type="button"
-                    onClick={() => handlePromoteToFlashcard(note)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-sky-400/35 bg-sky-500/10 px-2.5 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20 transition"
+                    onClick={() => setSelectedClass(cls)}
+                    className={
+                      selectedClass === cls
+                        ? "rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 transition"
+                        : "rounded-xl border border-slate-800 bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white transition"
+                    }
                   >
-                    <Layers className="h-3 w-3" />
-                    Send to Flashcards
+                    {cls === "all" ? "All Classes" : "Class " + cls}
                   </button>
+                ))}
+              </div>
+              <div className="relative w-full sm:w-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search chapter..."
+                  className="w-full rounded-xl border border-slate-800 bg-zinc-950 py-2 pl-9 pr-3 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(["physics", "chemistry", "mathematics"] as VaultSubject[]).map((sub) => {
+                const subCount = chapters.filter(
+                  (c) =>
+                    c.subject === sub &&
+                    (selectedClass === "all" || c.class_level === selectedClass)
+                ).length;
+                return (
+                  <button
+                    key={sub}
+                    type="button"
+                    onClick={() => setSelectedSubject(sub)}
+                    className={
+                      selectedSubject === sub
+                        ? "rounded-xl bg-sky-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 capitalize transition"
+                        : "rounded-xl border border-slate-800 bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white capitalize transition"
+                    }
+                  >
+                    {sub} ({subCount})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredChapters.map((ch) => {
+              const chTopics = topicsByChapterId.get(ch.id) ?? [];
+              const prog = progressMap[ch.slug];
+              const doneKeys = new Set(prog?.completed_topic_keys ?? []);
+              const doneCount = chTopics.filter((t) => doneKeys.has(t.topic_key)).length;
+              const pct =
+                chTopics.length > 0 ? Math.round((doneCount / chTopics.length) * 100) : 0;
+
+              return (
+                <button
+                  key={ch.slug}
+                  type="button"
+                  onClick={() => {
+                    setSelectedChapterSlug(ch.slug);
+                    setHighYieldOnly(false);
+                  }}
+                  className="text-left flex flex-col justify-between rounded-2xl border border-slate-800/90 bg-[#0b1324] p-4 hover:border-emerald-400/50 hover:bg-[#101a30] transition space-y-3"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="rounded-full border border-slate-700 bg-zinc-950 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-300">
+                        Class {ch.class_level} {"\u00b7"} Ch. {ch.chapter_number}
+                      </span>
+                      <span className="text-[11px] font-semibold text-emerald-300">
+                        {doneCount}/{chTopics.length} done
+                      </span>
+                    </div>
+                    <h2 className="text-sm sm:text-base font-semibold text-white leading-snug">
+                      {ch.title}
+                    </h2>
+                    <p className="text-[11px] text-slate-400">
+                      {chTopics.length} topics {"\u2022"}{" "}
+                      {chTopics.filter((t) => t.is_high_yield).length} high-yield
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all"
+                        style={{ width: pct + "%" }}
+                      />
+                    </div>
+                    <p className="text-[11px] font-semibold text-sky-400">
+                      Open Notebook Sheet {"\u2192"}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          {filteredChapters.length === 0 && (
+            <p className="py-10 text-center text-sm text-slate-400">
+              No chapters match your current filter.
+            </p>
+          )}
+        </div>
+      ) : (
+        /* Embedded Ruled-Paper Notebook Screen */
+        <div className="space-y-4">
+          {/* Chapter Progress & Links Bar */}
+          <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-4 space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                  {selectedChapter.subject} {"\u00b7"} Class {selectedChapter.class_level} {"\u00b7"} Ch.{" "}
+                  {selectedChapter.chapter_number}
+                </p>
+                <h2 className="text-xl sm:text-2xl font-bold text-white break-words">
+                  {selectedChapter.title}
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setHighYieldOnly((v) => !v)}
+                  className={
+                    highYieldOnly
+                      ? "inline-flex items-center gap-1 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950"
+                      : "inline-flex items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
+                  }
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> High-Yield Only
+                </button>
+                <Link
+                  href="/study-corner/flashcards"
+                  className="inline-flex items-center gap-1 rounded-xl border border-sky-400/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/20"
+                >
+                  <Layers className="h-3.5 w-3.5" /> Flashcards
+                </Link>
+                {selectedChapter.ncert_pdf_url && (
+                  <a
+                    href={selectedChapter.ncert_pdf_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                  >
+                    NCERT PDF <ExternalLink className="h-3 w-3" />
+                  </a>
                 )}
               </div>
             </div>
-          ))}
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300 font-medium">
+                  Chapter Progress (Synced Globally)
+                </span>
+                <span className="font-bold text-emerald-300">
+                  {chapterDoneCount}/{chapterTopics.length} topics ({chapterPct}%)
+                </span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-sky-400 to-amber-300 transition-all duration-300"
+                  style={{ width: chapterPct + "%" }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Notebook Sheet Container */}
+          <div
+            className={
+              isPaper
+                ? "relative overflow-hidden rounded-3xl border-2 border-amber-200/80 bg-[#fcfaf2] text-slate-900 shadow-2xl"
+                : "relative overflow-hidden rounded-3xl border border-slate-700/90 bg-[#0d1526] text-slate-100 shadow-2xl"
+            }
+            style={{
+              backgroundImage: isPaper
+                ? "repeating-linear-gradient(transparent, transparent 31px, rgba(148, 163, 184, 0.25) 31px, rgba(148, 163, 184, 0.25) 32px)"
+                : "repeating-linear-gradient(transparent, transparent 31px, rgba(56, 189, 248, 0.08) 31px, rgba(56, 189, 248, 0.08) 32px)",
+            }}
+          >
+            {/* Notebook Margin Rule (hidden on tiny screens to keep full width readable) */}
+            <div
+              className={
+                isPaper
+                  ? "hidden sm:block pointer-events-none absolute top-0 bottom-0 left-12 w-[2px] bg-rose-300/75"
+                  : "hidden sm:block pointer-events-none absolute top-0 bottom-0 left-12 w-[2px] bg-rose-500/35"
+              }
+            />
+
+            <div className="p-5 sm:pl-16 sm:pr-8 sm:py-7 space-y-7">
+              <div
+                className={
+                  isPaper
+                    ? "flex flex-wrap items-center justify-between gap-2 border-b-2 border-rose-300/75 pb-3"
+                    : "flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3"
+                }
+              >
+                <p
+                  className={
+                    isPaper
+                      ? "font-serif text-lg sm:text-xl font-bold text-slate-900"
+                      : "font-serif text-lg sm:text-xl font-bold text-white"
+                  }
+                >
+                  {selectedChapter.title}
+                </p>
+                <span
+                  className={
+                    isPaper
+                      ? "rounded-full border border-slate-300 bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600"
+                      : "rounded-full border border-slate-700 bg-zinc-950/80 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300"
+                  }
+                >
+                  {selectedChapter.ncert_book_part}
+                </span>
+              </div>
+
+              {displayedTopics.length === 0 ? (
+                <p className={isPaper ? "text-sm text-slate-600" : "text-sm text-slate-400"}>
+                  No topics match the High-Yield filter in this chapter.
+                </p>
+              ) : (
+                displayedTopics.map((topic, idx) => {
+                  const isDone = completedSet.has(topic.topic_key);
+                  return (
+                    <article
+                      key={topic.topic_key}
+                      className={
+                        isPaper
+                          ? "rounded-2xl border p-4 sm:p-5 transition " +
+                            (isDone
+                              ? "border-emerald-400/80 bg-emerald-50/70"
+                              : "border-amber-200/90 bg-white/65")
+                          : "rounded-2xl border p-4 sm:p-5 transition " +
+                            (isDone
+                              ? "border-emerald-500/45 bg-emerald-500/10"
+                              : "border-slate-700/80 bg-slate-950/45")
+                      }
+                    >
+                      <div className="flex items-start gap-3">
+                        <button
+                          type="button"
+                          onClick={() => toggleTopic(topic.topic_key)}
+                          aria-label={
+                            isDone
+                              ? "Mark " + topic.topic_title + " incomplete"
+                              : "Mark " + topic.topic_title + " complete"
+                          }
+                          className={
+                            isDone
+                              ? "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-emerald-500 bg-emerald-500 text-white transition"
+                              : isPaper
+                                ? "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 border-slate-400 bg-white text-transparent hover:border-emerald-600 transition"
+                                : "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 border-slate-500 bg-slate-900 text-transparent hover:border-emerald-400 transition"
+                          }
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                        </button>
+
+                        <div className="min-w-0 flex-1 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3
+                              className={
+                                "text-sm sm:text-base font-bold leading-snug " +
+                                (isDone ? "line-through opacity-75 " : "") +
+                                (isPaper ? "text-slate-900" : "text-white")
+                              }
+                            >
+                              {idx + 1}. {topic.topic_title}
+                            </h3>
+                            {topic.is_high_yield && (
+                              <span
+                                className={
+                                  isPaper
+                                    ? "inline-flex items-center gap-1 rounded-full border border-amber-400 bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800"
+                                    : "inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-200"
+                                }
+                              >
+                                <Sparkles className="h-2.5 w-2.5" /> HIGH YIELD
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Line-by-line concise notebook points */}
+                          <ul
+                            className={
+                              "space-y-1.5 text-xs sm:text-sm leading-relaxed " +
+                              (isPaper ? "text-slate-800" : "text-slate-200")
+                            }
+                          >
+                            {topic.lines.map((line, lIdx) => (
+                              <li key={lIdx} className="flex items-start gap-2 break-words">
+                                <span
+                                  className={
+                                    isPaper
+                                      ? "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-600"
+                                      : "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400"
+                                  }
+                                />
+                                <span>{formatMathText(line)}</span>
+                              </li>
+                            ))}
+                          </ul>
+
+                          {/* Highlighted Key Values */}
+                          {topic.important_values.length > 0 && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              {topic.important_values.map((iv, vIdx) => (
+                                <span
+                                  key={vIdx}
+                                  className={
+                                    isPaper
+                                      ? "inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-100/90 px-2.5 py-1 text-[11px] font-semibold text-slate-900"
+                                      : "inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200"
+                                  }
+                                >
+                                  <span className="opacity-75">{iv.label}:</span>
+                                  <span className="font-bold">{formatMathText(iv.value)}</span>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Formula Strips */}
+                          {topic.formulas.length > 0 && (
+                            <div className="grid gap-2 sm:grid-cols-2 pt-1">
+                              {topic.formulas.map((fm, fIdx) => (
+                                <div
+                                  key={fIdx}
+                                  className={
+                                    isPaper
+                                      ? "rounded-xl border border-sky-300/80 bg-sky-50/90 px-3 py-2"
+                                      : "rounded-xl border border-sky-400/30 bg-sky-950/50 px-3 py-2"
+                                  }
+                                >
+                                  <p
+                                    className={
+                                      isPaper
+                                        ? "text-[10px] font-bold uppercase tracking-wider text-sky-700"
+                                        : "text-[10px] font-bold uppercase tracking-wider text-sky-300"
+                                    }
+                                  >
+                                    {fm.label}
+                                  </p>
+                                  <p
+                                    className={
+                                      isPaper
+                                        ? "mt-0.5 font-mono text-xs sm:text-sm font-semibold text-slate-900 break-words"
+                                        : "mt-0.5 font-mono text-xs sm:text-sm font-semibold text-white break-words"
+                                    }
+                                  >
+                                    {formatMathText(fm.latex)}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

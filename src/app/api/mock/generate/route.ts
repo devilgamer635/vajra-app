@@ -97,9 +97,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const questionCount = Math.min(Math.max(Number(body.questionCount) || 15, 5), 100);
+    const maxAllowedQuestions = Math.max(180, pattern.defaultQuestionCount);
+    const questionCount = Math.min(Math.max(Number(body.questionCount) || 15, 5), maxAllowedQuestions);
+    const autoDuration = Math.max(
+      10,
+      Math.round((questionCount / Math.max(1, pattern.defaultQuestionCount)) * pattern.defaultDurationMin)
+    );
     const durationMinutes = Math.min(
-      Math.max(Number(body.durationMinutes) || 30, 5),
+      Math.max(Number(body.durationMinutes) || autoDuration, 5),
       240
     );
     const difficulty = body.difficulty || "all";
@@ -178,7 +183,30 @@ export async function POST(request: Request) {
     }));
 
     const formattedQuestions: MockQuestionItem[] = [];
+    // Load previously seen question IDs for this user & exam to prevent repeats
+    const seenIds = new Set<string>();
+    try {
+      const { data: seenRows } = await admin
+        .from("user_seen_questions")
+        .select("question_id")
+        .eq("user_id", user.id)
+        .eq("exam_slug", examSlug)
+        .order("seen_at", { ascending: false })
+        .limit(1500);
+      for (const r of seenRows ?? []) {
+        if (r?.question_id) seenIds.add(String(r.question_id));
+      }
+    } catch {
+      // Non-fatal if history query fails
+    }
+
     const usedIds = new Set<string>();
+    const newlyPickedDbIds = new Set<string>();
+    const prioritizeUnseen = <T extends { id: string }>(arr: T[]): T[] => {
+      const unseen = shuffleArray(arr.filter((item) => !seenIds.has(item.id)));
+      const seen = shuffleArray(arr.filter((item) => seenIds.has(item.id)));
+      return [...unseen, ...seen];
+    };
     const usedStems = new Set<string>();
     let localGeneratedCount = 0;
 
@@ -230,12 +258,13 @@ export async function POST(request: Request) {
           if (difficulty !== "all") tier1 = tier1.eq("difficulty", difficulty);
 
           const { data: t1Data } = await tier1;
-          for (const q of shuffleArray((t1Data ?? []) as RawDbQuestion[])) {
+          for (const q of prioritizeUnseen((t1Data ?? []) as RawDbQuestion[])) {
             if (pickedForSub >= sub.target) break;
             const stemKey = normalizeStem(q.question_latex);
             if (!usedIds.has(q.id) && (stemKey.length < 20 || !usedStems.has(stemKey)) && !isCorruptedQuestion(q)) {
               formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, sub.slug, sub.name)));
               usedIds.add(q.id);
+              newlyPickedDbIds.add(q.id);
               if (stemKey.length >= 20) usedStems.add(stemKey);
               pickedForSub++;
             }
@@ -252,12 +281,13 @@ export async function POST(request: Request) {
           if (dbExam) tier2 = tier2.eq("exam_id", dbExam.id);
 
           const { data: t2Data } = await tier2;
-          for (const q of shuffleArray((t2Data ?? []) as RawDbQuestion[])) {
+          for (const q of prioritizeUnseen((t2Data ?? []) as RawDbQuestion[])) {
             if (pickedForSub >= sub.target) break;
             const stemKey = normalizeStem(q.question_latex);
             if (!usedIds.has(q.id) && (stemKey.length < 20 || !usedStems.has(stemKey)) && !isCorruptedQuestion(q)) {
               formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, sub.slug, sub.name)));
               usedIds.add(q.id);
+              newlyPickedDbIds.add(q.id);
               if (stemKey.length >= 20) usedStems.add(stemKey);
               pickedForSub++;
             }
@@ -290,12 +320,13 @@ export async function POST(request: Request) {
             }
           }
 
-          for (const q of shuffleArray((t3Data ?? []) as RawDbQuestion[])) {
+          for (const q of prioritizeUnseen((t3Data ?? []) as RawDbQuestion[])) {
             if (pickedForSub >= sub.target) break;
             const stemKey = normalizeStem(q.question_latex);
             if (!usedIds.has(q.id) && (stemKey.length < 20 || !usedStems.has(stemKey)) && !isCorruptedQuestion(q)) {
               formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, sub.slug, sub.name)));
               usedIds.add(q.id);
+              newlyPickedDbIds.add(q.id);
               if (stemKey.length >= 20) usedStems.add(stemKey);
               pickedForSub++;
             }
@@ -353,6 +384,23 @@ export async function POST(request: Request) {
         { error: insertErr?.message || "Failed to create mock session." },
         { status: 500 }
       );
+    }
+
+        if (newlyPickedDbIds.size > 0) {
+      try {
+        const nowIso = new Date().toISOString();
+        const rows = Array.from(newlyPickedDbIds).map((qid) => ({
+          user_id: user.id,
+          exam_slug: examSlug,
+          question_id: qid,
+          seen_at: nowIso,
+        }));
+        await admin
+          .from("user_seen_questions")
+          .upsert(rows, { onConflict: "user_id,exam_slug,question_id" });
+      } catch {
+        // Non-fatal
+      }
     }
 
     return NextResponse.json({

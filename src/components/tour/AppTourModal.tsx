@@ -1,7 +1,8 @@
 "use client";
+
 import React, { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { Compass, ArrowRight, ArrowLeft, X, ExternalLink, Sparkles } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, Compass, ExternalLink, Sparkles, X } from "lucide-react";
 
 export interface TourStop {
   title: string;
@@ -12,111 +13,244 @@ export interface TourStop {
 }
 
 export const TOUR_STOPS: TourStop[] = [
-  { title: "Command Home", route: "/home", badge: "Overview", summary: "Track daily streak, Diamonds, accuracy, and jump straight into your active study flow.", tip: "Check your daily goal bar at the top before starting practice." },
-  { title: "PYQ Arena", route: "/pyq", badge: "Past Papers", summary: "Browse chapter weightage, year windows, and practice exam PYQs with timers, hints, and KaTeX.", tip: "Filter by chapter and difficulty to target weak spots." },
-  { title: "Independent Mock Engine", route: "/mock", badge: "CBT Simulator", summary: "Launch exam-specific mock tests with authentic marking schemes, timers, and post-test analytics.", tip: "Configure duration and subject mix to match your target exam." },
-  { title: "Study Corner & Predictors", route: "/study-corner", badge: "Revision & Rank", summary: "Use flashcards, short notes, focus timers, and multi-model rank/percentile/college predictors.", tip: "Save predictor scenarios to compare shifts and categories." },
-  { title: "NETWORK Community", route: "/practice", badge: "Peer Doubts", summary: "Post tough LaTeX questions, share hints or solutions, upvote helpful replies, and mark accepted answers.", tip: "Use Preview before posting equations so LaTeX renders cleanly." },
-  { title: "Settings, Referrals & Theme", route: "/settings", badge: "Control Center", summary: "Switch Dark / Light / System theme, manage profile & exams, share or redeem referral codes, and view stats.", tip: "Copy your VIRTUS ID to connect with study buddies." },
+  {
+    title: "Command Home & Telemetry",
+    route: "/home",
+    badge: "Overview",
+    summary: "Track daily streak, Diamonds, syllabus mastery, study hours, and followed teachers.",
+    tip: "Check your daily progress and priority chapters before starting practice.",
+  },
+  {
+    title: "JEE Main PYQ Arena",
+    route: "/pyq",
+    badge: "Past Papers",
+    summary: "Filter JEE Main PYQs by Year, Shift, Subject, Chapter, Topic, Difficulty, and Type with KaTeX.",
+    tip: "Every solved question syncs accuracy into Plan & Conquer.",
+  },
+  {
+    title: "Independent Mock Engine",
+    route: "/mock",
+    badge: "CBT Simulator",
+    summary: "Launch exam-specific mock tests with authentic marking schemes, timers, and analytics.",
+    tip: "Review percentile trends after each completed test.",
+  },
+  {
+    title: "Plan & Conquer Suite",
+    route: "/study-corner/syllabus",
+    badge: "Productivity",
+    summary: "Use Global Syllabus Tracker, Deep Study Schedule, 24-Hour Routine Builder, and Focus Studio.",
+    tip: "Use Smart Backlog Rescheduler when missed tasks pile up.",
+  },
+  {
+    title: "Strike AI Mentor",
+    route: "/strike-ai",
+    badge: "Self-Improving RAG",
+    summary: "Solve Physics, Chemistry, and Maths doubts with multi-provider inference and Strike Memory recall.",
+    tip: "Rate helpful answers so Strike Memory verifies top solutions.",
+  },
+  {
+    title: "Settings & Profile Control",
+    route: "/settings",
+    badge: "Control Center",
+    summary: "Manage profile details, followed teachers, full telemetry, and account settings.",
+    tip: "Keep your profile info updated for personalized exam support.",
+  },
 ];
 
-const SEEN_KEY = "virtus_tour_seen_v1";
 const OPEN_EVENT = "virtus-open-tour";
 
 export function triggerAppTour() {
-  if (typeof window !== "undefined") window.dispatchEvent(new Event(OPEN_EVENT));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(OPEN_EVENT));
+  }
 }
 
 export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
+
   const [open, setOpen] = useState(false);
-  const [idx, setIdx] = useState(0);
+  const [step, setStep] = useState(0);
+  const [userName, setUserName] = useState("Student");
+  const [hasCompletedTour, setHasCompletedTour] = useState<boolean>(true);
+  const [greetingBanner, setGreetingBanner] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!autoPrompt) return;
-    try {
-      if (!localStorage.getItem(SEEN_KEY)) setOpen(true);
-    } catch {}
+    let active = true;
+    fetch("/api/profile/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data?.profile) return;
+        const p = data.profile;
+        const displayName =
+          String(p.full_name || p.username || "").trim().split(/\s+/)[0] || "Student";
+        const completed = Boolean(p.has_completed_tour);
+
+        setUserName(displayName);
+        setHasCompletedTour(completed);
+
+        const sessionGreetKey = `virtus_greeted_${p.id || displayName}`;
+        if (!sessionStorage.getItem(sessionGreetKey)) {
+          sessionStorage.setItem(sessionGreetKey, "1");
+          setGreetingBanner(
+            completed ? `Welcome back, ${displayName}!` : `Welcome, ${displayName}!`
+          );
+        }
+
+        if (autoPrompt && !completed) {
+          setStep(0);
+          setOpen(true);
+        }
+      })
+      .catch(() => {});
+
+    const onManualOpen = () => {
+      setStep(0);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_EVENT, onManualOpen);
+    return () => {
+      active = false;
+      window.removeEventListener(OPEN_EVENT, onManualOpen);
+    };
   }, [autoPrompt]);
 
-  useEffect(() => {
-    const onOpen = () => { setIdx(0); setOpen(true); };
-    window.addEventListener(OPEN_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_EVENT, onOpen);
-  }, []);
-
-  const closeTour = () => {
+  const markTourCompleted = async () => {
+    setHasCompletedTour(true);
     setOpen(false);
-    try { localStorage.setItem(SEEN_KEY, "1"); } catch {}
+    try {
+      await fetch("/api/tour/complete", { method: "POST" });
+    } catch {
+      // non-fatal
+    }
   };
 
-  if (!open) return null;
-  const stop = TOUR_STOPS[idx] ?? TOUR_STOPS[0];
-  const isLast = idx === TOUR_STOPS.length - 1;
-
-  const goToStop = () => {
-    if (pathname !== stop.route) router.push(stop.route);
-  };
+  const currentStop = TOUR_STOPS[step] ?? TOUR_STOPS[0];
+  const isLast = step === TOUR_STOPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-3 sm:p-5">
-      <div className="w-full max-w-lg rounded-2xl border border-cyan-400/35 bg-zinc-950 p-5 shadow-2xl space-y-4 animate-gem-pop">
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
-          <div className="flex items-center gap-2">
-            <Compass className="h-4 w-4 text-cyan-400" />
-            <span className="font-mono text-xs uppercase tracking-wider text-cyan-300">
-              VIRTUS Guided Tour ({idx + 1}/{TOUR_STOPS.length})
+    <>
+      {greetingBanner && (
+        <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/90 px-4 py-2.5 text-xs sm:text-sm font-bold text-indigo-950 shadow-xs">
+            <span className="inline-flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-indigo-600 shrink-0" />
+              {greetingBanner}
             </span>
-          </div>
-          <button type="button" onClick={closeTour} aria-label="Close tour" className="rounded-lg p-1 text-zinc-400 hover:bg-white/10 hover:text-white">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex gap-1">
-          {TOUR_STOPS.map((s, i) => (
             <button
-              key={s.route}
               type="button"
-              onClick={() => setIdx(i)}
-              aria-label={`Step ${i + 1}: ${s.title}`}
-              className={`h-1.5 flex-1 rounded-full transition ${i === idx ? "bg-cyan-400" : i < idx ? "bg-white/40" : "bg-white/10"}`}
-            />
-          ))}
-        </div>
-
-        <div className="space-y-2 rounded-xl border border-white/10 bg-black p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-lg font-bold text-white">{stop.title}</h3>
-            <span className="rounded-md border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-300">{stop.badge}</span>
-          </div>
-          <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">{stop.summary}</p>
-          <p className="text-[11px] text-cyan-300/90 flex items-center gap-1.5 pt-1">
-            <Sparkles className="h-3.5 w-3.5 shrink-0" /> {stop.tip}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={closeTour} className="rounded-xl border border-white/10 px-3 py-2 text-xs font-semibold text-zinc-400 hover:text-white transition">
-              Skip / Cancel
-            </button>
-            <button type="button" onClick={goToStop} className="inline-flex items-center gap-1 rounded-xl border border-cyan-400/40 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/20 transition">
-              <ExternalLink className="h-3.5 w-3.5" /> Visit {stop.route}
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button type="button" disabled={idx === 0} onClick={() => setIdx((i) => Math.max(0, i - 1))} className="inline-flex items-center gap-1 rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold text-zinc-200 disabled:opacity-35 hover:bg-white/10 transition">
-              <ArrowLeft className="h-3.5 w-3.5" /> Back
-            </button>
-            <button type="button" onClick={() => (isLast ? closeTour() : setIdx((i) => i + 1))} className="inline-flex items-center gap-1 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-cyan-300 transition">
-              {isLast ? "Finish" : "Next"} <ArrowRight className="h-3.5 w-3.5" />
+              onClick={() => setGreetingBanner(null)}
+              className="text-xs font-semibold text-indigo-700 hover:underline"
+            >
+              Dismiss
             </button>
           </div>
         </div>
-      </div>
-    </div>
+      )}
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl space-y-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
+                  <Compass className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                    {hasCompletedTour ? "Virtus Tour" : `Welcome, ${userName}!`} · Step {step + 1}/{TOUR_STOPS.length}
+                  </p>
+                  <h2 className="text-lg font-bold text-slate-900">{currentStop.title}</h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => void markTourCompleted()}
+                aria-label="Skip and close tour"
+                className="rounded-xl border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex gap-1">
+              {TOUR_STOPS.map((s, idx) => (
+                <div
+                  key={s.route + idx}
+                  className={
+                    idx <= step
+                      ? "h-1.5 flex-1 rounded-full bg-indigo-600"
+                      : "h-1.5 flex-1 rounded-full bg-slate-200"
+                  }
+                />
+              ))}
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-indigo-800">
+                  {currentStop.badge}
+                </span>
+                {pathname !== currentStop.route && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      router.push(currentStop.route);
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
+                  >
+                    Open {currentStop.route} <ExternalLink className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+              <p className="text-sm text-slate-800 leading-relaxed">{currentStop.summary}</p>
+              <p className="text-xs font-medium text-slate-600">
+                <strong className="text-indigo-700">Pro tip:</strong> {currentStop.tip}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                disabled={step === 0}
+                onClick={() => setStep((s) => Math.max(0, s - 1))}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Back
+              </button>
+
+              <div className="flex items-center gap-2">
+                {!isLast && (
+                  <button
+                    type="button"
+                    onClick={() => void markTourCompleted()}
+                    className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                  >
+                    Skip Tour
+                  </button>
+                )}
+                {isLast ? (
+                  <button
+                    type="button"
+                    onClick={() => void markTourCompleted()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700"
+                  >
+                    Finish &amp; Start Studying
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setStep((s) => Math.min(TOUR_STOPS.length - 1, s + 1))}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700"
+                  >
+                    Next <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

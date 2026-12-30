@@ -1,4 +1,7 @@
 "use client";
+import { loadFollowedTeachers, toggleFollowTeacher } from "@/lib/plan-conquer/client";
+
+
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -165,6 +168,7 @@ function OnlineFacultyPageInner() {
             </Link>
 
             {compareIds.length > 0 && (
+              <>
               <button
                 type="button"
                 onClick={() => setShowCompareModal(true)}
@@ -173,6 +177,8 @@ function OnlineFacultyPageInner() {
                 <Scale className="h-3.5 w-3.5" />
                 Compare Selected ({compareIds.length}/3)
               </button>
+              
+            </>
             )}
           </div>
         </div>
@@ -202,6 +208,7 @@ function OnlineFacultyPageInner() {
           </p>
         </div>
       </div>
+      
 
       {/* My Personal PCM Mentor Trio Bar */}
       <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-4 space-y-3">
@@ -627,6 +634,23 @@ function OnlineFacultyPageInner() {
 }
 
 export default function PageWrapper() {
+  const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    loadFollowedTeachers().then((rows) => {
+      setFollowedIds(new Set(rows.map((r) => r.teacher_id)));
+    });
+  }, []);
+  const handleFollowToggle = async (t: { id?: string; slug?: string; name: string; subject?: string; coaching?: string }) => {
+    const tid = String(t.id ?? t.slug ?? t.name);
+    const nextRows = await toggleFollowTeacher({
+      teacher_id: tid,
+      teacher_name: t.name,
+      subject: t.subject ?? null,
+      institute: t.coaching ?? null,
+    });
+    setFollowedIds(new Set(nextRows.map((r) => r.teacher_id)));
+  };
+
   return (
     <Suspense fallback={<div className="p-8 text-xs text-slate-400">Loading...</div>}>
       <OnlineFacultyPageInner />

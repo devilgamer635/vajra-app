@@ -11,6 +11,10 @@ interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
+  memoryId?: string | null;
+  cached?: boolean;
+  provider?: string;
+  feedback?: "up" | "down" | null;
 }
 
 const STARTER_PROMPTS = [

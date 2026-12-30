@@ -1,5 +1,8 @@
-// ===== [SECTION: APP / protected / settings / page] =====
+
 "use client";
+import { VirtusTelemetryPanel } from "@/components/telemetry/VirtusTelemetryPanel";
+// ===== [SECTION: APP / protected / settings / page] =====
+
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -555,6 +558,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 space-y-6 pb-16">
+      <VirtusTelemetryPanel />
       {/* Header */}
       <div className="border-b border-white/10 pb-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

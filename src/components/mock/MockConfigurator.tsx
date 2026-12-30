@@ -109,6 +109,12 @@ export default function MockConfigurator({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const activeExamObj = exams.find((e) => e.slug === selectedExam);
+  const maxQuestionsForExam = Math.max(180, pattern.defaultQuestionCount);
+  const scaleDurationForQuestions = (qCount: number, pat = pattern) =>
+    Math.min(
+      240,
+      Math.max(10, Math.round((qCount / Math.max(1, pat.defaultQuestionCount)) * pat.defaultDurationMin))
+    );
 
   function handleExamChange(slug: string) {
     setSelectedExam(slug);
@@ -594,11 +600,13 @@ export default function MockConfigurator({
                 <input
                   type="number"
                   min={5}
-                  max={100}
+                  max={maxQuestionsForExam}
                   value={questionCount}
-                  onChange={(e) =>
-                    setQuestionCount(Math.min(100, Math.max(5, Number(e.target.value) || 15)))
-                  }
+                  onChange={(e) => {
+                    const nextQ = Math.min(maxQuestionsForExam, Math.max(5, Number(e.target.value) || 10));
+                    setQuestionCount(nextQ);
+                    setDurationMinutes(scaleDurationForQuestions(nextQ));
+                  }}
                   className="mt-1 w-full rounded-xl border border-slate-700 bg-black px-3 py-2 text-xs sm:text-sm font-mono font-semibold text-white focus:border-sky-400 focus:outline-none"
                 />
               </div>

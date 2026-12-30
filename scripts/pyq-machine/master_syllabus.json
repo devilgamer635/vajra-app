@@ -1,0 +1,611 @@
+[
+  {
+    "slug": "some-basic-concepts-of-chemistry",
+    "title": "Some Basic Concepts of Chemistry (Mole Concept)",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 1
+  },
+  {
+    "slug": "structure-of-atom",
+    "title": "Structure of Atom",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 2
+  },
+  {
+    "slug": "classification-of-elements-and-periodicity",
+    "title": "Classification of Elements and Periodicity",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 3
+  },
+  {
+    "slug": "chemical-bonding-and-molecular-structure",
+    "title": "Chemical Bonding and Molecular Structure",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 4
+  },
+  {
+    "slug": "chemical-thermodynamics",
+    "title": "Chemical Thermodynamics",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 5
+  },
+  {
+    "slug": "equilibrium",
+    "title": "Chemical and Ionic Equilibrium",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 6
+  },
+  {
+    "slug": "redox-reactions",
+    "title": "Redox Reactions",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 7
+  },
+  {
+    "slug": "p-block-elements-11",
+    "title": "The p-Block Elements (Groups 13 & 14)",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 8
+  },
+  {
+    "slug": "organic-chemistry-basic-principles",
+    "title": "Organic Chemistry: Basic Principles & Techniques (GOC)",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 9
+  },
+  {
+    "slug": "hydrocarbons",
+    "title": "Hydrocarbons",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 10
+  },
+  {
+    "slug": "states-of-matter",
+    "title": "States of Matter (Gaseous & Liquid)",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 11
+  },
+  {
+    "slug": "hydrogen",
+    "title": "Hydrogen",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 12
+  },
+  {
+    "slug": "s-block-elements",
+    "title": "The s-Block Elements (Alkali & Alkaline Earth)",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 13
+  },
+  {
+    "slug": "environmental-chemistry",
+    "title": "Environmental Chemistry",
+    "subject": "chemistry",
+    "class_level": 11,
+    "chapter_number": 14
+  },
+  {
+    "slug": "solutions",
+    "title": "Solutions",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 1
+  },
+  {
+    "slug": "electrochemistry",
+    "title": "Electrochemistry",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 2
+  },
+  {
+    "slug": "chemical-kinetics",
+    "title": "Chemical Kinetics",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 3
+  },
+  {
+    "slug": "d-and-f-block-elements",
+    "title": "The d- and f-Block Elements",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 4
+  },
+  {
+    "slug": "coordination-compounds",
+    "title": "Coordination Compounds",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 5
+  },
+  {
+    "slug": "p-block-elements-12",
+    "title": "The p-Block Elements (Groups 15 to 18)",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 6
+  },
+  {
+    "slug": "haloalkanes-and-haloarenes",
+    "title": "Haloalkanes and Haloarenes",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 7
+  },
+  {
+    "slug": "alcohols-phenols-and-ethers",
+    "title": "Alcohols, Phenols and Ethers",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 8
+  },
+  {
+    "slug": "aldehydes-ketones-and-carboxylic-acids",
+    "title": "Aldehydes, Ketones and Carboxylic Acids",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 9
+  },
+  {
+    "slug": "amines",
+    "title": "Amines (Organic Compounds Containing Nitrogen)",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 10
+  },
+  {
+    "slug": "biomolecules",
+    "title": "Biomolecules",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 11
+  },
+  {
+    "slug": "principles-related-to-practical-chemistry",
+    "title": "Principles Related to Practical Chemistry",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 12
+  },
+  {
+    "slug": "solid-state",
+    "title": "The Solid State",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 13
+  },
+  {
+    "slug": "surface-chemistry",
+    "title": "Surface Chemistry",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 14
+  },
+  {
+    "slug": "metallurgy",
+    "title": "General Principles & Processes of Isolation of Elements",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 15
+  },
+  {
+    "slug": "polymers-and-everyday-life",
+    "title": "Polymers & Chemistry in Everyday Life",
+    "subject": "chemistry",
+    "class_level": 12,
+    "chapter_number": 16
+  },
+  {
+    "slug": "sets-relations-and-functions",
+    "title": "Sets, Relations and Functions",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 1
+  },
+  {
+    "slug": "complex-numbers-and-quadratic-equations",
+    "title": "Complex Numbers and Quadratic Equations",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 2
+  },
+  {
+    "slug": "permutations-and-combinations",
+    "title": "Permutations and Combinations",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 3
+  },
+  {
+    "slug": "binomial-theorem",
+    "title": "Binomial Theorem",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 4
+  },
+  {
+    "slug": "sequences-and-series",
+    "title": "Sequences and Series",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 5
+  },
+  {
+    "slug": "trigonometric-functions",
+    "title": "Trigonometric Functions and Equations",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 6
+  },
+  {
+    "slug": "straight-lines",
+    "title": "Straight Lines",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 7
+  },
+  {
+    "slug": "circles",
+    "title": "Circles",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 8
+  },
+  {
+    "slug": "conic-sections",
+    "title": "Conic Sections (Parabola, Ellipse & Hyperbola)",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 9
+  },
+  {
+    "slug": "limits-and-derivatives",
+    "title": "Limits and Derivatives",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 10
+  },
+  {
+    "slug": "statistics",
+    "title": "Statistics",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 11
+  },
+  {
+    "slug": "probability-11",
+    "title": "Probability (Basics)",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 12
+  },
+  {
+    "slug": "linear-inequalities",
+    "title": "Linear Inequalities",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 13
+  },
+  {
+    "slug": "mathematical-reasoning",
+    "title": "Mathematical Reasoning",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 14
+  },
+  {
+    "slug": "introduction-to-3d-geometry",
+    "title": "Introduction to Three-Dimensional Geometry",
+    "subject": "mathematics",
+    "class_level": 11,
+    "chapter_number": 15
+  },
+  {
+    "slug": "relations-and-functions-12",
+    "title": "Relations and Functions (Class 12)",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 1
+  },
+  {
+    "slug": "inverse-trigonometric-functions",
+    "title": "Inverse Trigonometric Functions",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 2
+  },
+  {
+    "slug": "matrices",
+    "title": "Matrices",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 3
+  },
+  {
+    "slug": "determinants",
+    "title": "Determinants",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 4
+  },
+  {
+    "slug": "continuity-and-differentiability",
+    "title": "Continuity and Differentiability",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 5
+  },
+  {
+    "slug": "application-of-derivatives",
+    "title": "Application of Derivatives",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 6
+  },
+  {
+    "slug": "indefinite-integrals",
+    "title": "Indefinite Integrals",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 7
+  },
+  {
+    "slug": "definite-integrals",
+    "title": "Definite Integrals",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 8
+  },
+  {
+    "slug": "application-of-integrals",
+    "title": "Application of Integrals (Area Under Curves)",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 9
+  },
+  {
+    "slug": "differential-equations",
+    "title": "Differential Equations",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 10
+  },
+  {
+    "slug": "vector-algebra",
+    "title": "Vector Algebra",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 11
+  },
+  {
+    "slug": "three-dimensional-geometry",
+    "title": "Three-Dimensional Geometry (Lines & Planes)",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 12
+  },
+  {
+    "slug": "probability-12",
+    "title": "Probability (Conditional & Bayes' Theorem)",
+    "subject": "mathematics",
+    "class_level": 12,
+    "chapter_number": 13
+  },
+  {
+    "slug": "units-and-measurements",
+    "title": "Units and Measurements",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 1
+  },
+  {
+    "slug": "motion-in-a-straight-line",
+    "title": "Motion in a Straight Line",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 2
+  },
+  {
+    "slug": "motion-in-a-plane",
+    "title": "Motion in a Plane",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 3
+  },
+  {
+    "slug": "laws-of-motion",
+    "title": "Laws of Motion",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 4
+  },
+  {
+    "slug": "work-energy-and-power",
+    "title": "Work, Energy and Power",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 5
+  },
+  {
+    "slug": "center-of-mass-and-collisions",
+    "title": "Center of Mass, Momentum & Collisions",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 6
+  },
+  {
+    "slug": "rotational-motion",
+    "title": "Rotational Motion",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 7
+  },
+  {
+    "slug": "gravitation",
+    "title": "Gravitation",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 8
+  },
+  {
+    "slug": "mechanical-properties-of-solids",
+    "title": "Mechanical Properties of Solids",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 9
+  },
+  {
+    "slug": "mechanical-properties-of-fluids",
+    "title": "Mechanical Properties of Fluids",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 10
+  },
+  {
+    "slug": "thermal-properties-of-matter",
+    "title": "Thermal Properties of Matter",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 11
+  },
+  {
+    "slug": "thermodynamics-physics",
+    "title": "Thermodynamics",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 12
+  },
+  {
+    "slug": "kinetic-theory-of-gases",
+    "title": "Kinetic Theory of Gases",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 13
+  },
+  {
+    "slug": "oscillations",
+    "title": "Oscillations (SHM)",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 14
+  },
+  {
+    "slug": "waves",
+    "title": "Waves and Sound",
+    "subject": "physics",
+    "class_level": 11,
+    "chapter_number": 15
+  },
+  {
+    "slug": "electric-charges-and-fields",
+    "title": "Electric Charges and Fields",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 1
+  },
+  {
+    "slug": "electrostatic-potential-and-capacitance",
+    "title": "Electrostatic Potential and Capacitance",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 2
+  },
+  {
+    "slug": "current-electricity",
+    "title": "Current Electricity",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 3
+  },
+  {
+    "slug": "moving-charges-and-magnetism",
+    "title": "Moving Charges and Magnetism",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 4
+  },
+  {
+    "slug": "magnetism-and-matter",
+    "title": "Magnetism and Matter",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 5
+  },
+  {
+    "slug": "electromagnetic-induction",
+    "title": "Electromagnetic Induction",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 6
+  },
+  {
+    "slug": "alternating-current",
+    "title": "Alternating Current",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 7
+  },
+  {
+    "slug": "electromagnetic-waves",
+    "title": "Electromagnetic Waves",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 8
+  },
+  {
+    "slug": "ray-optics-and-optical-instruments",
+    "title": "Ray Optics and Optical Instruments",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 9
+  },
+  {
+    "slug": "wave-optics",
+    "title": "Wave Optics",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 10
+  },
+  {
+    "slug": "dual-nature-of-radiation-and-matter",
+    "title": "Dual Nature of Radiation and Matter",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 11
+  },
+  {
+    "slug": "atoms",
+    "title": "Atoms",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 12
+  },
+  {
+    "slug": "nuclei",
+    "title": "Nuclei",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 13
+  },
+  {
+    "slug": "semiconductor-electronics",
+    "title": "Semiconductor Electronics",
+    "subject": "physics",
+    "class_level": 12,
+    "chapter_number": 14
+  }
+]
