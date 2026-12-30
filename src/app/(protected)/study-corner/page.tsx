@@ -105,7 +105,7 @@ export default function StudyCornerHubPage() {
     [progressMap]
   );
 
-  const studyItems: HubItem[] = [
+    const studyItems: HubItem[] = [
     {
       href: "/study-corner/flashcards",
       title: "Flashcards Vault",
@@ -123,7 +123,7 @@ export default function StudyCornerHubPage() {
       accent: "text-emerald-300 bg-emerald-500/15 border-emerald-400/35",
     },
     {
-      href: "#mind-maps-vault",
+      href: "/study-corner/mind-maps",
       title: "Mind Maps",
       badge: `${mindMaps.length} Maps`,
       description: "Structured concept branches and formulas synced with your global chapter tracker.",
@@ -131,7 +131,15 @@ export default function StudyCornerHubPage() {
       accent: "text-sky-300 bg-sky-500/15 border-sky-400/35",
     },
     {
-      href: "#ncert-go-through",
+      href: "/study-corner/mistake-log",
+      title: "Mistake Log",
+      badge: "Error Tracker",
+      description: "Log conceptual, formula, and calculation mistakes from mock tests until resolved.",
+      icon: AlertTriangle,
+      accent: "text-rose-300 bg-rose-500/15 border-rose-400/35",
+    },
+    {
+      href: "/study-corner/ncert",
       title: "NCERT Go-Through",
       badge: `${chapters.length} Chapters`,
       description: "Class 11 & 12 chapter counts per subject with direct official NCERT chapter PDF links.",
@@ -345,7 +353,7 @@ export default function StudyCornerHubPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Study Hub</h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Dedicated study workspace: Flashcards Vault, Short Notes, Mind Maps, and NCERT Go-Through.
+            Flashcards, Short Notes, Mind Maps, Mistake Log, and NCERT.
           </p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
@@ -365,13 +373,11 @@ export default function StudyCornerHubPage() {
       </div>
 
       {renderSection(
-        "1. Study",
-        "Flashcards Vault, Short Notes, Mind Maps, and NCERT Go-Through.",
+        "Study Corner",
+        "Flashcards, Short Notes, Mind Maps, Mistake Log, and NCERT.",
         studyItems
       )}
 
-      
-
-          </div>
+    </div>
   );
 }
