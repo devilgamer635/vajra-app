@@ -57,7 +57,7 @@ export const MOCK_EXAM_PATTERNS: Record<string, ExamPatternConfig> = {
       "Timer runs continuously and auto-submits at 00:00.",
     ],
     presets: [
-      { id: "sprint-10", name: "Quick Sprint (10 Qs)", questions: 10, durationMin: 24, description: "24m rapid drill" },
+      { id: "sprint-10", name: "Quick Sprint (10 Qs)", questions: 10, durationMin: 30, description: "24m rapid drill" },
       { id: "drill-20", name: "Concept Drill (20 Qs)", questions: 20, durationMin: 48, description: "48m focused practice" },
       { id: "single-25", name: "Single Subject (25 Qs)", questions: 25, durationMin: 60, description: "1 subject full NTA section" },
       { id: "dual-50", name: "Two Subjects (50 Qs)", questions: 50, durationMin: 120, description: "2 subjects combined benchmark" },
@@ -308,7 +308,7 @@ export const MOCK_EXAM_PATTERNS: Record<string, ExamPatternConfig> = {
       "Heavily based on 1st & 2nd PUC (NCERT) concepts and direct applications.",
     ],
     presets: [
-      { id: "sprint-20", name: "PUC Sprint (20 Qs)", questions: 20, durationMin: 24, description: "NCERT/PUC speed test" },
+      { id: "sprint-20", name: "PUC Sprint (20 Qs)", questions: 20, durationMin: 30, description: "NCERT/PUC speed test" },
       { id: "single-60", name: "Single Subject (60 Qs)", questions: 60, durationMin: 70, description: "1 full KCET paper" },
       { id: "half-90", name: "Half Mock (90 Qs)", questions: 90, durationMin: 105, description: "90-Q PCM simulation" },
       { id: "full-180", name: "Full KCET PCM (180 Qs)", questions: 180, durationMin: 210, description: "All 3 KCET papers combined" },
@@ -330,7 +330,7 @@ export const MOCK_EXAM_PATTERNS: Record<string, ExamPatternConfig> = {
       "Mathematics holds 50% of the total score weightage.",
     ],
     presets: [
-      { id: "sprint-15", name: "Quick Drill (15 Qs)", questions: 15, durationMin: 24, description: "WBJEE level drill" },
+      { id: "sprint-15", name: "Quick Drill (15 Qs)", questions: 15, durationMin: 30, description: "WBJEE level drill" },
       { id: "single-40", name: "Single Subject (40 Qs)", questions: 40, durationMin: 60, description: "1 full Phy / Chem paper" },
       { id: "half-75", name: "Maths Paper (75 Qs)", questions: 75, durationMin: 120, description: "Full 2-hour Paper I" },
       { id: "full-155", name: "Full WBJEE (155 Qs)", questions: 155, durationMin: 240, description: "Paper I + Paper II full" },
@@ -376,7 +376,7 @@ export const MOCK_EXAM_PATTERNS: Record<string, ExamPatternConfig> = {
       "Mathematics carries the highest weightage in the KEAM engineering paper.",
     ],
     presets: [
-      { id: "sprint-20", name: "Quick Drill (20 Qs)", questions: 20, durationMin: 24, description: "+4 / -1 accuracy drill" },
+      { id: "sprint-20", name: "Quick Drill (20 Qs)", questions: 20, durationMin: 30, description: "+4 / -1 accuracy drill" },
       { id: "single-50", name: "Single Subject (50 Qs)", questions: 50, durationMin: 60, description: "1 subject KEAM test" },
       { id: "half-75", name: "Half Mock (75 Qs)", questions: 75, durationMin: 90, description: "90m half-length CBT" },
       { id: "full-150", name: "Full KEAM Mock (150 Qs)", questions: 150, durationMin: 180, description: "Full 180m KEAM CBT" },

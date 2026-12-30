@@ -3,7 +3,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, Search } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Bell, Lock, Menu, Search } from "lucide-react";
 import { VajraDiamondIcon } from "@/components/ui/VajraDiamondIcon";
 import type { GemCreditEventDetail } from "./GemBurstOverlay";
 
@@ -11,10 +12,20 @@ interface TopBarProps {
   initialGems: number;
   onOpenDrawer: () => void;
   onOpenSearch: () => void;
+  isExamLocked?: boolean;
 }
 
-export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps) {
+const SEEN_ALERTS_KEY = "virtus_seen_exam_alerts_v1";
+
+export function TopBar({
+  initialGems,
+  onOpenDrawer,
+  onOpenSearch,
+  isExamLocked = false,
+}: TopBarProps) {
+  const pathname = usePathname();
   const [displayGems, setDisplayGems] = useState(initialGems);
+  const [unreadAlerts, setUnreadAlerts] = useState(0);
 
   useEffect(() => {
     setDisplayGems(initialGems);
@@ -29,8 +40,33 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
         if (active && typeof live === "number") setDisplayGems(live);
       })
       .catch(() => {});
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const syncAlerts = async () => {
+      try {
+        const res = await fetch("/api/exam-updates");
+        if (!res.ok) return;
+        const data = (await res.json()) as { alertIds?: string[] };
+        const ids = Array.isArray(data.alertIds) ? data.alertIds : [];
+        const rawSeen = localStorage.getItem(SEEN_ALERTS_KEY);
+        const seenSet = new Set<string>(rawSeen ? JSON.parse(rawSeen) : []);
+        const count = ids.filter((id) => !seenSet.has(id)).length;
+        if (active) setUnreadAlerts(count);
+      } catch {}
+    };
+    void syncAlerts();
+    const onRead = () => setUnreadAlerts(0);
+    window.addEventListener("VIRTUS:alerts-read", onRead);
+    return () => {
+      active = false;
+      window.removeEventListener("VIRTUS:alerts-read", onRead);
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -62,54 +98,106 @@ export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps)
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={onOpenDrawer}
-            aria-label="Open navigation menu"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-200 hover:border-cyan-400/40 hover:bg-white/[0.08] hover:text-white active:scale-95 transition"
+            onClick={isExamLocked ? undefined : onOpenDrawer}
+            disabled={isExamLocked}
+            aria-label={isExamLocked ? "Navigation locked during exam" : "Open navigation menu"}
+            title={isExamLocked ? "Use Leave & Save inside the test to exit" : "Open menu"}
+            className={`flex h-9 w-9 items-center justify-center rounded-xl border transition ${
+              isExamLocked
+                ? "cursor-not-allowed border-white/5 bg-white/[0.02] text-zinc-600"
+                : "border-white/10 bg-white/[0.04] text-slate-200 hover:border-cyan-400/40 hover:bg-white/[0.08] hover:text-white active:scale-95"
+            }`}
           >
-            <Menu className="h-4 w-4" />
+            {isExamLocked ? <Lock className="h-3.5 w-3.5" /> : <Menu className="h-4 w-4" />}
           </button>
 
           <button
             type="button"
-            onClick={onOpenSearch}
-            aria-label="Search"
-            className="flex h-9 items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 sm:px-3 text-xs text-zinc-400 hover:border-white/25 hover:bg-white/[0.08] hover:text-white active:scale-95 transition"
+            onClick={isExamLocked ? undefined : onOpenSearch}
+            disabled={isExamLocked}
+            aria-label={isExamLocked ? "Search locked during exam" : "Search"}
+            className={`flex h-9 items-center gap-2 rounded-xl border px-2.5 sm:px-3 text-xs transition ${
+              isExamLocked
+                ? "cursor-not-allowed border-white/5 bg-white/[0.02] text-zinc-600"
+                : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-white/25 hover:bg-white/[0.08] hover:text-white active:scale-95"
+            }`}
           >
-            <Search className="h-3.5 w-3.5 text-slate-300" />
-            <span className="hidden md:inline">Search</span>
-            <kbd className="hidden lg:inline rounded border border-white/10 bg-black/50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
-              Ctrl K
-            </kbd>
+            <Search className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">{isExamLocked ? "Exam Mode" : "Search"}</span>
+            {!isExamLocked && (
+              <kbd className="hidden lg:inline rounded border border-white/10 bg-black/50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">
+                Ctrl K
+              </kbd>
+            )}
           </button>
         </div>
 
-        {/* Center: Clean VIRTUS Wordmark Only */}
+        {/* Center: Clean VIRTUS Wordmark */}
         <div className="flex justify-center">
-          <Link
-            href="/home"
-            aria-label="VIRTUS Home"
-            className="font-display text-base sm:text-lg font-extrabold tracking-[0.26em] text-white hover:opacity-85 transition"
-          >
-            VIRTUS
-          </Link>
+          {isExamLocked ? (
+            <span
+              title="Live CBT Exam Session Active"
+              className="inline-flex items-center gap-2 font-display text-base sm:text-lg font-extrabold tracking-[0.26em] text-white select-none"
+            >
+              VIRTUS
+              <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[9px] font-bold tracking-normal text-emerald-300">
+                LIVE CBT
+              </span>
+            </span>
+          ) : (
+            <Link
+              href="/home"
+              aria-label="VIRTUS Home"
+              className="font-display text-base sm:text-lg font-extrabold tracking-[0.26em] text-white hover:opacity-85 transition"
+            >
+              VIRTUS
+            </Link>
+          )}
         </div>
 
-        {/* Top-Right: Diamonds Count */}
-        <div className="flex items-center justify-end">
-          <Link
-            href="/settings"
-            title="VIRTUS Diamonds"
-            className="flex items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 hover:border-white/25 hover:bg-white/[0.08] transition"
-          >
-            <VajraDiamondIcon className="h-4 w-4" />
-            <span className="font-mono text-xs sm:text-sm font-bold text-white">
-              {displayGems.toLocaleString("en-IN")}
-            </span>
-          </Link>
+        {/* Top-Right: Exam Alerts Bell + Diamonds (Locked mid-test) */}
+        <div className="flex items-center justify-end gap-2">
+          {!isExamLocked && (
+            <Link
+              href="/study-corner/updates"
+              aria-label="Exam Alerts"
+              title={unreadAlerts > 0 ? `${unreadAlerts} new exam alerts` : "Exam Alerts"}
+              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-slate-300 hover:border-cyan-400/40 hover:bg-white/[0.08] hover:text-white transition"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadAlerts > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[9px] font-bold text-white ring-2 ring-[#070b14]">
+                  {unreadAlerts > 9 ? "9+" : unreadAlerts}
+                </span>
+              )}
+            </Link>
+          )}
+
+          {isExamLocked ? (
+            <div
+              title="Diamonds (locked during active exam)"
+              className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 opacity-80 select-none"
+            >
+              <VajraDiamondIcon className="h-4 w-4" />
+              <span className="font-mono text-xs sm:text-sm font-bold text-white">
+                {displayGems.toLocaleString("en-IN")}
+              </span>
+            </div>
+          ) : (
+            <Link
+              href="/settings"
+              title="VIRTUS Diamonds"
+              className="flex items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 hover:border-white/25 hover:bg-white/[0.08] transition"
+            >
+              <VajraDiamondIcon className="h-4 w-4" />
+              <span className="font-mono text-xs sm:text-sm font-bold text-white">
+                {displayGems.toLocaleString("en-IN")}
+              </span>
+            </Link>
+          )}
         </div>
       </div>
     </header>
   );
 }
 // ===== [END SECTION] =====
-

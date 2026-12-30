@@ -10,6 +10,16 @@ export function cleanMockText(input: string | null | undefined): string {
     .trim();
 }
 
+export function normalizeCanonicalStem(latex: string | null | undefined): string {
+  return cleanMockText(latex)
+    .toLowerCase()
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/[$\\{}^_]/g, " ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .slice(0, 180);
+}
+
 export function isValidMockQuestion(q: {
   question_type?: string;
   question_latex?: string | null;
@@ -18,18 +28,22 @@ export function isValidMockQuestion(q: {
   solution_latex?: string | null;
 }): boolean {
   const stem = cleanMockText(q.question_latex);
-  if (stem.length < 14) return false;
-  if (/undefined|\[object Object\]/i.test(stem) || /\bNaN\b/.test(stem)) return false;
+  if (stem.length < 16) return false;
+  if (/undefined|\[object Object\]|\bnull\b|\bInfinity\b/i.test(stem) || /\bNaN\b/.test(stem)) {
+    return false;
+  }
 
-  // Reject leaked multi-question blocks or broken equations from OCR/PDF crops
+  // Reject leaked multi-question blocks or broken OCR equations
   if (/(?:^|\s)\d{1,3}\.\s+["']?[A-Z]["']?\s+is\s+an\s+oxoanion/i.test(stem)) return false;
   if (/value\s+of\s+is\s+equal\s+to/i.test(stem)) return false;
-  if (/lim[₂2]-0\s+log/i.test(stem)) return false;
+  if (/lim[?2]-0\s+log/i.test(stem)) return false;
 
-  // Reject solutions with self-doubt, re-verification loops, or hedging
+  // Validate solution quality ? reject empty, self-doubting, or broken solutions
   const sol = cleanMockText(q.solution_latex);
+  if (sol.length < 10) return false;
+  if (/undefined|\[object Object\]|\bInfinity\b/i.test(sol) || /\bNaN\b/.test(sol)) return false;
   if (
-    /\b(?:let's compute carefully|re-verify|wait,\s*let's|let's check|let's recheck|depending on terminals|calculate carefully|check values|calculated based on|is likely an)\b/i.test(
+    /\b(?:let's compute carefully|re-verify|wait,\s*let's|let's check|let's recheck|depending on terminals|calculate carefully|check values|calculated based on|is likely an|might be wrong)\b/i.test(
       sol
     )
   ) {
@@ -38,25 +52,35 @@ export function isValidMockQuestion(q: {
 
   // Validate answer key against options / type
   const ans = q.correct_answer as Record<string, unknown> | null | undefined;
-  if (!ans) return false;
+  if (!ans || typeof ans !== "object") return false;
 
   const opts = Array.isArray(q.options) ? q.options : [];
   if (q.question_type === "mcq") {
-    const val = typeof ans.value === "string" ? ans.value.trim() : "";
-    if (!val || opts.length < 2) return false;
-    const validKeys = new Set(opts.map((o) => String(o.key).trim()));
+    const val = typeof ans.value === "string" ? ans.value.trim().toUpperCase() : "";
+    if (!val || opts.length < 4) return false;
+    const validKeys = new Set(opts.map((o) => String(o.key).trim().toUpperCase()));
     if (!validKeys.has(val)) return false;
+
+    const seenOptionTexts = new Set<string>();
     for (const o of opts) {
       const txt = cleanMockText(o.text);
-      if (/^(?:BY|CY):/i.test(txt)) return false;
+      if (!txt || /^(?:BY|CY):/i.test(txt) || /\bNaN\b|undefined|Infinity/i.test(txt)) {
+        return false;
+      }
+      const normOpt = txt.toLowerCase().replace(/\s+/g, "");
+      if (seenOptionTexts.has(normOpt)) return false; // Reject duplicate options
+      seenOptionTexts.add(normOpt);
     }
   } else if (q.question_type === "multi_correct") {
     const vals = Array.isArray(ans.values) ? ans.values : [];
     if (vals.length === 0 || opts.length < 2) return false;
-    const validKeys = new Set(opts.map((o) => String(o.key).trim()));
-    if (vals.some((v) => !validKeys.has(String(v).trim()))) return false;
+    const validKeys = new Set(opts.map((o) => String(o.key).trim().toUpperCase()));
+    if (vals.some((v) => !validKeys.has(String(v).trim().toUpperCase()))) return false;
   } else if (q.question_type === "numerical") {
-    const num = typeof ans.numeric === "number" ? ans.numeric : Number(ans.numeric);
+    const raw = "numeric" in ans && ans.numeric !== undefined && ans.numeric !== null && ans.numeric !== ""
+      ? ans.numeric
+      : ans.value;
+    const num = typeof raw === "number" ? raw : Number(String(raw ?? "").trim());
     if (!Number.isFinite(num)) return false;
   }
 

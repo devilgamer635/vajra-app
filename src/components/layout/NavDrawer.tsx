@@ -2,7 +2,7 @@
 import { ENABLE_STRIKE_AI } from "@/lib/features";
 // ===== [SECTION: LAYOUT / NavDrawer] =====
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -47,6 +47,8 @@ interface NavItem {
   children?: NavChild[];
 }
 
+const SEEN_ALERTS_KEY = "virtus_seen_exam_alerts_v1";
+
 const NAV_ITEMS: NavItem[] = [
   { href: "/home", label: "Home Dashboard", icon: Home },
   {
@@ -57,10 +59,6 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/pyq", label: "All Engineering Exams" },
       { href: "/pyq/jee-main", label: "JEE Main" },
       { href: "/pyq/jee-advanced", label: "JEE Advanced" },
-      { href: "/pyq/bitsat", label: "BITSAT" },
-      { href: "/pyq/tg-eapcet", label: "TG EAPCET" },
-      { href: "/pyq/mht-cet", label: "MHT CET" },
-      { href: "/pyq/viteee", label: "VITEEE" },
     ],
   },
   {
@@ -85,16 +83,14 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/study-corner",
-    label: "Study Corner",
-    tag: "New",
+    label: "Study Hub",
     icon: Library,
     children: [
-      { href: "/study-corner", label: "Study Hub" },
       { href: "/study-corner/flashcards", label: "Flashcards" },
       { href: "/study-corner/notes", label: "Short Notes" },
       { href: "/study-corner/mind-maps", label: "Mind Maps" },
       { href: "/study-corner/mistake-log", label: "Mistake Log" },
-      { href: "/study-corner/ncert", label: "NCERT" },
+      { href: "/study-corner/ncert", label: "NCERT Go-Through" },
     ],
   },
   {
@@ -126,7 +122,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "Exam Alerts",
     icon: BellRing,
     children: [
-      { href: "/study-corner/updates", label: "Exam Alerts & Updates" },
+      { href: "/study-corner/updates", label: "Live Exam Alerts" },
       { href: "/study-corner/exam-guide", label: "Exam Guide" },
     ],
   },
@@ -160,6 +156,34 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [unreadAlerts, setUnreadAlerts] = useState<number>(0);
+
+  // Check unread exam alerts for live sidebar notification indicator
+  useEffect(() => {
+    let active = true;
+    const checkUnread = async () => {
+      try {
+        const res = await fetch("/api/exam-updates");
+        if (!res.ok) return;
+        const data = (await res.json()) as { alertIds?: string[] };
+        const ids = Array.isArray(data.alertIds) ? data.alertIds : [];
+        const rawSeen = localStorage.getItem(SEEN_ALERTS_KEY);
+        const seenSet = new Set<string>(rawSeen ? JSON.parse(rawSeen) : []);
+        const count = ids.filter((id) => !seenSet.has(id)).length;
+        if (active) setUnreadAlerts(count);
+      } catch {
+        // non-fatal
+      }
+    };
+
+    void checkUnread();
+    const onAlertsRead = () => setUnreadAlerts(0);
+    window.addEventListener("VIRTUS:alerts-read", onAlertsRead);
+    return () => {
+      active = false;
+      window.removeEventListener("VIRTUS:alerts-read", onAlertsRead);
+    };
+  }, [pathname]);
 
   const toggleExpand = (href: string) => {
     setExpanded((prev) => ({ ...prev, [href]: !prev[href] }));
@@ -170,7 +194,10 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
     if (item.children && item.children.length > 0) {
       return item.children.some((c) => {
         const base = c.href.split("#")[0];
-        return pathname === base || (base !== "/study-corner" && base !== "/home" && pathname.startsWith(base + "/"));
+        return (
+          pathname === base ||
+          (base !== "/study-corner" && base !== "/home" && pathname.startsWith(base + "/"))
+        );
       });
     }
     return item.href !== "/home" && item.href !== "/study-corner" && pathname.startsWith(item.href + "/");
@@ -236,19 +263,20 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
                     {profile.student_class === "Dropper"
                       ? "Dropper"
                       : `Class ${profile.student_class}`}{" "}
-                    {"\u00B7"} {profile.stream || "PCM"}
+                    · {profile.stream || "PCM"}
                   </p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-zinc-500 shrink-0" />
               </Link>
             )}
 
-            <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
+            <nav className="virtus-scroll flex-1 overflow-y-auto px-3 py-3 space-y-1">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const hasChildren = Boolean(item.children && item.children.length > 0);
                 const active = isItemActive(item);
                 const isOpen = Boolean(expanded[item.href]);
+                const showAlertBadge = item.href === "/study-corner/updates" && unreadAlerts > 0;
 
                 return (
                   <div key={item.href} className="space-y-0.5">
@@ -264,12 +292,23 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
                         onClick={onClose}
                         className="flex flex-1 items-center gap-3 px-3 py-2.5 text-sm font-medium min-w-0"
                       >
-                        <Icon className={`h-4 w-4 shrink-0 ${active ? "text-cyan-400" : "text-zinc-400"}`} />
+                        <div className="relative shrink-0">
+                          <Icon className={`h-4 w-4 ${active ? "text-cyan-400" : "text-zinc-400"}`} />
+                          {showAlertBadge && (
+                            <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-black animate-pulse" />
+                          )}
+                        </div>
                         <span className="truncate">{item.label}</span>
-                        {item.tag && (
-                          <span className="ml-auto rounded-md border border-cyan-400/30 bg-cyan-400/10 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-cyan-300">
-                            {item.tag}
+                        {showAlertBadge ? (
+                          <span className="ml-auto rounded-full border border-rose-500/40 bg-rose-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-300">
+                            {unreadAlerts > 9 ? "9+" : unreadAlerts}
                           </span>
+                        ) : (
+                          item.tag && (
+                            <span className="ml-auto rounded-md border border-cyan-400/30 bg-cyan-400/10 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-cyan-300">
+                              {item.tag}
+                            </span>
+                          )
                         )}
                       </Link>
                       {hasChildren && (

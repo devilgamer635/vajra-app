@@ -4,7 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MOCK_EXAM_PATTERNS } from "@/config/mock.config";
 import { generateProceduralQuestions } from "@/lib/mock/proceduralEngine";
-import { isValidMockQuestion, sanitizeMockQuestionItem } from "@/lib/mock/questionQualityGuard";
+import {
+  isValidMockQuestion,
+  normalizeCanonicalStem,
+  sanitizeMockQuestionItem,
+} from "@/lib/mock/questionQualityGuard";
 import type {
   MockDifficulty,
   MockOptionItem,
@@ -56,12 +60,12 @@ function shuffleArray<T>(arr: T[]): T[] {
   return copy;
 }
 
-function normalizeStem(latex: string | null | undefined): string {
-  return String(latex ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 140);
-}
-
-function isCorruptedQuestion(q: { question_latex?: string | null; options?: MockOptionItem[] | null; correct_answer?: MockQuestionItem["correct_answer"] | null; solution_latex?: string | null; question_type?: string }): boolean {
-  return !isValidMockQuestion(q);
+function normChapKey(s: string | null | undefined): string {
+  return String(s ?? "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 export async function POST(request: Request) {
@@ -100,7 +104,7 @@ export async function POST(request: Request) {
     const maxAllowedQuestions = Math.max(180, pattern.defaultQuestionCount);
     const questionCount = Math.min(Math.max(Number(body.questionCount) || 15, 5), maxAllowedQuestions);
     const autoDuration = Math.max(
-      10,
+      15,
       Math.round((questionCount / Math.max(1, pattern.defaultQuestionCount)) * pattern.defaultDurationMin)
     );
     const durationMinutes = Math.min(
@@ -108,9 +112,9 @@ export async function POST(request: Request) {
       240
     );
     const difficulty = body.difficulty || "all";
-    const includePyqs = body.includePyqs !== false;
+    // Strictly obey the toggle: only include DB PYQs when explicitly true
+    const includePyqs = body.includePyqs === true;
 
-    // Look up requested exam and fallback JEE Main for DB banking
     const [{ data: dbExam }, { data: fallbackExam }] = await Promise.all([
       admin.from("exams").select("id, slug, name").eq("slug", examSlug).maybeSingle(),
       admin.from("exams").select("id, slug, name").eq("slug", "jee-main").maybeSingle(),
@@ -119,7 +123,6 @@ export async function POST(request: Request) {
     const examName = dbExam?.name ?? pattern.label;
     const storageExamId = dbExam?.id ?? fallbackExam?.id ?? null;
 
-    // Subjects for the target exam (plus cross-exam matching subject IDs)
     const [{ data: primarySubjects }, { data: allMatchingSubjects }] = await Promise.all([
       storageExamId
         ? admin
@@ -146,32 +149,61 @@ export async function POST(request: Request) {
       allSubjectIdsBySlug.set(s.slug, list);
     }
 
-    const matchedSubjectIds = Array.from(dbSubjectBySlug.values()).map((s) => s.id);
-    const { data: chapters } =
-      matchedSubjectIds.length > 0
+    const allMatchedSubjectIds = Array.from(
+      new Set((allMatchingSubjects ?? []).map((s) => s.id))
+    );
+
+    const { data: allChapters } =
+      allMatchedSubjectIds.length > 0
         ? await admin
             .from("chapters")
             .select("id, slug, name, subject_id")
-            .in("subject_id", matchedSubjectIds)
+            .in("subject_id", allMatchedSubjectIds)
         : { data: [] };
 
-    const chapterList = chapters ?? [];
+    const chapterList = allChapters ?? [];
     const chapterNameById = new Map<string, string>(
       chapterList.map((c) => [c.id, c.name])
     );
 
     const requestedChapterSlugs =
       Array.isArray(body.chapterSlugs) && body.chapterSlugs.length > 0
-        ? new Set(body.chapterSlugs)
+        ? new Set(body.chapterSlugs.map((s) => String(s).trim().toLowerCase()))
         : null;
 
-    const selectedChapterNames = requestedChapterSlugs
-      ? chapterList.filter((c) => requestedChapterSlugs.has(c.slug)).map((c) => c.name)
-      : [];
+    const requestedChapterNamesNormalized = new Set<string>();
+    const selectedChapterNames: string[] = [];
 
-    const baseQuota = Math.floor(questionCount / selectedSubjectSlugs.length);
-    const remainderQuota = questionCount % selectedSubjectSlugs.length;
-    const subjectTargets = selectedSubjectSlugs.map((slug, idx) => ({
+    if (requestedChapterSlugs) {
+      for (const slug of requestedChapterSlugs) {
+        const matched = chapterList.find((c) => c.slug.toLowerCase() === slug);
+        const label = matched?.name ?? slug.replace(/-/g, " ");
+        if (!selectedChapterNames.includes(label)) selectedChapterNames.push(label);
+        requestedChapterNamesNormalized.add(normChapKey(label));
+        requestedChapterNamesNormalized.add(normChapKey(slug));
+      }
+    }
+
+    // If chapters are explicitly chosen, restrict subjects ONLY to subjects that own those chapters (when identifiable)
+    let effectiveSubjectSlugs = selectedSubjectSlugs;
+    if (requestedChapterSlugs) {
+      const subjectsWithChosenChapters = selectedSubjectSlugs.filter((slug) => {
+        const subIds = new Set(allSubjectIdsBySlug.get(slug) ?? []);
+        return chapterList.some(
+          (c) =>
+            subIds.has(c.subject_id) &&
+            (requestedChapterSlugs.has(c.slug.toLowerCase()) ||
+              requestedChapterNamesNormalized.has(normChapKey(c.name)))
+        );
+      });
+      if (subjectsWithChosenChapters.length > 0) {
+        effectiveSubjectSlugs = subjectsWithChosenChapters;
+      }
+    }
+
+    const baseQuota = Math.floor(questionCount / effectiveSubjectSlugs.length);
+    const remainderQuota = questionCount % effectiveSubjectSlugs.length;
+    const subjectTargets = effectiveSubjectSlugs.map((slug, idx) => ({
       slug,
       name:
         dbSubjectBySlug.get(slug)?.name ??
@@ -183,7 +215,6 @@ export async function POST(request: Request) {
     }));
 
     const formattedQuestions: MockQuestionItem[] = [];
-    // Load previously seen question IDs for this user & exam to prevent repeats
     const seenIds = new Set<string>();
     try {
       const { data: seenRows } = await admin
@@ -197,24 +228,21 @@ export async function POST(request: Request) {
         if (r?.question_id) seenIds.add(String(r.question_id));
       }
     } catch {
-      // Non-fatal if history query fails
+      // non-fatal
     }
 
     const usedIds = new Set<string>();
     const newlyPickedDbIds = new Set<string>();
+    const usedStems = new Set<string>();
+    let localGeneratedCount = 0;
+
     const prioritizeUnseen = <T extends { id: string }>(arr: T[]): T[] => {
       const unseen = shuffleArray(arr.filter((item) => !seenIds.has(item.id)));
       const seen = shuffleArray(arr.filter((item) => seenIds.has(item.id)));
       return [...unseen, ...seen];
     };
-    const usedStems = new Set<string>();
-    let localGeneratedCount = 0;
 
-    const toMockItem = (
-      q: RawDbQuestion,
-      subSlug: string,
-      subName: string
-    ): MockQuestionItem => ({
+    const toMockItem = (q: RawDbQuestion, subSlug: string, subName: string): MockQuestionItem => ({
       id: q.id,
       subject_slug: subSlug,
       subject_name: subName,
@@ -231,110 +259,120 @@ export async function POST(request: Request) {
       shift: q.shift,
     });
 
+    const tryPushDbQuestion = (q: RawDbQuestion, subSlug: string, subName: string): boolean => {
+      if (usedIds.has(q.id)) return false;
+      if (!isValidMockQuestion(q)) return false;
+      const stemKey = normalizeCanonicalStem(q.question_latex);
+      if (stemKey.length >= 16 && usedStems.has(stemKey)) return false;
+
+      formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, subSlug, subName)));
+      usedIds.add(q.id);
+      newlyPickedDbIds.add(q.id);
+      if (stemKey.length >= 16) usedStems.add(stemKey);
+      return true;
+    };
+
     const qSelect =
       "id, subject_id, chapter_id, question_type, question_latex, question_image_url, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift";
 
     for (const sub of subjectTargets) {
       let pickedForSub = 0;
-      const subChapters = chapterList.filter((c) => c.subject_id === sub.dbSubjectId);
-      const matchedSubChapters = requestedChapterSlugs
-        ? subChapters.filter((c) => requestedChapterSlugs.has(c.slug))
-        : subChapters;
-      const subChapterIds = matchedSubChapters.map((c) => c.id);
-      const subChapterNames = matchedSubChapters.map((c) => c.name);
+
+      const primarySubChapters = chapterList.filter((c) => c.subject_id === sub.dbSubjectId);
+      const crossSubIds = allSubjectIdsBySlug.get(sub.slug) ?? [];
+      const crossSubIdSet = new Set(crossSubIds);
+      const allSubChapters = chapterList.filter((c) => crossSubIdSet.has(c.subject_id));
+
+      const matchedPrimaryChapters = requestedChapterSlugs
+        ? primarySubChapters.filter(
+            (c) =>
+              requestedChapterSlugs.has(c.slug.toLowerCase()) ||
+              requestedChapterNamesNormalized.has(normChapKey(c.name))
+          )
+        : primarySubChapters;
+
+      const matchedCrossChapters = requestedChapterSlugs
+        ? allSubChapters.filter(
+            (c) =>
+              requestedChapterSlugs.has(c.slug.toLowerCase()) ||
+              requestedChapterNamesNormalized.has(normChapKey(c.name))
+          )
+        : allSubChapters;
+
+      const primaryChapterIds = matchedPrimaryChapters.map((c) => c.id);
+      const crossChapterIds = matchedCrossChapters.map((c) => c.id);
+      const subChapterNames = requestedChapterSlugs
+        ? Array.from(
+            new Set([
+              ...matchedCrossChapters.map((c) => c.name),
+              ...(matchedCrossChapters.length === 0 ? selectedChapterNames : []),
+            ])
+          )
+        : [];
 
       if (includePyqs) {
-        // Tier 1: Exam + Subject + Chapters + Difficulty
-        if (sub.dbSubjectId) {
+        // Tier 1: Exact Exam + Subject + Exact Chapter(s) + Difficulty
+        if (sub.dbSubjectId && (!requestedChapterSlugs || primaryChapterIds.length > 0)) {
           let tier1 = admin
             .from("questions")
             .select(qSelect)
             .eq("subject_id", sub.dbSubjectId)
             .limit(400);
           if (dbExam) tier1 = tier1.eq("exam_id", dbExam.id);
-          if (requestedChapterSlugs && subChapterIds.length > 0) {
-            tier1 = tier1.in("chapter_id", subChapterIds);
-          }
+          if (requestedChapterSlugs) tier1 = tier1.in("chapter_id", primaryChapterIds);
           if (difficulty !== "all") tier1 = tier1.eq("difficulty", difficulty);
 
           const { data: t1Data } = await tier1;
           for (const q of prioritizeUnseen((t1Data ?? []) as RawDbQuestion[])) {
             if (pickedForSub >= sub.target) break;
-            const stemKey = normalizeStem(q.question_latex);
-            if (!usedIds.has(q.id) && (stemKey.length < 20 || !usedStems.has(stemKey)) && !isCorruptedQuestion(q)) {
-              formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, sub.slug, sub.name)));
-              usedIds.add(q.id);
-              newlyPickedDbIds.add(q.id);
-              if (stemKey.length >= 20) usedStems.add(stemKey);
-              pickedForSub++;
-            }
+            if (tryPushDbQuestion(q, sub.slug, sub.name)) pickedForSub++;
           }
         }
 
-        // Tier 2: Widen chapter/difficulty within same exam+subject if still short
-        if (pickedForSub < sub.target && sub.dbSubjectId) {
+        // Tier 2: Widen ONLY difficulty (NEVER drop chapter filter!) within same exam + subject
+        if (
+          pickedForSub < sub.target &&
+          difficulty !== "all" &&
+          sub.dbSubjectId &&
+          (!requestedChapterSlugs || primaryChapterIds.length > 0)
+        ) {
           let tier2 = admin
             .from("questions")
             .select(qSelect)
             .eq("subject_id", sub.dbSubjectId)
             .limit(400);
           if (dbExam) tier2 = tier2.eq("exam_id", dbExam.id);
+          if (requestedChapterSlugs) tier2 = tier2.in("chapter_id", primaryChapterIds);
 
           const { data: t2Data } = await tier2;
           for (const q of prioritizeUnseen((t2Data ?? []) as RawDbQuestion[])) {
             if (pickedForSub >= sub.target) break;
-            const stemKey = normalizeStem(q.question_latex);
-            if (!usedIds.has(q.id) && (stemKey.length < 20 || !usedStems.has(stemKey)) && !isCorruptedQuestion(q)) {
-              formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, sub.slug, sub.name)));
-              usedIds.add(q.id);
-              newlyPickedDbIds.add(q.id);
-              if (stemKey.length >= 20) usedStems.add(stemKey);
-              pickedForSub++;
-            }
+            if (tryPushDbQuestion(q, sub.slug, sub.name)) pickedForSub++;
           }
         }
 
-        // Tier 3: Cross-exam pool for the same subject slug
-        const crossSubIds = allSubjectIdsBySlug.get(sub.slug) ?? [];
-        if (pickedForSub < sub.target && crossSubIds.length > 0) {
-          const { data: t3Data } = await admin
+        // Tier 3: Cross-exam PYQ pool ? STILL strictly locked to selected chapters when requested
+        if (
+          pickedForSub < sub.target &&
+          crossSubIds.length > 0 &&
+          (!requestedChapterSlugs || crossChapterIds.length > 0)
+        ) {
+          let tier3 = admin
             .from("questions")
             .select(qSelect)
             .in("subject_id", crossSubIds)
             .limit(400);
+          if (requestedChapterSlugs) tier3 = tier3.in("chapter_id", crossChapterIds);
 
-          const missingChapterIds = Array.from(
-            new Set(
-              ((t3Data ?? []) as RawDbQuestion[])
-                .map((q) => q.chapter_id)
-                .filter((cid) => cid && !chapterNameById.has(cid))
-            )
-          );
-          if (missingChapterIds.length > 0) {
-            const { data: extraChaps } = await admin
-              .from("chapters")
-              .select("id, name")
-              .in("id", missingChapterIds);
-            for (const c of extraChaps ?? []) {
-              chapterNameById.set(c.id, c.name);
-            }
-          }
-
+          const { data: t3Data } = await tier3;
           for (const q of prioritizeUnseen((t3Data ?? []) as RawDbQuestion[])) {
             if (pickedForSub >= sub.target) break;
-            const stemKey = normalizeStem(q.question_latex);
-            if (!usedIds.has(q.id) && (stemKey.length < 20 || !usedStems.has(stemKey)) && !isCorruptedQuestion(q)) {
-              formattedQuestions.push(sanitizeMockQuestionItem(toMockItem(q, sub.slug, sub.name)));
-              usedIds.add(q.id);
-              newlyPickedDbIds.add(q.id);
-              if (stemKey.length >= 20) usedStems.add(stemKey);
-              pickedForSub++;
-            }
+            if (tryPushDbQuestion(q, sub.slug, sub.name)) pickedForSub++;
           }
         }
       }
 
-      // Tier 4: 100% API-free Independent Parametric Procedural Engine
+      // Tier 4: Strict chapter-matched parametric engine (zero duplicates, zero wrong-chapter leakage)
       const deficit = Math.max(0, sub.target - pickedForSub);
       if (deficit > 0) {
         const localQs = generateProceduralQuestions({
@@ -343,24 +381,36 @@ export async function POST(request: Request) {
           chapterNames: subChapterNames,
           count: deficit,
           difficulty,
+          excludeStems: usedStems,
         });
         for (const lq of localQs) {
-          formattedQuestions.push(lq);
+          if (!isValidMockQuestion(lq)) continue;
+          const stemKey = normalizeCanonicalStem(lq.question_latex);
+          if (stemKey.length >= 16 && usedStems.has(stemKey)) continue;
+          formattedQuestions.push(sanitizeMockQuestionItem(lq));
+          if (stemKey.length >= 16) usedStems.add(stemKey);
           localGeneratedCount++;
+          pickedForSub++;
         }
       }
     }
 
     if (formattedQuestions.length === 0) {
       return NextResponse.json(
-        { error: `Could not assemble questions for ${examName}.` },
+        {
+          error: requestedChapterSlugs
+            ? `Not enough verified questions found exclusively for the selected chapter(s) (${selectedChapterNames.join(", ")}). Try enabling Official PYQs or selecting an additional chapter.`
+            : `Could not assemble verified questions for ${examName}.`,
+        },
         { status: 400 }
       );
     }
 
     const testTitle =
       body.title?.trim() ||
-      `${examName} ${includePyqs ? "PYQ + Smart" : "Independent"} Mock (${formattedQuestions.length} Qs)`;
+      (selectedChapterNames.length === 1
+        ? `${examName} ? ${selectedChapterNames[0]} (${formattedQuestions.length} Qs)`
+        : `${examName} ${includePyqs ? "PYQ + Smart" : "Fresh"} Mock (${formattedQuestions.length} Qs)`);
 
     const { data: session, error: insertErr } = await admin
       .from("mock_sessions")
@@ -386,7 +436,7 @@ export async function POST(request: Request) {
       );
     }
 
-        if (newlyPickedDbIds.size > 0) {
+    if (newlyPickedDbIds.size > 0) {
       try {
         const nowIso = new Date().toISOString();
         const rows = Array.from(newlyPickedDbIds).map((qid) => ({
@@ -399,7 +449,7 @@ export async function POST(request: Request) {
           .from("user_seen_questions")
           .upsert(rows, { onConflict: "user_id,exam_slug,question_id" });
       } catch {
-        // Non-fatal
+        // non-fatal
       }
     }
 
@@ -407,7 +457,7 @@ export async function POST(request: Request) {
       testId: session.id,
       harvestedCount: 0,
       localGeneratedCount,
-      engine: "independent-local",
+      engine: "virtus-strict-v2",
       summary: {
         title: testTitle,
         examName,

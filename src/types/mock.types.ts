@@ -58,5 +58,6 @@ export interface MockTestSessionData {
   accuracy_pct?: number;
   percentile?: number;
   responses?: Record<string, MockResponseEntry>;
+  created_at?: string;
 }
 // ===== [END SECTION] =====

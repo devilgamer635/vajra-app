@@ -2,6 +2,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { finalizeIfExpired, type RawMockSessionRow } from "@/lib/mock/sessionLifecycle";
 import MockTestPlayer from "@/components/mock/MockTestPlayer";
 import MockResultView from "@/components/mock/MockResultView";
 import type {
@@ -25,20 +26,23 @@ export default async function MockSessionPage({ params }: MockSessionPageProps) 
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect("/auth");
   }
 
   const admin = createAdminClient();
-  const { data: row, error } = await admin
+  const { data: rawRow, error } = await admin
     .from("mock_sessions")
     .select("*")
     .eq("id", testId)
     .eq("user_id", user.id)
     .single();
 
-  if (error || !row) {
+  if (error || !rawRow) {
     notFound();
   }
+
+  // If timer expired while user was away, auto-finalize immediately before rendering
+  const row = await finalizeIfExpired(admin, user.id, rawRow as unknown as RawMockSessionRow);
 
   const sessionData: MockTestSessionData = {
     id: row.id,
@@ -55,6 +59,7 @@ export default async function MockSessionPage({ params }: MockSessionPageProps) 
     accuracy_pct: row.accuracy_pct !== null ? Number(row.accuracy_pct) : undefined,
     percentile: row.percentile !== null ? Number(row.percentile) : undefined,
     responses: (row.responses ?? {}) as Record<string, MockResponseEntry>,
+    created_at: row.created_at,
   };
 
   if (sessionData.status === "completed") {

@@ -1,7 +1,7 @@
 // ===== [SECTION: COMPONENTS / mock / MockConfigurator] =====
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
+  ArrowLeft,
   Building2,
   CheckCircle2,
   Clock,
@@ -100,6 +101,31 @@ export default function MockConfigurator({
     "all"
   );
   const [includePyqs, setIncludePyqs] = useState<boolean>(true);
+  const [historyFilter, setHistoryFilter] = useState<"all" | "in_progress" | "completed">("all");
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  useEffect(() => {
+    const hasLive = recentSessions.some((s) => s.status === "in_progress");
+    if (!hasLive) return;
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNowMs(t);
+      const justExpired = recentSessions.some((s) => {
+        if (s.status !== "in_progress") return false;
+        const endMs = new Date(s.created_at).getTime() + (s.duration_minutes || 60) * 60 * 1000;
+        return t >= endMs;
+      });
+      if (justExpired) {
+        router.refresh();
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [recentSessions, router]);
+
+  const filteredSessions = useMemo(() => {
+    if (historyFilter === "all") return recentSessions;
+    return recentSessions.filter((s) => s.status === historyFilter);
+  }, [recentSessions, historyFilter]);
   const [customTitle, setCustomTitle] = useState<string>("");
   const [acknowledgedRules, setAcknowledgedRules] = useState<boolean>(true);
 
@@ -109,12 +135,6 @@ export default function MockConfigurator({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const activeExamObj = exams.find((e) => e.slug === selectedExam);
-  const maxQuestionsForExam = Math.max(180, pattern.defaultQuestionCount);
-  const scaleDurationForQuestions = (qCount: number, pat = pattern) =>
-    Math.min(
-      240,
-      Math.max(10, Math.round((qCount / Math.max(1, pat.defaultQuestionCount)) * pat.defaultDurationMin))
-    );
 
   function handleExamChange(slug: string) {
     setSelectedExam(slug);
@@ -401,9 +421,15 @@ export default function MockConfigurator({
             <Target className="h-3.5 w-3.5" />
             {pattern.badgeLabel} · {pattern.conductingBody}
           </div>
-          <h1 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Mock Arena
-          </h1>
+          <Link
+              href="/home"
+              className="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard
+            </Link>
+            <h1 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              Mock Arena
+            </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-400">
             {pattern.sectionStructure}
           </p>
@@ -507,7 +533,7 @@ export default function MockConfigurator({
             </div>
 
             {showChapterPicker && pcmSelectedSubjects.length > 0 && (
-              <div className="max-h-56 space-y-3 overflow-y-auto rounded-xl border border-slate-800 bg-black p-3.5">
+              <div className="virtus-scroll max-h-56 space-y-3 overflow-y-auto rounded-xl border border-slate-800 bg-black p-3.5">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="text-slate-400">
                     Leave unselected to cover the full syllabus.
@@ -617,7 +643,7 @@ export default function MockConfigurator({
       onChange={(e) => setDurationMinutes(Number(e.target.value))}
       className="w-full rounded-xl border border-white/15 bg-[#0b1324] px-3 py-2.5 text-sm font-mono text-white focus:border-cyan-400 focus:outline-none"
     >
-      {[15, 24, 30, 45, 60, 90, 120, 180].map((m) => (
+      {[15, 30, 45, 60, 90, 120, 180].map((m) => (
         <option key={m} value={m}>{m} Minutes</option>
       ))}
     </select>
@@ -721,7 +747,7 @@ export default function MockConfigurator({
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
                 <Trophy className="h-4 w-4 text-amber-400" />
-                Test History ({recentSessions.length})
+                Test History ({filteredSessions.length})
               </h2>
             </div>
 
@@ -730,8 +756,25 @@ export default function MockConfigurator({
                 No tests taken yet. Configure your first exam on the left to unlock score &amp; percentile analytics.
               </p>
             ) : (
-              <div className="mt-3.5 space-y-2.5 max-h-[540px] overflow-y-auto pr-0.5">
-                {recentSessions.map((session) => (
+              <>
+              <div className="mt-3 flex items-center gap-1.5">
+                {(["all", "in_progress", "completed"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setHistoryFilter(tab)}
+                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      historyFilter === tab
+                        ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-200"
+                        : "border-slate-800 bg-black/50 text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {tab === "all" ? "All" : tab === "in_progress" ? "Live" : "Analyzed"}
+                  </button>
+                ))}
+              </div>
+              <div className="virtus-scroll mt-3 space-y-2.5 max-h-[540px] overflow-y-auto pr-1.5">
+                {filteredSessions.map((session) => (
                   <Link
                     key={session.id}
                     href={`/mock/${session.id}`}
@@ -784,6 +827,7 @@ export default function MockConfigurator({
                   </Link>
                 ))}
               </div>
+              </>
             )}
           </div>
         </aside>

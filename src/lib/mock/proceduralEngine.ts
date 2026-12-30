@@ -13,6 +13,7 @@ export interface ProceduralParams {
   count: number;
   difficulty: "all" | MockDifficulty;
   preferNumerical?: boolean;
+  excludeStems?: Set<string>;
 }
 
 interface GeneratedDraft {
@@ -687,6 +688,245 @@ const CHEMISTRY_FACTORIES: DraftFactory[] = [
 ];
 
 const MATHS_FACTORIES: DraftFactory[] = [
+
+  // === EXPANDED VERIFIED VECTOR ALGEBRA FACTORIES (VIRTUS_ENGINE_V2) ===
+  (d) => {
+    const a1 = randInt(-4, 5) || 2;
+    const a2 = randInt(-4, 5) || -3;
+    const a3 = randInt(-3, 4) || 1;
+    const b1 = randInt(-4, 5) || 3;
+    const b2 = randInt(-4, 5) || 2;
+    const b3 = randInt(-3, 4) || -2;
+    const dot = a1 * b1 + a2 * b2 + a3 * b3;
+    const fmtVec = (x: number, y: number, z: number) =>
+      `${x}\\hat{i} ${y >= 0 ? "+" : "-"} ${Math.abs(y)}\\hat{j} ${z >= 0 ? "+" : "-"} ${Math.abs(z)}\\hat{k}`;
+    const mcq = numericMcq(dot, [dot + 2, dot - 2, Math.abs(dot) + 4, a1 * b1 - a2 * b2 + a3 * b3]);
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `If $\\vec{a} = ${fmtVec(a1, a2, a3)}$ and $\\vec{b} = ${fmtVec(b1, b2, b3)}$, find the scalar (dot) product $\\vec{a} \\cdot \\vec{b}$.`,
+      solution_latex: `$\\vec{a} \\cdot \\vec{b} = (${a1})(${b1}) + (${a2})(${b2}) + (${a3})(${b3}) = ${a1 * b1} + (${a2 * b2}) + (${a3 * b3}) = ${dot}$.`,
+      hint_latex: "Multiply corresponding $\\hat{i}, \\hat{j}, \\hat{k}$ components and sum them.",
+      difficulty: pickDiff(d, "easy"),
+    };
+  },
+  (d) => {
+    const lam = randInt(2, 9);
+    const a1 = randInt(1, 5);
+    const b2 = randInt(1, 5);
+    const a3 = randInt(1, 4);
+    const c = a1 * lam + a3 * a3;
+    // vec a = a1 i + (-b2) j + a3 k, vec b = lam i + x j + a3 k -> perpendicular if a1*lam - b2*x + a3^2 = 0
+    // Choose x first so c is exact integer:
+    const xAns = randInt(1, 8);
+    const kTerm = b2 * xAns - a1 * lam;
+    const mcq = numericMcq(xAns, [xAns + 1, xAns - 1, -xAns, xAns + 2]);
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `For what value of $\\lambda$ are the vectors $\\vec{u} = ${a1}\\hat{i} - ${b2}\\hat{j} + ${kTerm >= 0 ? kTerm : `(${kTerm})`}\\hat{k}$ and $\\vec{v} = ${lam}\\hat{i} + \\lambda\\hat{j} + \\hat{k}$ mutually perpendicular?`,
+      solution_latex: `Perpendicular vectors satisfy $\\vec{u} \\cdot \\vec{v} = 0 \\Rightarrow (${a1})(${lam}) - ${b2}\\lambda + (${kTerm})(1) = 0 \\Rightarrow ${b2}\\lambda = ${a1 * lam + kTerm} \\Rightarrow \\lambda = ${xAns}$.`,
+      hint_latex: "Set the dot product $\\vec{u} \\cdot \\vec{v} = 0$ and solve for $\\lambda$.",
+      difficulty: pickDiff(d, "easy"),
+    };
+  },
+  (d) => {
+    const magA = randInt(2, 8);
+    const magB = randInt(2, 8);
+    const cosVal = pick([
+      { label: "60^\\circ", twoCos: 1 },
+      { label: "120^\\circ", twoCos: -1 },
+      { label: "90^\\circ", twoCos: 0 },
+    ]);
+    const sqSum = magA * magA + magB * magB + magA * magB * cosVal.twoCos;
+    const mcq = numericMcq(sqSum, [
+      magA * magA + magB * magB,
+      magA * magA + magB * magB - magA * magB * cosVal.twoCos,
+      (magA + magB) * (magA + magB),
+      sqSum + magA,
+    ]);
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `Two vectors $\\vec{a}$ and $\\vec{b}$ have magnitudes $|\\vec{a}| = ${magA}$ and $|\\vec{b}| = ${magB}$ with an angle of ${cosVal.label}$ between them. Find the value of $|\\vec{a} + \\vec{b}|^2$.`,
+      solution_latex: `$|\\vec{a} + \\vec{b}|^2 = |\\vec{a}|^2 + |\\vec{b}|^2 + 2|\\vec{a}||\\vec{b}|\\cos(${cosVal.label}) = ${magA * magA} + ${magB * magB} + (${magA * magB * cosVal.twoCos}) = ${sqSum}$.`,
+      hint_latex: "Expand $|\\vec{a} + \\vec{b}|^2 = |\\vec{a}|^2 + |\\vec{b}|^2 + 2\\vec{a}\\cdot\\vec{b}$.",
+      difficulty: pickDiff(d, "medium"),
+    };
+  },
+  (d) => {
+    const triples = [
+      [1, 2, 2, 3],
+      [2, 3, 6, 7],
+      [1, 4, 8, 9],
+      [2, 6, 9, 11],
+      [3, 4, 12, 13],
+    ];
+    const [b1, b2, b3, magB] = pick(triples);
+    const k = randInt(1, 5);
+    const a1 = k * b1 + randInt(0, 2);
+    const a2 = k * b2 - randInt(0, 2);
+    const a3 = k * b3;
+    const dot = a1 * b1 + a2 * b2 + a3 * b3;
+    // Choose a1,a2,a3 cleanly so dot is exact multiple of magB
+    const projAns = randInt(2, 9);
+    const targetDot = projAns * magB;
+    const p2 = randInt(1, 4);
+    const p3 = randInt(1, 3);
+    const rem = targetDot - p2 * b2 - p3 * b3;
+    // Adjust using b1 = 1 or scale cleanly: use [1,2,2,3] or [1,4,8,9] so b1=1 always gives integer p1!
+    const [ub1, ub2, ub3, umag] = pick([[1, 2, 2, 3], [1, 4, 8, 9]]);
+    const exactDot = projAns * umag;
+    const p1 = exactDot - p2 * ub2 - p3 * ub3;
+    const mcq = numericMcq(projAns, [projAns + 1, projAns - 1, projAns * umag, projAns + 2]);
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `Find the scalar projection of $\\vec{a} = ${p1}\\hat{i} + ${p2}\\hat{j} + ${p3}\\hat{k}$ on $\\vec{b} = ${ub1}\\hat{i} + ${ub2}\\hat{j} + ${ub3}\\hat{k}$.`,
+      solution_latex: `$|\\vec{b}| = \\sqrt{${ub1}^2 + ${ub2}^2 + ${ub3}^2} = ${umag}$. Dot product $\\vec{a} \\cdot \\vec{b} = ${p1}(${ub1}) + ${p2}(${ub2}) + ${p3}(${ub3}) = ${exactDot}$. Scalar projection $= \\frac{\\vec{a}\\cdot\\vec{b}}{|\\vec{b}|} = \\frac{${exactDot}}{${umag}} = ${projAns}$.`,
+      hint_latex: "Scalar projection of $\\vec{a}$ on $\\vec{b}$ is $\\frac{\\vec{a}\\cdot\\vec{b}}{|\\vec{b}|}$.",
+      difficulty: pickDiff(d, "medium"),
+    };
+  },
+  (d) => {
+    const a = randInt(2, 7);
+    const b = randInt(2, 7);
+    // Cross product of (a i + 0 j + 0 k) and (c i + b j + 0 k) -> magnitude = a*b, parallelogram area = a*b
+    const c = randInt(-4, 5);
+    const area = a * b;
+    const mcq = numericMcq(area, [Math.round(area / 2), area * 2, area + a, Math.abs(a * c) + b], "sq. units");
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `Find the area of the parallelogram whose adjacent sides are represented by $\\vec{a} = ${a}\\hat{i}$ and $\\vec{b} = ${c}\\hat{i} + ${b}\\hat{j}$.`,
+      solution_latex: `$\\vec{a} \\times \\vec{b} = (${a}\\hat{i}) \\times (${c}\\hat{i} + ${b}\\hat{j}) = ${area}\\hat{k}$. Therefore, Area $= |\\vec{a} \\times \\vec{b}| = ${area}\\text{ sq. units}$.`,
+      hint_latex: "Area of a parallelogram with adjacent sides $\\vec{a}, \\vec{b}$ is $|\\vec{a} \\times \\vec{b}|$.",
+      difficulty: pickDiff(d, "easy"),
+    };
+  },
+  (d) => {
+    const p = randInt(2, 6);
+    const q = randInt(2, 6);
+    const r = randInt(1, 5);
+    // Triangle with vertices O(0,0,0), A(2p, 0, 0), B(r, 2q, 0) -> Area = 1/2 * |OA x OB| = 2*p*q
+    const area = 2 * p * q;
+    const mcq = numericMcq(area, [4 * p * q, p * q, area + p, area + q], "sq. units");
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `Find the area of $\\triangle OAB$ where $\\overrightarrow{OA} = ${2 * p}\\hat{i}$ and $\\overrightarrow{OB} = ${r}\\hat{i} + ${2 * q}\\hat{j}$.`,
+      solution_latex: `$\\overrightarrow{OA} \\times \\overrightarrow{OB} = ${4 * p * q}\\hat{k}$. Area of triangle $= \\frac{1}{2}|\\overrightarrow{OA} \\times \\overrightarrow{OB}| = \\frac{1}{2}(${4 * p * q}) = ${area}\\text{ sq. units}$.`,
+      hint_latex: "Use $\\text{Area} = \\frac{1}{2}|\\overrightarrow{OA} \\times \\overrightarrow{OB}|$.",
+      difficulty: pickDiff(d, "medium"),
+    };
+  },
+  (d) => {
+    const a = randInt(2, 6);
+    const b = randInt(2, 6);
+    const c = randInt(2, 5);
+    const d1 = randInt(-3, 4);
+    const d2 = randInt(-3, 4);
+    // Scalar triple product [a i, d1 i + b j, d2 i + c k] = det [[a,0,0],[d1,b,0],[d2,0,c]] = a*b*c
+    const vol = a * b * c;
+    const mcq = numericMcq(vol, [vol + a, Math.max(1, vol - b), 2 * vol, a * b + c], "cubic units");
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `Find the volume of the parallelepiped whose coterminous edges are $\\vec{a} = ${a}\\hat{i}$, $\\vec{b} = ${d1}\\hat{i} + ${b}\\hat{j}$, and $\\vec{c} = ${d2}\\hat{i} + ${c}\\hat{k}$.`,
+      solution_latex: `Volume $= |[\\vec{a}\\,\\vec{b}\\,\\vec{c}]| = \\left|\\begin{vmatrix} ${a} & 0 & 0 \\\\ ${d1} & ${b} & 0 \\\\ ${d2} & 0 & ${c} \\end{vmatrix}\\right| = ${a} \\times ${b} \\times ${c} = ${vol}\\text{ cubic units}$.`,
+      hint_latex: "Volume of a parallelepiped is $|\\vec{a} \\cdot (\\vec{b} \\times \\vec{c})|$.",
+      difficulty: pickDiff(d, "medium"),
+    };
+  },
+  (d) => {
+    // Lagrange's identity: |a x b|^2 + (a.b)^2 = |a|^2 |b|^2
+    const magA = randInt(3, 8);
+    const magB = randInt(3, 7);
+    const dotVal = randInt(2, magA * magB - 2);
+    const crossSq = magA * magA * magB * magB - dotVal * dotVal;
+    const mcq = numericMcq(crossSq, [
+      magA * magA * magB * magB + dotVal * dotVal,
+      magA * magB - dotVal,
+      crossSq + 2 * dotVal,
+      Math.max(1, crossSq - magA * magB),
+    ]);
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `If $|\\vec{a}| = ${magA}$, $|\\vec{b}| = ${magB}$, and $\\vec{a} \\cdot \\vec{b} = ${dotVal}$, find the value of $|\\vec{a} \\times \\vec{b}|^2$.`,
+      solution_latex: `By Lagrange's identity, $|\\vec{a} \\times \\vec{b}|^2 = |\\vec{a}|^2|\\vec{b}|^2 - (\\vec{a}\\cdot\\vec{b})^2 = (${magA}^2)(${magB}^2) - ${dotVal}^2 = ${magA * magA * magB * magB} - ${dotVal * dotVal} = ${crossSq}$.`,
+      hint_latex: "Use $|\\vec{a} \\times \\vec{b}|^2 + (\\vec{a} \\cdot \\vec{b})^2 = |\\vec{a}|^2|\\vec{b}|^2$.",
+      difficulty: pickDiff(d, "hard"),
+    };
+  },
+  (d) => {
+    // Coplanarity of vectors: [a, b, c] = 0
+    const p = randInt(2, 6);
+    const q = randInt(2, 5);
+    const lamAns = p + q;
+    // u = i + j + k, v = p i + q j + lam k? Better: det [[1, 1, 1], [1, 2, 3], [p, q, lam]] = 0
+    // Expand: 1*(2*lam - 3*q) - 1*(lam - 3*p) + 1*(q - 2*p) = lam + p - 2*q = 0 => lam = 2*q - p
+    const qVal = randInt(4, 9);
+    const pVal = randInt(1, qVal);
+    const ans = 2 * qVal - pVal;
+    const mcq = numericMcq(ans, [ans + 1, ans - 1, pVal + qVal, 2 * pVal - qVal]);
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `If the vectors $\\hat{i} + \\hat{j} + \\hat{k}$, $\\hat{i} + 2\\hat{j} + 3\\hat{k}$, and ${pVal}\\hat{i} + ${qVal}\\hat{j} + \\lambda\\hat{k}$ are coplanar, find the value of $\\lambda$.`,
+      solution_latex: `For coplanarity, $\\begin{vmatrix} 1 & 1 & 1 \\\\ 1 & 2 & 3 \\\\ ${pVal} & ${qVal} & \\lambda \\end{vmatrix} = 0 \\Rightarrow (2\\lambda - ${3 * qVal}) - (\\lambda - ${3 * pVal}) + (${qVal} - ${2 * pVal}) = 0 \\Rightarrow \\lambda = 2(${qVal}) - ${pVal} = ${ans}$.`,
+      hint_latex: "Three vectors are coplanar if and only if their scalar triple product (determinant) equals zero.",
+      difficulty: pickDiff(d, "medium"),
+    };
+  },
+  (d) => {
+    // Angle between (a + b) and (a - b) or |a - b|^2 given |a|, |b|, |a + b|
+    const magA = randInt(3, 8);
+    const magB = randInt(3, 8);
+    const sumMag = randInt(Math.abs(magA - magB) + 1, magA + magB - 1);
+    const diffSq = 2 * (magA * magA + magB * magB) - sumMag * sumMag;
+    const mcq = numericMcq(diffSq, [
+      magA * magA + magB * magB - sumMag * sumMag,
+      diffSq + 4,
+      Math.max(1, diffSq - 4),
+      2 * (magA * magA + magB * magB),
+    ]);
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `If $|\\vec{a}| = ${magA}$, $|\\vec{b}| = ${magB}$, and $|\\vec{a} + \\vec{b}| = ${sumMag}$, find the value of $|\\vec{a} - \\vec{b}|^2$.`,
+      solution_latex: `Using the parallelogram law $|\\vec{a} + \\vec{b}|^2 + |\\vec{a} - \\vec{b}|^2 = 2(|\\vec{a}|^2 + |\\vec{b}|^2)$: $|\\vec{a} - \\vec{b}|^2 = 2(${magA * magA} + ${magB * magB}) - ${sumMag * sumMag} = ${diffSq}$.`,
+      hint_latex: "Apply the vector parallelogram identity $|\\vec{a}+\\vec{b}|^2 + |\\vec{a}-\\vec{b}|^2 = 2(|\\vec{a}|^2 + |\\vec{b}|^2)$.",
+      difficulty: pickDiff(d, "medium"),
+    };
+  },
+  (d) => {
+    // Unit vector magnitude / squared norm of linear combination when a, b are perpendicular unit vectors
+    const m = randInt(2, 6);
+    const n = randInt(2, 6);
+    const sq = m * m + n * n;
+    const mcq = numericMcq(sq, [m + n, (m + n) * (m + n), Math.abs(m * m - n * n), sq + 2 * m * n]);
+    return {
+      chapter_name: "Vector Algebra",
+      question_type: "mcq",
+      ...mcq,
+      question_latex: `If $\\hat{a}$ and $\\hat{b}$ are two mutually perpendicular unit vectors, find $| ${m}\\hat{a} - ${n}\\hat{b} |^2$.`,
+      solution_latex: `Since $|\\hat{a}| = |\\hat{b}| = 1$ and $\\hat{a}\\cdot\\hat{b} = 0$, $|${m}\\hat{a} - ${n}\\hat{b}|^2 = ${m}^2(1) + ${n}^2(1) - 0 = ${m * m} + ${n * n} = ${sq}$.`,
+      hint_latex: "Expand the squared norm and substitute $\\hat{a} \\cdot \\hat{b} = 0$.",
+      difficulty: pickDiff(d, "easy"),
+    };
+  },
+
   (d) => {
     const b = randInt(4, 12);
     const c = randInt(1, Math.floor((b * b) / 4));
@@ -1077,32 +1317,132 @@ function getFactoriesForSubject(slug: string): DraftFactory[] {
   return [...PHYSICS_FACTORIES, ...CHEMISTRY_FACTORIES, ...MATHS_FACTORIES];
 }
 
+function normChap(s: string): string {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+const CHAPTER_ALIASES: Record<string, string[]> = {
+  "vector algebra": ["vector", "vectors", "vector algebra", "3d geometry", "three dimensional geometry"],
+  "matrices and determinants": ["matrix", "matrices", "determinant", "determinants"],
+  "sequences and series": ["sequence", "sequences", "series", "progression", "progressions", "ap gp"],
+  "quadratic equations": ["quadratic", "complex numbers and quadratic"],
+  "permutations and combinations": ["permutation", "permutations", "combination", "combinations", "pnc"],
+  "binomial theorem": ["binomial"],
+  "straight lines": ["straight line", "straight lines", "pair of straight lines"],
+  "circles": ["circle", "circles", "conic", "conic sections"],
+  "limits and continuity": ["limit", "limits", "continuity", "differentiability"],
+  "differentiation": ["differentiation", "derivative", "derivatives", "application of derivatives", "aod"],
+  "definite integration": ["integration", "integral", "integrals", "definite", "indefinite", "area under curves"],
+  "probability": ["probability", "statistics"],
+  "complex numbers": ["complex"],
+  "kinematics": ["kinematics", "motion in a straight line", "motion in a plane", "motion in 1d", "motion in 2d"],
+  "laws of motion": ["laws of motion", "newtons laws", "nlm", "friction"],
+  "work energy and power": ["work", "energy", "power", "collision", "center of mass"],
+  "rotational motion": ["rotation", "rotational", "torque", "moment of inertia"],
+  "gravitation": ["gravitation", "gravity"],
+  "thermodynamics": ["thermodynamics", "thermal", "heat", "kinetic theory", "ktg"],
+  "oscillations and waves": ["oscillation", "oscillations", "shm", "waves", "sound"],
+  "electrostatics": ["electrostatics", "electric charges", "electric potential", "capacitance", "capacitor"],
+  "current electricity": ["current electricity", "circuits", "kirchhoff", "resistors"],
+  "moving charges and magnetism": ["magnetism", "moving charges", "magnetic"],
+  "electromagnetic induction": ["emi", "electromagnetic induction", "alternating current", "ac"],
+  "ray optics": ["optics", "ray optics", "wave optics"],
+  "modern physics": ["modern physics", "dual nature", "photoelectric", "semiconductors"],
+  "atoms and nuclei": ["atoms", "nuclei", "nuclear", "radioactivity"],
+  "mole concept": ["mole", "some basic concepts of chemistry", "stoichiometry"],
+  "atomic structure": ["atomic structure", "structure of atom"],
+  "states of matter": ["states of matter", "gaseous state", "solutions"],
+  "chemical equilibrium": ["chemical equilibrium", "equilibrium"],
+  "ionic equilibrium": ["ionic equilibrium", "acids", "bases", "ph"],
+  "redox reactions": ["redox"],
+  "chemical kinetics": ["kinetics", "chemical kinetics"],
+  "electrochemistry": ["electrochemistry"],
+  "coordination compounds": ["coordination"],
+  "general organic chemistry": ["organic", "goc", "hydrocarbons", "haloalkanes", "alcohols", "aldehydes", "amines"],
+  "chemical bonding": ["bonding", "chemical bonding", "molecular structure"],
+};
+
+function factoryMatchesRequestedChapters(factoryChapter: string, requestedChapters: string[]): boolean {
+  if (!requestedChapters || requestedChapters.length === 0) return true;
+  const fNorm = normChap(factoryChapter);
+  const fTokens = new Set(fNorm.split(" ").filter((t) => t.length > 2));
+  const fAliases = CHAPTER_ALIASES[fNorm] || [fNorm];
+
+  for (const req of requestedChapters) {
+    const rNorm = normChap(req);
+    if (!rNorm) continue;
+    if (fNorm === rNorm || fNorm.includes(rNorm) || rNorm.includes(fNorm)) return true;
+    for (const al of fAliases) {
+      if (rNorm === al || rNorm.includes(al) || al.includes(rNorm)) return true;
+    }
+    const rTokens = rNorm.split(" ").filter((t) => t.length > 3);
+    if (rTokens.length > 0 && rTokens.some((t) => fTokens.has(t))) return true;
+  }
+  return false;
+}
+
 export function generateProceduralQuestions(params: ProceduralParams): MockQuestionItem[] {
-  const { subjectSlug, subjectName, chapterNames, count, difficulty } = params;
+  const { subjectSlug, subjectName, chapterNames, count, difficulty, excludeStems } = params;
   if (count <= 0) return [];
 
-  const factories = getFactoriesForSubject(subjectSlug);
+  const allFactories = getFactoriesForSubject(subjectSlug);
+  if (allFactories.length === 0) return [];
+
+  // Probe each factory's authentic chapter_name and filter STRICTLY when chapters are requested
+  const probed = allFactories.map((factory) => ({
+    factory,
+    chapterName: factory(difficulty).chapter_name,
+  }));
+
+  let selectedPool = probed;
+  const hasChapterFilter = Array.isArray(chapterNames) && chapterNames.length > 0;
+  if (hasChapterFilter) {
+    const strictlyMatched = probed.filter((p) =>
+      factoryMatchesRequestedChapters(p.chapterName, chapterNames)
+    );
+    // Only use strictly matched factories if any exist ? NEVER silently mislabel unrelated chapters!
+    if (strictlyMatched.length > 0) {
+      selectedPool = strictlyMatched;
+    } else {
+      // No procedural template exists for this rare chapter: return empty rather than leaking wrong chapters
+      return [];
+    }
+  }
+
+  const orderedPool = shuffle(selectedPool);
   const results: MockQuestionItem[] = [];
-  const seenPrompts = new Set<string>();
+  const seenPrompts = new Set<string>(excludeStems ? Array.from(excludeStems) : []);
   const currentYear = new Date().getFullYear();
 
-  const maxAttempts = count * 12;
+  const maxAttempts = Math.max(count * 35, 180);
   let attempts = 0;
 
   while (results.length < count && attempts < maxAttempts) {
-    const factory = factories[attempts % factories.length];
+    const item = orderedPool[attempts % orderedPool.length];
     attempts++;
 
-    const draft = factory(difficulty);
-    const normalized = draft.question_latex.replace(/\s+/g, " ").trim();
-    if (seenPrompts.has(normalized) && attempts < count * 8) {
+    const draft = item.factory(difficulty);
+    const normalized = draft.question_latex
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+
+    // Strict uniqueness: NEVER allow duplicate stems in the same mock test
+    if (seenPrompts.has(normalized)) {
       continue;
     }
     seenPrompts.add(normalized);
 
-    const matchedChap =
-      chapterNames.find((c) => c.toLowerCase() === draft.chapter_name.toLowerCase()) ??
-      (chapterNames.length > 0 ? pick(chapterNames) : draft.chapter_name);
+    // Keep the authentic chapter name (matching user's selected chapter label when matched)
+    const displayChap = hasChapterFilter
+      ? chapterNames.find((c) => factoryMatchesRequestedChapters(draft.chapter_name, [c])) ??
+        draft.chapter_name
+      : draft.chapter_name;
 
     results.push({
       id: `local_${subjectSlug}_${currentYear}_${results.length}_${Math.random()
@@ -1110,7 +1450,7 @@ export function generateProceduralQuestions(params: ProceduralParams): MockQuest
         .slice(2, 8)}`,
       subject_slug: subjectSlug,
       subject_name: subjectName,
-      chapter_name: matchedChap,
+      chapter_name: displayChap,
       question_type: draft.question_type,
       question_latex: draft.question_latex,
       options: draft.options,
@@ -1119,7 +1459,7 @@ export function generateProceduralQuestions(params: ProceduralParams): MockQuest
       hint_latex: draft.hint_latex,
       difficulty: draft.difficulty,
       year: currentYear,
-      shift: "VIRTUS Local Engine",
+      shift: "VIRTUS Smart Engine",
     });
   }
 
