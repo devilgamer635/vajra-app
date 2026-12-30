@@ -52,62 +52,62 @@ const STUDIO_THEMES: Record<ThemeKey, StudioTheme> = {
   minimal_zen: {
     key: "minimal_zen",
     name: "Minimal Zen",
-    tagline: "Crisp daylight calm",
-    stageBg: "from-slate-50 via-white to-indigo-50/70 border-slate-200",
-    orbA: "bg-sky-200/50",
-    orbB: "bg-indigo-200/45",
-    ringStroke: "#4f46e5",
-    ringTrack: "#e2e8f0",
-    accentBtn: "bg-indigo-600 hover:bg-indigo-700 text-white",
-    textPrimary: "text-slate-900",
-    textSecondary: "text-slate-600",
-    chipClass: "border-slate-200 bg-white/85 text-slate-700",
-    swatch: "from-slate-100 to-indigo-200",
+    tagline: "Crisp obsidian calm",
+    stageBg: "from-[#090f1d] via-[#0b1324] to-[#111c36] border-slate-800",
+    orbA: "bg-sky-500/20",
+    orbB: "bg-indigo-500/20",
+    ringStroke: "#38bdf8",
+    ringTrack: "#1e293b",
+    accentBtn: "bg-cyan-500 hover:bg-cyan-400 text-white",
+    textPrimary: "text-white",
+    textSecondary: "text-slate-300",
+    chipClass: "border-white/10 bg-[#070b14]/80 text-slate-200",
+    swatch: "from-slate-800 to-sky-500",
   },
   aurora_flow: {
     key: "aurora_flow",
     name: "Aurora Flow",
-    tagline: "Teal & violet drift",
-    stageBg: "from-emerald-50 via-cyan-50/80 to-violet-100/75 border-cyan-200",
-    orbA: "bg-teal-300/45",
-    orbB: "bg-violet-300/45",
-    ringStroke: "#0d9488",
-    ringTrack: "#ccfbf1",
-    accentBtn: "bg-teal-600 hover:bg-teal-700 text-white",
-    textPrimary: "text-slate-900",
-    textSecondary: "text-teal-900/75",
-    chipClass: "border-teal-200 bg-white/85 text-teal-800",
-    swatch: "from-emerald-200 via-cyan-200 to-violet-200",
+    tagline: "Teal & violet night",
+    stageBg: "from-[#07161b] via-[#0b1628] to-[#16102d] border-cyan-500/30",
+    orbA: "bg-teal-500/20",
+    orbB: "bg-violet-500/25",
+    ringStroke: "#2dd4bf",
+    ringTrack: "#164e63",
+    accentBtn: "bg-teal-400 hover:bg-teal-300 text-white",
+    textPrimary: "text-white",
+    textSecondary: "text-teal-200/80",
+    chipClass: "border-teal-400/25 bg-[#070b14]/80 text-teal-200",
+    swatch: "from-emerald-600 via-cyan-500 to-violet-600",
   },
   sunrise_focus: {
     key: "sunrise_focus",
-    name: "Sunrise Focus",
-    tagline: "Warm amber energy",
-    stageBg: "from-amber-50 via-orange-50/80 to-rose-100/75 border-amber-200",
-    orbA: "bg-amber-300/50",
-    orbB: "bg-rose-300/45",
-    ringStroke: "#ea580c",
-    ringTrack: "#ffedd5",
-    accentBtn: "bg-orange-600 hover:bg-orange-700 text-white",
-    textPrimary: "text-slate-900",
-    textSecondary: "text-orange-900/75",
-    chipClass: "border-amber-200 bg-white/85 text-amber-900",
-    swatch: "from-amber-200 via-orange-200 to-rose-200",
+    name: "Amber Dusk",
+    tagline: "Warm ember energy",
+    stageBg: "from-[#1a1008] via-[#1b1116] to-[#1f0f1c] border-amber-500/30",
+    orbA: "bg-amber-500/20",
+    orbB: "bg-rose-500/20",
+    ringStroke: "#fb923c",
+    ringTrack: "#431407",
+    accentBtn: "bg-amber-500 hover:bg-amber-400 text-white",
+    textPrimary: "text-white",
+    textSecondary: "text-amber-200/80",
+    chipClass: "border-amber-400/25 bg-[#070b14]/80 text-amber-200",
+    swatch: "from-amber-500 via-orange-500 to-rose-600",
   },
   deep_focus: {
     key: "deep_focus",
-    name: "Deep Focus",
-    tagline: "Rich cobalt concentration",
-    stageBg: "from-indigo-100 via-blue-100/90 to-sky-100 border-indigo-300",
-    orbA: "bg-indigo-400/35",
-    orbB: "bg-sky-400/35",
-    ringStroke: "#1d4ed8",
-    ringTrack: "#c7d2fe",
-    accentBtn: "bg-blue-700 hover:bg-blue-800 text-white",
-    textPrimary: "text-slate-950",
-    textSecondary: "text-indigo-950/75",
-    chipClass: "border-indigo-300 bg-white/85 text-indigo-900",
-    swatch: "from-indigo-300 via-blue-300 to-sky-300",
+    name: "Deep Cobalt",
+    tagline: "Midnight concentration",
+    stageBg: "from-[#080d24] via-[#0c1638] to-[#081b33] border-indigo-500/35",
+    orbA: "bg-indigo-500/25",
+    orbB: "bg-blue-500/25",
+    ringStroke: "#60a5fa",
+    ringTrack: "#1e1b4b",
+    accentBtn: "bg-indigo-500 hover:bg-indigo-400 text-white",
+    textPrimary: "text-white",
+    textSecondary: "text-indigo-200/80",
+    chipClass: "border-indigo-400/30 bg-[#070b14]/80 text-indigo-200",
+    swatch: "from-indigo-600 via-blue-600 to-sky-500",
   },
 };
 
@@ -334,22 +334,22 @@ function FocusStudioContent() {
             <div>
               <Link
                 href="/study-corner"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
               </Link>
-              <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
                 Focus &amp; Pomodoro Studio
               </h1>
-              <p className="mt-0.5 text-xs sm:text-sm text-slate-600">
+              <p className="mt-0.5 text-xs sm:text-sm text-slate-300">
                 Immersive focus environment directly linked to your Plan &amp; Conquer chapters and scheduled tasks.
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700">
+              <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3 py-1.5 text-xs font-bold text-indigo-300">
                 Today: {todayTotalMins}m
               </div>
-              <div className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700">
+              <div className="rounded-xl border border-slate-800 bg-[#0b1324] px-3 py-1.5 text-xs font-semibold text-slate-200">
                 Total: {Math.round((allTimeMins / 60) * 10) / 10}h
               </div>
             </div>
@@ -360,7 +360,7 @@ function FocusStudioContent() {
       )}
 
       {statusNote && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-200">
           <span className="inline-flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             {statusNote}
@@ -368,7 +368,7 @@ function FocusStudioContent() {
           <button
             type="button"
             onClick={() => setStatusNote(null)}
-            className="text-emerald-700 hover:underline"
+            className="text-emerald-300 hover:underline"
           >
             Dismiss
           </button>
@@ -399,7 +399,7 @@ function FocusStudioContent() {
           <div className="relative z-10 flex flex-col items-center space-y-6">
             {/* Top Controls */}
             <div className="flex w-full items-center justify-between gap-2">
-              <div className="inline-flex rounded-xl border border-white/70 bg-white/80 p-1 backdrop-blur">
+              <div className="inline-flex rounded-xl border border-white/10 bg-[#070b14]/80 p-1 backdrop-blur">
                 {(["focus", "break"] as const).map((p) => (
                   <button
                     key={p}
@@ -411,8 +411,8 @@ function FocusStudioContent() {
                     }}
                     className={
                       phase === p
-                        ? "rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white capitalize"
-                        : "rounded-lg px-3 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 capitalize"
+                        ? "rounded-lg bg-cyan-500/20 border border-cyan-400/40 px-3 py-1 text-xs font-bold text-cyan-200 capitalize"
+                        : "rounded-lg px-3 py-1 text-xs font-semibold text-slate-300 hover:text-white capitalize"
                     }
                   >
                     {p === "focus" ? "Focus Block" : "Recovery Break"}
@@ -442,7 +442,7 @@ function FocusStudioContent() {
 
             {/* Active Linked Chapter / Task Pill */}
             <div className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold backdrop-blur ${theme.chipClass}`}>
-              <Target className="h-3.5 w-3.5 text-indigo-600" />
+              <Target className="h-3.5 w-3.5 text-indigo-400" />
               <span className="max-w-[260px] truncate">
                 {selectedTask
                   ? selectedTask.title
@@ -510,7 +510,7 @@ function FocusStudioContent() {
                 <button
                   type="button"
                   onClick={handleLogElapsedNow}
-                  className="inline-flex items-center gap-1.5 rounded-2xl border border-emerald-300 bg-emerald-50/90 px-4 py-3.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                  className="inline-flex items-center gap-1.5 rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
                 >
                   <CheckCircle2 className="h-4 w-4" /> Log Elapsed
                 </button>
@@ -532,13 +532,13 @@ function FocusStudioContent() {
                       onClick={() => setThemeKey(t.key)}
                       className={
                         active
-                          ? "flex items-center gap-2 rounded-xl border-2 border-indigo-600 bg-white px-2.5 py-2 text-left shadow-sm"
-                          : "flex items-center gap-2 rounded-xl border border-white/70 bg-white/70 px-2.5 py-2 text-left hover:bg-white"
+                          ? "flex items-center gap-2 rounded-xl border-2 border-cyan-400 bg-[#070b14] px-2.5 py-2 text-left shadow-sm"
+                          : "flex items-center gap-2 rounded-xl border border-white/10 bg-[#070b14]/70 px-2.5 py-2 text-left hover:bg-[#070b14]"
                       }
                     >
-                      <span className={`h-5 w-5 shrink-0 rounded-full bg-gradient-to-br border border-slate-200 ${t.swatch}`} />
+                      <span className={`h-5 w-5 shrink-0 rounded-full bg-gradient-to-br border border-slate-800 ${t.swatch}`} />
                       <span className="min-w-0">
-                        <span className="block truncate text-[11px] font-bold text-slate-900">{t.name}</span>
+                        <span className="block truncate text-[11px] font-bold text-white">{t.name}</span>
                         <span className="block truncate text-[9px] text-slate-500">{t.tagline}</span>
                       </span>
                     </button>
@@ -553,9 +553,9 @@ function FocusStudioContent() {
         {!zenFullscreen && (
           <div className="lg:col-span-5 space-y-4">
             {/* Interval Presets */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-              <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                <Clock className="h-4 w-4 text-indigo-600" /> Focus Intervals
+            <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-5 shadow-sm space-y-3">
+              <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
+                <Clock className="h-4 w-4 text-indigo-400" /> Focus Intervals
               </h2>
               <div className="grid grid-cols-2 gap-2">
                 {PRESETS.map((p) => {
@@ -567,11 +567,11 @@ function FocusStudioContent() {
                       onClick={() => applyPreset(p.id, p.focus, p.brk)}
                       className={
                         active
-                          ? "rounded-xl border-2 border-indigo-600 bg-indigo-50/70 p-3 text-left"
-                          : "rounded-xl border border-slate-200 bg-slate-50 p-3 text-left hover:border-indigo-300"
+                          ? "rounded-xl border-2 border-indigo-600 bg-indigo-500/15 p-3 text-left"
+                          : "rounded-xl border border-slate-800 bg-[#070b14]/80 p-3 text-left hover:border-indigo-400/50"
                       }
                     >
-                      <p className="text-sm font-bold text-slate-900">{p.label}</p>
+                      <p className="text-sm font-bold text-white">{p.label}</p>
                       <p className="text-[11px] text-slate-500">{p.desc}</p>
                     </button>
                   );
@@ -592,7 +592,7 @@ function FocusStudioContent() {
                         setFocusMins(v);
                         if (phase === "focus" && !running) setSecondsLeft(v * 60);
                       }}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900"
+                      className="w-full rounded-xl border border-slate-800 bg-[#070b14]/80 px-3 py-2 text-xs font-bold text-white"
                     />
                   </div>
                   <div className="space-y-1">
@@ -607,7 +607,7 @@ function FocusStudioContent() {
                         setBreakMins(v);
                         if (phase === "break" && !running) setSecondsLeft(v * 60);
                       }}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-900"
+                      className="w-full rounded-xl border border-slate-800 bg-[#070b14]/80 px-3 py-2 text-xs font-bold text-white"
                     />
                   </div>
                 </div>
@@ -615,9 +615,9 @@ function FocusStudioContent() {
             </div>
 
             {/* Link Session to Plan & Conquer */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-              <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                <Sparkles className="h-4 w-4 text-indigo-600" /> Credit Minutes to Plan &amp; Conquer
+            <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-5 shadow-sm space-y-3">
+              <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
+                <Sparkles className="h-4 w-4 text-indigo-400" /> Credit Minutes to Plan &amp; Conquer
               </h2>
 
               <div className="space-y-1">
@@ -630,7 +630,7 @@ function FocusStudioContent() {
                     const found = tasks.find((t) => t.id === tid);
                     if (found?.chapter_slug) setSelectedChapterSlug(found.chapter_slug);
                   }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900"
+                  className="w-full rounded-xl border border-slate-800 bg-[#070b14]/80 px-3 py-2 text-xs font-medium text-white"
                 >
                   <option value="">No specific task selected</option>
                   {tasks.map((t) => (
@@ -646,7 +646,7 @@ function FocusStudioContent() {
                 <select
                   value={selectedChapterSlug}
                   onChange={(e) => setSelectedChapterSlug(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-900"
+                  className="w-full rounded-xl border border-slate-800 bg-[#070b14]/80 px-3 py-2 text-xs font-medium text-white"
                 >
                   <option value="">General Study (All Subjects)</option>
                   {chapters.map((ch) => (
@@ -661,7 +661,7 @@ function FocusStudioContent() {
                 <button
                   type="button"
                   onClick={handleCompleteLinkedTask}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> Mark Linked Task Complete
                 </button>
@@ -669,9 +669,9 @@ function FocusStudioContent() {
             </div>
 
             {/* Recent Logged Focus Sessions */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-5 shadow-sm space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                <h2 className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
                   <Flame className="h-4 w-4 text-amber-500" /> Recent Focus Logs
                 </h2>
                 <span className="text-[11px] font-semibold text-slate-500">{sessions.length} logged</span>
@@ -687,10 +687,10 @@ function FocusStudioContent() {
                     return (
                       <div
                         key={s.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-800/80 bg-[#070b14]/80 px-3 py-2 text-xs"
                       >
                         <div className="min-w-0">
-                          <p className="font-semibold text-slate-800 truncate">
+                          <p className="font-semibold text-slate-100 truncate">
                             {ch ? ch.title : "Deep Focus Block"}
                           </p>
                           <p className="text-[10px] text-slate-500">
@@ -702,7 +702,7 @@ function FocusStudioContent() {
                             })}
                           </p>
                         </div>
-                        <span className="shrink-0 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700">
+                        <span className="shrink-0 rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-[11px] font-bold text-indigo-300">
                           +{s.duration_minutes}m
                         </span>
                       </div>
@@ -723,7 +723,7 @@ export default function FocusTimerPage() {
     <Suspense
       fallback={
         <div className="mx-auto max-w-6xl px-4 py-10">
-          <div className="h-64 rounded-3xl border border-slate-200 bg-white animate-pulse" />
+          <div className="h-64 rounded-3xl border border-slate-800 bg-[#0b1324] animate-pulse" />
         </div>
       }
     >

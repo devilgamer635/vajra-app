@@ -52,11 +52,11 @@ type StageKey = keyof SyllabusStages;
 type StatusFilter = "all" | "weak" | "overdue" | "in_progress" | "completed";
 
 const STAGES: Array<{ key: StageKey; label: string; short: string; active: string }> = [
-  { key: "theory", label: "Theory", short: "Theory", active: "border-sky-300 bg-sky-50 text-sky-700" },
-  { key: "practice", label: "Practice", short: "Prac", active: "border-indigo-300 bg-indigo-50 text-indigo-700" },
-  { key: "pyqs", label: "PYQs", short: "PYQs", active: "border-amber-300 bg-amber-50 text-amber-700" },
-  { key: "test", label: "Mock Test", short: "Test", active: "border-emerald-300 bg-emerald-50 text-emerald-700" },
-  { key: "revision", label: "Revision", short: "Rev", active: "border-purple-300 bg-purple-50 text-purple-700" },
+  { key: "theory", label: "Theory", short: "Theory", active: "border-sky-400/40 bg-sky-500/15 text-sky-300" },
+  { key: "practice", label: "Practice", short: "Prac", active: "border-indigo-400/40 bg-indigo-500/15 text-indigo-300" },
+  { key: "pyqs", label: "PYQs", short: "PYQs", active: "border-amber-400/40 bg-amber-500/15 text-amber-300" },
+  { key: "test", label: "Mock Test", short: "Test", active: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300" },
+  { key: "revision", label: "Revision", short: "Rev", active: "border-purple-400/40 bg-purple-500/15 text-purple-300" },
 ];
 
 export default function GlobalSyllabusTrackerPage() {
@@ -289,33 +289,33 @@ export default function GlobalSyllabusTrackerPage() {
         <div>
           <Link
             href="/study-corner"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
           </Link>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
             Global Syllabus Tracker
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
             Central nervous system syncing Flashcards, Short Notes, Mind Maps, PYQs, Mocks &amp; Spaced Repetition.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/study-corner/flashcards"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
           >
             <Layers className="h-3.5 w-3.5" /> Flashcards
           </Link>
           <Link
             href="/study-corner/notes"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25"
           >
             <StickyNote className="h-3.5 w-3.5" /> Short Notes
           </Link>
           <Link
             href="/pyq"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-100"
           >
             <Sparkles className="h-3.5 w-3.5" /> PYQ Arena
           </Link>
@@ -326,55 +326,55 @@ export default function GlobalSyllabusTrackerPage() {
 
       {/* 5-Pillar Global Mastery KPI Bar */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-white p-3.5 shadow-sm">
-          <p className="text-[11px] font-semibold text-indigo-700">Global Mastery</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{summary.overallPct}%</p>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
+        <div className="rounded-2xl border border-indigo-400/30 bg-gradient-to-br from-indigo-500/15 to-white p-3.5 shadow-sm">
+          <p className="text-[11px] font-semibold text-indigo-300">Global Mastery</p>
+          <p className="mt-1 text-2xl font-bold text-white">{summary.overallPct}%</p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-indigo-500/20">
             <div className="h-full rounded-full bg-indigo-600" style={{ width: `${summary.overallPct}%` }} />
           </div>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-3.5 shadow-sm">
           <p className="text-[11px] font-medium text-slate-500">Flashcards</p>
           <p className="mt-1 text-xl font-bold text-amber-600">{summary.flashPct}%</p>
           <p className="text-[10px] text-slate-500">Vault mastery</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-3.5 shadow-sm">
           <p className="text-[11px] font-medium text-slate-500">Short Notes</p>
           <p className="mt-1 text-xl font-bold text-emerald-600">{summary.notesPct}%</p>
           <p className="text-[10px] text-slate-500">Checked topics</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-3.5 shadow-sm">
           <p className="text-[11px] font-medium text-slate-500">Mind Maps</p>
           <p className="mt-1 text-xl font-bold text-cyan-600">{summary.mapsPct}%</p>
           <p className="text-[10px] text-slate-500">Visual maps</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-3.5 shadow-sm">
           <p className="text-[11px] font-medium text-slate-500">PYQ Mastery</p>
           <p className="mt-1 text-xl font-bold text-sky-600">{summary.pyqPct}%</p>
           <p className="text-[10px] text-slate-500">Solved &amp; accuracy</p>
         </div>
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3.5 shadow-sm">
-          <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-700">
+        <div className="rounded-2xl border border-rose-400/30 bg-rose-500/15 p-3.5 shadow-sm">
+          <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-300">
             <BellRing className="h-3 w-3" /> Revision Alerts
           </p>
-          <p className="mt-1 text-xl font-bold text-rose-700">{summary.overdue}</p>
+          <p className="mt-1 text-xl font-bold text-rose-300">{summary.overdue}</p>
           <p className="text-[10px] text-rose-600">{summary.weakCount} priority weak</p>
         </div>
       </div>
 
       {/* Priority & Weakness Detector */}
       {!loading && priorityChapters.length > 0 && (
-        <section className="rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50/80 via-white to-rose-50/60 p-4 sm:p-5 shadow-sm space-y-3">
+        <section className="rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/15 via-white to-rose-500/10 p-4 sm:p-5 shadow-sm space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm">
                 <AlertTriangle className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-sm sm:text-base font-bold text-slate-900">
+                <h2 className="text-sm sm:text-base font-bold text-white">
                   Priority &amp; Weakness Detector
                 </h2>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-[11px] text-slate-300">
                   High-weightage chapters with low mastery, weak PYQ accuracy, or 7/14/30-day overdue revision.
                 </p>
               </div>
@@ -382,7 +382,7 @@ export default function GlobalSyllabusTrackerPage() {
             <button
               type="button"
               onClick={() => setStatusFilter((f) => (f === "weak" ? "all" : "weak"))}
-              className="rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50"
+              className="rounded-xl border border-amber-400/40 bg-[#0b1324] px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
             >
               {statusFilter === "weak" ? "Show All Chapters" : `Filter All ${summary.weakCount} Priority`}
             </button>
@@ -392,16 +392,16 @@ export default function GlobalSyllabusTrackerPage() {
             {priorityChapters.map(({ ch, bd }) => (
               <div
                 key={ch.slug}
-                className="flex flex-col justify-between rounded-xl border border-amber-200/80 bg-white p-3.5 shadow-sm space-y-2.5"
+                className="flex flex-col justify-between rounded-xl border border-amber-200/80 bg-[#0b1324] p-3.5 shadow-sm space-y-2.5"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                    <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-200">
                       {ch.subject} · {ch.weightage_tag}
                     </span>
                     <span className="text-xs font-bold text-rose-600">{bd.overallPct}%</span>
                   </div>
-                  <p className="mt-1.5 text-sm font-semibold text-slate-900 line-clamp-1">{ch.title}</p>
+                  <p className="mt-1.5 text-sm font-semibold text-white line-clamp-1">{ch.title}</p>
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     {bd.revisionAlert === "due_30d"
                       ? `Overdue ${bd.daysSinceRevision}d (30-day cycle)`
@@ -422,7 +422,7 @@ export default function GlobalSyllabusTrackerPage() {
                   </button>
                   <Link
                     href={`/study-corner/schedule?chapter=${encodeURIComponent(ch.slug)}`}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-800 bg-[#070b14]/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800"
                   >
                     <CalendarPlus className="h-3 w-3" /> Schedule
                   </Link>
@@ -434,13 +434,13 @@ export default function GlobalSyllabusTrackerPage() {
       )}
 
       {loadError && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs sm:text-sm text-rose-700">
+        <div className="rounded-2xl border border-rose-400/30 bg-rose-500/15 p-4 text-xs sm:text-sm text-rose-300">
           {loadError}
         </div>
       )}
 
       {/* Filter Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+      <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-4 shadow-sm space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-1.5">
             {(["physics", "chemistry", "mathematics", "all"] as const).map((sub) => (
@@ -451,7 +451,7 @@ export default function GlobalSyllabusTrackerPage() {
                 className={
                   selectedSubject === sub
                     ? "rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white capitalize shadow-sm"
-                    : "rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 capitalize"
+                    : "rounded-xl border border-slate-800 bg-[#070b14]/80 px-3.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 capitalize"
                 }
               >
                 {sub}
@@ -465,7 +465,7 @@ export default function GlobalSyllabusTrackerPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search chapter..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-800 bg-[#070b14]/80 py-2 pl-9 pr-3 text-xs text-white placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
             />
           </div>
         </div>
@@ -480,7 +480,7 @@ export default function GlobalSyllabusTrackerPage() {
                 className={
                   selectedClass === cls
                     ? "rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-white"
-                    : "rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                    : "rounded-xl border border-slate-800 bg-[#070b14]/80 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
                 }
               >
                 {cls === "all" ? "All Classes" : `Class ${cls}`}
@@ -504,7 +504,7 @@ export default function GlobalSyllabusTrackerPage() {
                 className={
                   statusFilter === st.id
                     ? "rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
-                    : "rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                    : "rounded-xl border border-slate-800 bg-[#070b14]/80 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
                 }
               >
                 {st.label}
@@ -518,7 +518,7 @@ export default function GlobalSyllabusTrackerPage() {
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="h-36 rounded-2xl border border-slate-200 bg-white animate-pulse" />
+            <div key={i} className="h-36 rounded-2xl border border-slate-800 bg-[#0b1324] animate-pulse" />
           ))}
         </div>
       ) : (
@@ -530,11 +530,11 @@ export default function GlobalSyllabusTrackerPage() {
 
             const revBadge =
               bd.revisionAlert === "due_30d"
-                ? { text: `Revise Now (${bd.daysSinceRevision}d · 30d alert)`, cls: "bg-rose-100 text-rose-700 border-rose-200" }
+                ? { text: `Revise Now (${bd.daysSinceRevision}d · 30d alert)`, cls: "bg-rose-500/20 text-rose-300 border-rose-400/30" }
                 : bd.revisionAlert === "due_14d"
-                  ? { text: `Due (${bd.daysSinceRevision}d · 14d alert)`, cls: "bg-amber-100 text-amber-800 border-amber-200" }
+                  ? { text: `Due (${bd.daysSinceRevision}d · 14d alert)`, cls: "bg-amber-500/20 text-amber-200 border-amber-400/30" }
                   : bd.revisionAlert === "due_7d"
-                    ? { text: `7-Day Review (${bd.daysSinceRevision}d)`, cls: "bg-sky-100 text-sky-700 border-sky-200" }
+                    ? { text: `7-Day Review (${bd.daysSinceRevision}d)`, cls: "bg-sky-500/20 text-sky-300 border-sky-400/30" }
                     : null;
 
             return (
@@ -542,21 +542,21 @@ export default function GlobalSyllabusTrackerPage() {
                 key={ch.slug}
                 className={
                   bd.overallPct >= 85
-                    ? "rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50/50 to-white p-4 sm:p-5 shadow-sm space-y-3.5"
-                    : "rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm hover:border-indigo-200 transition space-y-3.5"
+                    ? "rounded-2xl border border-emerald-400/30 bg-gradient-to-r from-emerald-500/15 to-white p-4 sm:p-5 shadow-sm space-y-3.5"
+                    : "rounded-2xl border border-slate-800 bg-[#0b1324] p-4 sm:p-5 shadow-sm hover:border-indigo-200 transition space-y-3.5"
                 }
               >
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-600">
+                      <span className="rounded-full border border-slate-800 bg-[#070b14]/80 px-2.5 py-0.5 text-[10px] font-bold uppercase text-slate-300">
                         {ch.subject} · Class {ch.class_level} · Ch. {ch.chapter_number}
                       </span>
-                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-700">
+                      <span className="rounded-full border border-amber-400/30 bg-amber-500/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
                         {ch.weightage_tag}
                       </span>
                       {bd.isWeakPriority && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/30 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-300">
                           <Flame className="h-3 w-3" /> Priority Focus
                         </span>
                       )}
@@ -566,17 +566,17 @@ export default function GlobalSyllabusTrackerPage() {
                         </span>
                       )}
                     </div>
-                    <h2 className="text-base sm:text-lg font-bold text-slate-900">{ch.title}</h2>
+                    <h2 className="text-base sm:text-lg font-bold text-white">{ch.title}</h2>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
                       <span>
-                        Mastery: <strong className="text-indigo-700">{bd.overallPct}%</strong>
+                        Mastery: <strong className="text-indigo-300">{bd.overallPct}%</strong>
                       </span>
                       <span>
-                        Logged: <strong className="text-slate-700">{Math.round((bd.studyMinutes / 60) * 10) / 10}h</strong>
+                        Logged: <strong className="text-slate-200">{Math.round((bd.studyMinutes / 60) * 10) / 10}h</strong>
                       </span>
                       {bd.pyqSolved > 0 && (
                         <span>
-                          PYQs: <strong className="text-sky-700">{bd.pyqSolved} ({bd.pyqAccuracyPct}% acc)</strong>
+                          PYQs: <strong className="text-sky-300">{bd.pyqSolved} ({bd.pyqAccuracyPct}% acc)</strong>
                         </span>
                       )}
                       {ch.ncert_pdf_url && (
@@ -584,7 +584,7 @@ export default function GlobalSyllabusTrackerPage() {
                           href={ch.ncert_pdf_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-medium text-indigo-600 hover:underline"
+                          className="inline-flex items-center gap-1 font-medium text-indigo-400 hover:underline"
                         >
                           NCERT PDF <ExternalLink className="h-3 w-3" />
                         </a>
@@ -596,7 +596,7 @@ export default function GlobalSyllabusTrackerPage() {
                     <button
                       type="button"
                       onClick={() => markRevisedToday(ch)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                      className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
                     >
                       <CheckCircle2 className="h-3 w-3" /> Revised Today
                     </button>
@@ -605,15 +605,15 @@ export default function GlobalSyllabusTrackerPage() {
                       onClick={() => toggleMindMap(ch)}
                       className={
                         prog?.mindmap_reviewed
-                          ? "inline-flex items-center gap-1 rounded-xl border border-cyan-300 bg-cyan-50 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-800"
-                          : "inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:border-cyan-300"
+                          ? "inline-flex items-center gap-1 rounded-xl border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-cyan-200"
+                          : "inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#070b14]/80 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:border-cyan-300"
                       }
                     >
                       <Network className="h-3 w-3" /> {prog?.mindmap_reviewed ? "Map Done" : "Mind Map"}
                     </button>
                     <Link
                       href={`/study-corner/timer?chapter=${encodeURIComponent(ch.slug)}`}
-                      className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                      className="inline-flex items-center gap-1 rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-300 hover:bg-indigo-500/25"
                     >
                       <Timer className="h-3 w-3" /> Focus
                     </Link>
@@ -621,7 +621,7 @@ export default function GlobalSyllabusTrackerPage() {
                       type="button"
                       onClick={() => resetChapter(ch)}
                       aria-label={`Reset ${ch.title}`}
-                      className="rounded-xl border border-slate-200 bg-slate-50 p-1.5 text-slate-500 hover:border-rose-300 hover:text-rose-600"
+                      className="rounded-xl border border-slate-800 bg-[#070b14]/80 p-1.5 text-slate-500 hover:border-rose-300 hover:text-rose-600"
                     >
                       <RotateCcw className="h-3.5 w-3.5" />
                     </button>
@@ -639,13 +639,13 @@ export default function GlobalSyllabusTrackerPage() {
                   ].map((pillar) => (
                     <div
                       key={pillar.label}
-                      className="rounded-xl border border-slate-100 bg-slate-50/80 px-2.5 py-2"
+                      className="rounded-xl border border-slate-800/80 bg-[#070b14]/80 px-2.5 py-2"
                     >
-                      <div className="flex items-center justify-between text-[10px] font-semibold text-slate-600">
+                      <div className="flex items-center justify-between text-[10px] font-semibold text-slate-300">
                         <span>{pillar.label}</span>
-                        <span className="text-slate-900">{pillar.pct}%</span>
+                        <span className="text-white">{pillar.pct}%</span>
                       </div>
-                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800/80">
                         <div
                           className={`h-full rounded-full transition-all ${pillar.bar}`}
                           style={{ width: `${pillar.pct}%` }}
@@ -667,7 +667,7 @@ export default function GlobalSyllabusTrackerPage() {
                         className={
                           checked
                             ? `flex flex-col sm:flex-row items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-[10px] sm:text-xs font-semibold ${stage.active}`
-                            : "flex flex-col sm:flex-row items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-1.5 py-2 text-[10px] sm:text-xs font-medium text-slate-500 hover:border-slate-300 hover:text-slate-800"
+                            : "flex flex-col sm:flex-row items-center justify-center gap-1 rounded-xl border border-slate-800 bg-[#070b14]/80 px-1.5 py-2 text-[10px] sm:text-xs font-medium text-slate-500 hover:border-slate-600 hover:text-slate-100"
                         }
                       >
                         <Check className={checked ? "h-3 w-3 shrink-0 opacity-100" : "h-3 w-3 shrink-0 opacity-25"} />
@@ -681,9 +681,9 @@ export default function GlobalSyllabusTrackerPage() {
             );
           })}
           {filteredChapters.length === 0 && (
-            <div className="rounded-2xl border border-slate-200 bg-white py-12 text-center">
+            <div className="rounded-2xl border border-slate-800 bg-[#0b1324] py-12 text-center">
               <Target className="mx-auto h-8 w-8 text-slate-300" />
-              <p className="mt-2 text-sm font-medium text-slate-600">No chapters match your active filters.</p>
+              <p className="mt-2 text-sm font-medium text-slate-300">No chapters match your active filters.</p>
             </div>
           )}
         </div>

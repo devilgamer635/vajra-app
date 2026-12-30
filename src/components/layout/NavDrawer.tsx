@@ -20,6 +20,9 @@ import {
   ChevronRight,
   ChevronDown,
   TrendingUp,
+  Target,
+  Globe,
+  BellRing,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { VajraLogo } from "@/components/ui/VajraLogo";
@@ -87,14 +90,44 @@ const NAV_ITEMS: NavItem[] = [
     icon: Library,
     children: [
       { href: "/study-corner", label: "Study Hub" },
-      { href: "/practice", label: "Community (NETWORK)" },
       { href: "/study-corner/flashcards", label: "Flashcards" },
       { href: "/study-corner/notes", label: "Short Notes" },
-      { href: "/study-corner/syllabus", label: "Syllabus Matrix" },
+      { href: "/study-corner/mind-maps", label: "Mind Maps" },
       { href: "/study-corner/mistake-log", label: "Mistake Log" },
-      { href: "/study-corner/schedule", label: "Study Schedule" },
-      { href: "/study-corner/books", label: "Reference Books" },
-      { href: "/study-corner/faculty", label: "Faculty & Trio" },
+      { href: "/study-corner/ncert", label: "NCERT" },
+    ],
+  },
+  {
+    href: "/study-corner/plan-and-conquer",
+    label: "Plan & Conquer",
+    icon: Target,
+    children: [
+      { href: "/study-corner/plan-and-conquer", label: "Plan & Conquer Hub" },
+      { href: "/study-corner/syllabus", label: "Syllabus Tracker" },
+      { href: "/study-corner/schedule", label: "Schedule" },
+      { href: "/study-corner/routine", label: "24h Routine" },
+      { href: "/study-corner/timer", label: "Focus Mode" },
+    ],
+  },
+  {
+    href: "/study-corner/world",
+    label: "World",
+    icon: Globe,
+    children: [
+      { href: "/study-corner/world", label: "World Hub" },
+      { href: "/study-corner/books", label: "Books" },
+      { href: "/study-corner/faculty", label: "Faculty" },
+      { href: "/study-corner/mentors", label: "Mentors" },
+      { href: "/study-corner/coaching", label: "Coaching" },
+    ],
+  },
+  {
+    href: "/study-corner/updates",
+    label: "Exam Alerts",
+    icon: BellRing,
+    children: [
+      { href: "/study-corner/updates", label: "Exam Alerts & Updates" },
+      { href: "/study-corner/exam-guide", label: "Exam Guide" },
     ],
   },
   ...(ENABLE_STRIKE_AI
@@ -106,7 +139,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: MessageSquare,
     children: [
       { href: "/connect", label: "Direct Chats & Groups" },
-      { href: "/practice", label: "Community Feed" },
+      { href: "/practice", label: "Community & Peer Q&A" },
     ],
   },
   {
@@ -130,6 +163,17 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
 
   const toggleExpand = (href: string) => {
     setExpanded((prev) => ({ ...prev, [href]: !prev[href] }));
+  };
+
+  const isItemActive = (item: NavItem) => {
+    if (pathname === item.href) return true;
+    if (item.children && item.children.length > 0) {
+      return item.children.some((c) => {
+        const base = c.href.split("#")[0];
+        return pathname === base || (base !== "/study-corner" && base !== "/home" && pathname.startsWith(base + "/"));
+      });
+    }
+    return item.href !== "/home" && item.href !== "/study-corner" && pathname.startsWith(item.href + "/");
   };
 
   const handleLogout = async () => {
@@ -203,9 +247,7 @@ export function NavDrawer({ open, onClose, profile }: NavDrawerProps) {
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const hasChildren = Boolean(item.children && item.children.length > 0);
-                const active =
-                  pathname === item.href ||
-                  (item.href !== "/home" && pathname.startsWith(item.href + "/"));
+                const active = isItemActive(item);
                 const isOpen = Boolean(expanded[item.href]);
 
                 return (

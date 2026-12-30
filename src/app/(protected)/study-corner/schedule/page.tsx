@@ -48,7 +48,7 @@ const TASK_TYPES: Array<{
     type: "watch_lecture",
     label: "Watch Lecture",
     defaultMinutes: 60,
-    badgeClass: "border-sky-200 bg-sky-50 text-sky-700",
+    badgeClass: "border-sky-400/30 bg-sky-500/15 text-sky-300",
     icon: Video,
     syncNote: "Syncs Theory stage",
   },
@@ -56,7 +56,7 @@ const TASK_TYPES: Array<{
     type: "theory_reading",
     label: "Theory Reading",
     defaultMinutes: 45,
-    badgeClass: "border-indigo-200 bg-indigo-50 text-indigo-700",
+    badgeClass: "border-indigo-400/30 bg-indigo-500/15 text-indigo-300",
     icon: BookOpen,
     syncNote: "Syncs Theory stage",
   },
@@ -64,7 +64,7 @@ const TASK_TYPES: Array<{
     type: "solve_pyqs",
     label: "Solve 30 PYQs",
     defaultMinutes: 60,
-    badgeClass: "border-amber-200 bg-amber-50 text-amber-800",
+    badgeClass: "border-amber-400/30 bg-amber-500/15 text-amber-200",
     icon: Sparkles,
     syncNote: "Syncs PYQs stage",
   },
@@ -72,7 +72,7 @@ const TASK_TYPES: Array<{
     type: "flashcard_drill",
     label: "Flashcard Drill",
     defaultMinutes: 25,
-    badgeClass: "border-purple-200 bg-purple-50 text-purple-700",
+    badgeClass: "border-purple-400/30 bg-purple-500/15 text-purple-300",
     icon: Layers,
     syncNote: "Syncs Revision stage",
   },
@@ -80,7 +80,7 @@ const TASK_TYPES: Array<{
     type: "error_log_review",
     label: "Error Log Review",
     defaultMinutes: 30,
-    badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
+    badgeClass: "border-rose-400/30 bg-rose-500/15 text-rose-300",
     icon: AlertCircle,
     syncNote: "Syncs Revision stage",
   },
@@ -88,7 +88,7 @@ const TASK_TYPES: Array<{
     type: "full_mock",
     label: "Full Mock",
     defaultMinutes: 180,
-    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    badgeClass: "border-emerald-400/30 bg-emerald-500/15 text-emerald-300",
     icon: FileCheck2,
     syncNote: "Syncs Mock Test stage",
   },
@@ -283,14 +283,14 @@ function ScheduleContent() {
         <div>
           <Link
             href="/study-corner"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
           </Link>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
             Deep Study Schedule Planner
           </h1>
-          <p className="mt-0.5 text-xs sm:text-sm text-slate-600">
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-300">
             Assign chapter-linked academic tasks. Completing tasks auto-updates your Syllabus Tracker and study hours.
           </p>
         </div>
@@ -302,7 +302,7 @@ function ScheduleContent() {
           className={
             overdueTasks.length > 0
               ? "inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-amber-600 disabled:opacity-50"
-              : "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-400 cursor-not-allowed"
+              : "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 bg-[#0b1324] px-4 py-2.5 text-xs font-semibold text-slate-400 cursor-not-allowed"
           }
         >
           <RefreshCw className={`h-3.5 w-3.5 ${rescheduling ? "animate-spin" : ""}`} />
@@ -313,7 +313,7 @@ function ScheduleContent() {
       <PlanConquerNav />
 
       {bannerMsg && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/15 px-4 py-3 text-xs font-semibold text-emerald-200">
           <span className="inline-flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
             {bannerMsg}
@@ -321,7 +321,7 @@ function ScheduleContent() {
           <button
             type="button"
             onClick={() => setBannerMsg(null)}
-            className="text-emerald-700 hover:underline"
+            className="text-emerald-300 hover:underline"
           >
             Dismiss
           </button>
@@ -330,21 +330,21 @@ function ScheduleContent() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-4 shadow-sm">
           <p className="text-[11px] font-medium text-slate-500">Selected Day Progress</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
+          <p className="mt-1 text-2xl font-bold text-white">
             {stats.dayDone}/{stats.dayTotal}
           </p>
           <p className="text-[10px] text-slate-500">tasks completed</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-4 shadow-sm">
           <p className="text-[11px] font-medium text-slate-500">Planned Load</p>
-          <p className="mt-1 text-2xl font-bold text-indigo-600">
+          <p className="mt-1 text-2xl font-bold text-indigo-400">
             {Math.round((stats.dayPlannedMins / 60) * 10) / 10}h
           </p>
           <p className="text-[10px] text-slate-500">{stats.dayPlannedMins} mins scheduled</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-4 shadow-sm">
           <p className="text-[11px] font-medium text-slate-500">Schedule Hours Logged</p>
           <p className="mt-1 text-2xl font-bold text-emerald-600">{stats.totalCompletedHrs}h</p>
           <p className="text-[10px] text-slate-500">synced to telemetry</p>
@@ -352,31 +352,31 @@ function ScheduleContent() {
         <div
           className={
             stats.overdueCount > 0
-              ? "rounded-2xl border border-amber-200 bg-amber-50/80 p-4 shadow-sm"
-              : "rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+              ? "rounded-2xl border border-amber-400/30 bg-amber-500/15 p-4 shadow-sm"
+              : "rounded-2xl border border-slate-800 bg-[#0b1324] p-4 shadow-sm"
           }
         >
-          <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+          <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
             <Flame className="h-3 w-3" /> Missed Backlog
           </p>
-          <p className="mt-1 text-2xl font-bold text-amber-800">{stats.overdueCount}</p>
-          <p className="text-[10px] text-amber-700">
+          <p className="mt-1 text-2xl font-bold text-amber-200">{stats.overdueCount}</p>
+          <p className="text-[10px] text-amber-300">
             {stats.overdueCount > 0 ? "1-click reschedule ready" : "Zero overdue tasks"}
           </p>
         </div>
       </div>
 
       {/* Date Strip + Picker */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+      <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-4 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <Calendar className="h-3.5 w-3.5 text-indigo-600" /> Select Study Date
+            <Calendar className="h-3.5 w-3.5 text-indigo-400" /> Select Study Date
           </p>
           <input
             type="date"
             value={selectedDate}
             onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            className="rounded-xl border border-slate-800 bg-[#070b14]/80 px-3 py-1.5 text-xs font-semibold text-slate-100 focus:border-indigo-500 focus:bg-white focus:outline-none"
           />
         </div>
         <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
@@ -395,7 +395,7 @@ function ScheduleContent() {
                 className={
                   active
                     ? "flex flex-col items-center rounded-xl border border-indigo-600 bg-indigo-600 px-1 py-2.5 text-white shadow-sm"
-                    : "flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 px-1 py-2.5 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/40"
+                    : "flex flex-col items-center rounded-xl border border-slate-800 bg-[#070b14]/80 px-1 py-2.5 text-slate-200 hover:border-indigo-400/50 hover:bg-indigo-50/40"
                 }
               >
                 <span className={`text-[10px] font-semibold ${active ? "text-indigo-100" : "text-slate-500"}`}>
@@ -410,8 +410,8 @@ function ScheduleContent() {
                     active
                       ? "bg-white/20 text-white"
                       : count > 0
-                        ? "bg-indigo-100 text-indigo-700"
-                        : "bg-slate-200/70 text-slate-500"
+                        ? "bg-indigo-500/20 text-indigo-300"
+                        : "bg-slate-800/70 text-slate-500"
                   }`}
                 >
                   {doneCount}/{count}
@@ -427,11 +427,11 @@ function ScheduleContent() {
         {/* Left: Add Concrete Task */}
         <form
           onSubmit={handleAddTask}
-          className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4 h-fit"
+          className="lg:col-span-5 rounded-2xl border border-slate-800 bg-[#0b1324] p-5 shadow-sm space-y-4 h-fit"
         >
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Assign Academic Task</h2>
-            <span className="rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700">
+            <h2 className="text-sm font-bold text-white">Assign Academic Task</h2>
+            <span className="rounded-lg bg-indigo-500/15 px-2.5 py-1 text-[11px] font-semibold text-indigo-300">
               {selectedDate}
             </span>
           </div>
@@ -451,8 +451,8 @@ function ScheduleContent() {
                     onClick={() => handleSelectTaskType(item.type)}
                     className={
                       active
-                        ? "flex items-center gap-1.5 rounded-xl border border-indigo-600 bg-indigo-50 px-2.5 py-2 text-left text-xs font-bold text-indigo-800"
-                        : "flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-left text-xs font-medium text-slate-600 hover:bg-slate-100"
+                        ? "flex items-center gap-1.5 rounded-xl border border-indigo-600 bg-indigo-500/15 px-2.5 py-2 text-left text-xs font-bold text-indigo-200"
+                        : "flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#070b14]/80 px-2.5 py-2 text-left text-xs font-medium text-slate-300 hover:bg-slate-800"
                     }
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -462,7 +462,7 @@ function ScheduleContent() {
               })}
             </div>
             <p className="text-[11px] text-slate-500">
-              Auto-sync rule: <strong className="text-indigo-700">{getTaskMeta(taskType).syncNote}</strong>
+              Auto-sync rule: <strong className="text-indigo-300">{getTaskMeta(taskType).syncNote}</strong>
             </p>
           </div>
 
@@ -478,7 +478,7 @@ function ScheduleContent() {
                 className={
                   subjectFilter === sub
                     ? "rounded-xl bg-slate-900 py-1.5 text-xs font-bold text-white capitalize"
-                    : "rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 capitalize"
+                    : "rounded-xl border border-slate-800 bg-[#070b14]/80 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 capitalize"
                 }
               >
                 {sub}
@@ -493,7 +493,7 @@ function ScheduleContent() {
             <select
               value={chapterSlug}
               onChange={(e) => setChapterSlug(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-800 bg-[#070b14]/80 px-3 py-2.5 text-xs font-medium text-white focus:border-indigo-500 focus:bg-white focus:outline-none"
             >
               <option value="">General / Mixed Chapters</option>
               {subjectChapters.map((ch) => (
@@ -513,7 +513,7 @@ function ScheduleContent() {
               value={customTitle}
               onChange={(e) => setCustomTitle(e.target.value)}
               placeholder={`e.g. ${getTaskMeta(taskType).label} (2022–2025 shifts)`}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-slate-800 bg-[#070b14]/80 px-3 py-2.5 text-xs text-white placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -522,7 +522,7 @@ function ScheduleContent() {
               <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 Estimated Duration
               </label>
-              <span className="text-xs font-bold text-indigo-700">{estimatedMinutes} mins</span>
+              <span className="text-xs font-bold text-indigo-300">{estimatedMinutes} mins</span>
             </div>
             <input
               type="range"
@@ -547,9 +547,9 @@ function ScheduleContent() {
         {/* Right: Day's Task Board + Backlog Panel */}
         <div className="lg:col-span-7 space-y-4">
           {overdueTasks.length > 0 && (
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2.5">
+            <div className="rounded-2xl border border-amber-400/30 bg-amber-500/15 p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-900">
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200">
                   <AlertCircle className="h-4 w-4 text-amber-600" />
                   {overdueTasks.length} Overdue Backlog Task{overdueTasks.length > 1 ? "s" : ""}
                 </p>
@@ -567,18 +567,18 @@ function ScheduleContent() {
                 {overdueTasks.slice(0, 4).map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-white px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-[#0b1324] px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-slate-800 truncate">{t.title}</p>
-                      <p className="text-[10px] text-amber-700">
+                      <p className="font-semibold text-slate-100 truncate">{t.title}</p>
+                      <p className="text-[10px] text-amber-300">
                         Missed on {t.task_date} · {t.estimated_minutes}m
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleToggle(t)}
-                      className="shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100"
+                      className="shrink-0 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
                     >
                       Mark Done
                     </button>
@@ -588,10 +588,10 @@ function ScheduleContent() {
             </div>
           )}
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-5 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
-                <ListChecks className="h-4 w-4 text-indigo-600" />
+              <h2 className="inline-flex items-center gap-2 text-sm font-bold text-white">
+                <ListChecks className="h-4 w-4 text-indigo-400" />
                 Tasks for {selectedDate}
               </h2>
               <span className="text-xs font-semibold text-slate-500">
@@ -602,13 +602,13 @@ function ScheduleContent() {
             {loading ? (
               <div className="space-y-2.5">
                 {Array.from({ length: 3 }, (_, i) => (
-                  <div key={i} className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+                  <div key={i} className="h-16 rounded-xl bg-slate-900/90 animate-pulse" />
                 ))}
               </div>
             ) : selectedDayTasks.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 py-10 text-center">
+              <div className="rounded-xl border border-dashed border-slate-800 bg-[#070b14]/70 py-10 text-center">
                 <PlayCircle className="mx-auto h-8 w-8 text-slate-300" />
-                <p className="mt-2 text-sm font-semibold text-slate-700">No tasks scheduled for {selectedDate}</p>
+                <p className="mt-2 text-sm font-semibold text-slate-200">No tasks scheduled for {selectedDate}</p>
                 <p className="mt-0.5 text-xs text-slate-500">
                   Add a lecture, PYQ sprint, flashcard drill, or mock test on the left.
                 </p>
@@ -625,8 +625,8 @@ function ScheduleContent() {
                       key={task.id}
                       className={
                         task.completed
-                          ? "flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5"
-                          : "flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 hover:border-indigo-200"
+                          ? "flex items-start gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3.5"
+                          : "flex items-start gap-3 rounded-xl border border-slate-800 bg-[#0b1324] p-3.5 hover:border-indigo-200"
                       }
                     >
                       <button
@@ -637,7 +637,7 @@ function ScheduleContent() {
                         className={
                           task.completed
                             ? "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-emerald-600 bg-emerald-600 text-white"
-                            : "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 border-slate-300 bg-white text-transparent hover:border-emerald-500"
+                            : "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 border-slate-700 bg-[#0b1324] text-transparent hover:border-emerald-500"
                         }
                       >
                         <Check className="h-3.5 w-3.5" />
@@ -652,7 +652,7 @@ function ScheduleContent() {
                             <Clock className="h-3 w-3" /> {task.estimated_minutes}m
                           </span>
                           {ch && (
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 capitalize">
+                            <span className="rounded-full bg-slate-900/90 px-2 py-0.5 text-[10px] font-semibold text-slate-300 capitalize">
                               {ch.subject} · Ch. {ch.chapter_number}
                             </span>
                           )}
@@ -661,7 +661,7 @@ function ScheduleContent() {
                           className={
                             task.completed
                               ? "text-sm font-semibold text-slate-500 line-through"
-                              : "text-sm font-semibold text-slate-900"
+                              : "text-sm font-semibold text-white"
                           }
                         >
                           {task.title}
@@ -674,7 +674,7 @@ function ScheduleContent() {
                             href={`/study-corner/timer?taskId=${encodeURIComponent(task.id)}${
                               task.chapter_slug ? `&chapter=${encodeURIComponent(task.chapter_slug)}` : ""
                             }`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                            className="inline-flex items-center gap-1 rounded-lg border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-300 hover:bg-indigo-500/25"
                           >
                             <Timer className="h-3 w-3" /> Focus
                           </Link>
@@ -684,7 +684,7 @@ function ScheduleContent() {
                           disabled={isBusy}
                           onClick={() => handleDelete(task.id)}
                           aria-label={`Delete ${task.title}`}
-                          className="rounded-lg border border-slate-200 p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg border border-slate-800 p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-500/20 hover:text-rose-600"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -706,7 +706,7 @@ export default function DeepStudySchedulePage() {
     <Suspense
       fallback={
         <div className="mx-auto max-w-6xl px-4 py-10">
-          <div className="h-48 rounded-2xl border border-slate-200 bg-white animate-pulse" />
+          <div className="h-48 rounded-2xl border border-slate-800 bg-[#0b1324] animate-pulse" />
         </div>
       }
     >

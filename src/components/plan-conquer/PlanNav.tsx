@@ -15,17 +15,19 @@ export function PlanConquerNav() {
   const pathname = usePathname();
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white/95 p-2 shadow-sm">
+    <div className="rounded-2xl border border-slate-800/90 bg-[#0b1324]/95 p-2 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 px-2 py-1">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+        <Link href="/study-corner/plan-and-conquer" className="flex items-center gap-2 px-2 py-1 group">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-cyan-400/30 bg-cyan-500/15 text-cyan-300 shadow-sm">
             <LayoutGrid className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-xs font-bold tracking-tight text-slate-900">Plan &amp; Conquer</p>
-            <p className="text-[10px] font-medium text-slate-500">Unified Productivity Suite</p>
+            <p className="text-xs font-bold tracking-tight text-white group-hover:text-cyan-300 transition">
+              Plan &amp; Conquer
+            </p>
+            <p className="text-[10px] font-medium text-slate-400">Unified Productivity Suite</p>
           </div>
-        </div>
+        </Link>
         <nav className="flex flex-wrap items-center gap-1.5">
           {TABS.map((tab) => {
             const Icon = tab.icon;
@@ -36,8 +38,8 @@ export function PlanConquerNav() {
                 href={tab.href}
                 className={
                   active
-                    ? "inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white shadow-sm"
-                    : "inline-flex items-center gap-1.5 rounded-xl border border-transparent px-3 py-2 text-xs font-medium text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                    ? "inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/20 px-3 py-2 text-xs font-semibold text-cyan-200 shadow-sm"
+                    : "inline-flex items-center gap-1.5 rounded-xl border border-transparent px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-700 hover:bg-slate-800/70 hover:text-white transition"
                 }
               >
                 <Icon className="h-3.5 w-3.5" />

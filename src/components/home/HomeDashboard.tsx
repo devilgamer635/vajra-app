@@ -1,9 +1,7 @@
 
 "use client";
 
-import { VirtusTelemetryPanel } from "@/components/telemetry/VirtusTelemetryPanel";
 
-import { ENABLE_STRIKE_AI } from "@/lib/features";
 // ===== [SECTION: HOME / HomeDashboard] =====
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -130,12 +128,6 @@ export function HomeDashboard({
   );
   const [liveSocialCounts, setLiveSocialCounts] = useState<{ friends: number; groups: number } | null>(null);
   const [isOffline, setIsOffline] = useState(false);
-  // VIRTUS_AUTO_DISMISS_3S
-  useEffect(() => {
-    if (!isOffline) return;
-    const t = setTimeout(() => setIsOffline(false), 3000);
-    return () => clearTimeout(t);
-  }, [isOffline]);
 
   const [retrying, setRetrying] = useState(false);
 
@@ -238,7 +230,6 @@ export function HomeDashboard({
 
   return (
     <div className="relative mx-auto max-w-6xl space-y-8 pb-12">
-      <VirtusTelemetryPanel compact />
       {/* Subtle Ambient Spotlight Behind Dashboard */}
       <div className="pointer-events-none fixed inset-x-0 top-12 -z-10 mx-auto h-[420px] max-w-5xl rounded-full bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.14),rgba(99,102,241,0.06)_45%,transparent_75%)] blur-3xl" />
 

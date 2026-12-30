@@ -14,7 +14,7 @@ export interface TourStop {
 
 export const TOUR_STOPS: TourStop[] = [
   {
-    title: "Command Home & Telemetry",
+    title: "Command Home & Progress",
     route: "/home",
     badge: "Overview",
     summary: "Track daily streak, Diamonds, syllabus mastery, study hours, and followed teachers.",
@@ -36,7 +36,7 @@ export const TOUR_STOPS: TourStop[] = [
   },
   {
     title: "Plan & Conquer Suite",
-    route: "/study-corner/syllabus",
+    route: "/study-corner/plan-and-conquer",
     badge: "Productivity",
     summary: "Use Global Syllabus Tracker, Deep Study Schedule, 24-Hour Routine Builder, and Focus Studio.",
     tip: "Use Smart Backlog Rescheduler when missed tasks pile up.",
@@ -70,17 +70,17 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
   const pathname = usePathname();
 
   const [open, setOpen] = useState(false);
-  // VIRTUS_AUTO_DISMISS_3S
-  useEffect(() => {
-    if (!open) return;
-    const t = setTimeout(() => setOpen(false), 3000);
-    return () => clearTimeout(t);
-  }, [open]);
-
   const [step, setStep] = useState(0);
   const [userName, setUserName] = useState("Student");
   const [hasCompletedTour, setHasCompletedTour] = useState<boolean>(true);
   const [greetingBanner, setGreetingBanner] = useState<string | null>(null);
+
+  // Auto-dismiss ONLY the "Welcome back" greeting banner after 3 seconds
+  useEffect(() => {
+    if (!greetingBanner) return;
+    const t = setTimeout(() => setGreetingBanner(null), 3000);
+    return () => clearTimeout(t);
+  }, [greetingBanner]);
 
   useEffect(() => {
     let active = true;
@@ -139,15 +139,15 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
     <>
       {greetingBanner && (
         <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/90 px-4 py-2.5 text-xs sm:text-sm font-bold text-indigo-950 shadow-xs">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-cyan-400/30 bg-[#0b1324]/95 px-4 py-2.5 text-xs sm:text-sm font-semibold text-slate-100 shadow-lg backdrop-blur-xl">
             <span className="inline-flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-indigo-600 shrink-0" />
+              <Sparkles className="h-4 w-4 text-cyan-400 shrink-0" />
               {greetingBanner}
             </span>
             <button
               type="button"
               onClick={() => setGreetingBanner(null)}
-              className="text-xs font-semibold text-indigo-700 hover:underline"
+              className="text-xs font-semibold text-cyan-300 hover:text-cyan-200 hover:underline"
             >
               Dismiss
             </button>
@@ -156,25 +156,25 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-[#0b1324] p-6 shadow-2xl space-y-5 text-slate-100">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-sm">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-cyan-400/30 bg-cyan-500/15 text-cyan-300 shadow-sm">
                   <Compass className="h-5 w-5" />
                 </span>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-                    {hasCompletedTour ? "Virtus Tour" : `Welcome, ${userName}!`} · Step {step + 1}/{TOUR_STOPS.length}
+                  <p className="text-xs font-bold uppercase tracking-wider text-cyan-400">
+                    {hasCompletedTour ? "Virtus Tour" : `Welcome, ${userName}!`} ? Step {step + 1}/{TOUR_STOPS.length}
                   </p>
-                  <h2 className="text-lg font-bold text-slate-900">{currentStop.title}</h2>
+                  <h2 className="text-lg font-bold text-white">{currentStop.title}</h2>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => void markTourCompleted()}
                 aria-label="Skip and close tour"
-                className="rounded-xl border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                className="rounded-xl border border-white/10 bg-white/[0.04] p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -186,16 +186,16 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
                   key={s.route + idx}
                   className={
                     idx <= step
-                      ? "h-1.5 flex-1 rounded-full bg-indigo-600"
-                      : "h-1.5 flex-1 rounded-full bg-slate-200"
+                      ? "h-1.5 flex-1 rounded-full bg-cyan-400"
+                      : "h-1.5 flex-1 rounded-full bg-slate-800"
                   }
                 />
               ))}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+            <div className="rounded-2xl border border-white/10 bg-[#070b14] p-4 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-bold uppercase text-indigo-800">
+                <span className="rounded-full border border-cyan-400/30 bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase text-cyan-300">
                   {currentStop.badge}
                 </span>
                 {pathname !== currentStop.route && (
@@ -204,15 +204,15 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
                     onClick={() => {
                       router.push(currentStop.route);
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-cyan-400 hover:underline"
                   >
                     Open {currentStop.route} <ExternalLink className="h-3 w-3" />
                   </button>
                 )}
               </div>
-              <p className="text-sm text-slate-800 leading-relaxed">{currentStop.summary}</p>
-              <p className="text-xs font-medium text-slate-600">
-                <strong className="text-indigo-700">Pro tip:</strong> {currentStop.tip}
+              <p className="text-sm text-slate-200 leading-relaxed">{currentStop.summary}</p>
+              <p className="text-xs font-medium text-slate-400">
+                <strong className="text-cyan-300">Pro tip:</strong> {currentStop.tip}
               </p>
             </div>
 
@@ -221,7 +221,7 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
                 type="button"
                 disabled={step === 0}
                 onClick={() => setStep((s) => Math.max(0, s - 1))}
-                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-white/10 disabled:opacity-40"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Back
               </button>
@@ -231,7 +231,7 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
                   <button
                     type="button"
                     onClick={() => void markTourCompleted()}
-                    className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                    className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-400 hover:text-white"
                   >
                     Skip Tour
                   </button>
@@ -240,7 +240,7 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
                   <button
                     type="button"
                     onClick={() => void markTourCompleted()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-sm hover:bg-cyan-400"
                   >
                     Finish &amp; Start Studying
                   </button>
@@ -248,7 +248,7 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
                   <button
                     type="button"
                     onClick={() => setStep((s) => Math.min(TOUR_STOPS.length - 1, s + 1))}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm hover:bg-cyan-400"
                   >
                     Next <ArrowRight className="h-3.5 w-3.5" />
                   </button>

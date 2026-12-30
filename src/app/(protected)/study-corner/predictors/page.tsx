@@ -1001,7 +1001,7 @@ export default function MultiModelPredictorsPage() {
                   onClick={() => setActiveModel(selected ? "ensemble" : m.id)}
                   className={`text-left rounded-2xl border p-4 transition ${
                     selected
-                      ? "border-cyan-400/60 bg-indigo-50/60 shadow-[0_0_20px_-8px_rgba(34,211,238,0.4)]"
+                      ? "border-cyan-400/60 bg-indigo-500/15 shadow-[0_0_20px_-8px_rgba(34,211,238,0.4)]"
                       : "border-white/10 bg-[#0b1324] hover:border-white/15"
                   }`}
                 >
