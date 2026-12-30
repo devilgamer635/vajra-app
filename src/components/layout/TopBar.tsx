@@ -14,6 +14,60 @@ interface TopBarProps {
 }
 
 export function TopBar({ initialGems, onOpenDrawer, onOpenSearch }: TopBarProps) {
+
+  // VIRTUS_MULTI_LEVEL_SIDEBAR
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    study: true,
+    tracking: true,
+    analysis: true,
+    world: false,
+  });
+  const toggleNavGroup = (key: string) =>
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const SIDEBAR_GROUPS = [
+    {
+      key: "study",
+      label: "Study",
+      items: [
+        { label: "Study Hub", href: "/study-corner" },
+        { label: "Flashcards Vault", href: "/study-corner/flashcards" },
+        { label: "Short Notes", href: "/study-corner/notes" },
+        { label: "Mind Maps", href: "/study-corner/mind-maps" },
+        { label: "NCERT Go-Through", href: "/study-corner/ncert" },
+      ],
+    },
+    {
+      key: "tracking",
+      label: "Tracking",
+      items: [
+        { label: "Scheduling & Timetable", href: "/study-corner/schedule" },
+        { label: "Global Syllabus Tracker", href: "/study-corner/syllabus" },
+        { label: "Focus Timer", href: "/study-corner/timer" },
+        { label: "Mistake Log", href: "/study-corner/mistake-log" },
+      ],
+    },
+    {
+      key: "analysis",
+      label: "Analysis",
+      items: [
+        { label: "Performance & Mock Tests", href: "/mock" },
+        { label: "Exam & College Predictors", href: "/study-corner/predictors" },
+        { label: "Exam Alerts & Updates", href: "/study-corner/updates" },
+      ],
+    },
+    {
+      key: "world",
+      label: "World",
+      items: [
+        { label: "Coaching Institutes", href: "/study-corner/coaching" },
+        { label: "Faculty & Mentors", href: "/study-corner/faculty" },
+        { label: "Reference Books", href: "/study-corner/books" },
+        { label: "Peer Community", href: "/connect" },
+      ],
+    },
+  ];
+
   const [displayGems, setDisplayGems] = useState(initialGems);
 
   useEffect(() => {

@@ -729,23 +729,23 @@ export default function MultiModelPredictorsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-5">
         <div className="space-y-1.5">
           <Link
             href="/study-corner"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-cyan-400 transition"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-cyan-400 transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Corner
           </Link>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Multi-Model Predictors
             </h1>
             <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2.5 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-cyan-300">
               <Sparkles className="h-3 w-3" /> 4-Model Ensemble
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-600">
+          <p className="text-xs sm:text-sm text-slate-300">
             Compare estimated ranks, percentiles, and Safe / Target / Reach colleges across 4 independent curves and {PREDICTOR_EXAMS.length} exams.
           </p>
         </div>
@@ -753,7 +753,7 @@ export default function MultiModelPredictorsPage() {
         <button
           type="button"
           onClick={handleSaveScenario}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 hover:border-cyan-400/50 hover:text-cyan-200 transition"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-[#0b1324] px-3.5 py-2 text-xs font-semibold text-white hover:border-cyan-400/50 hover:text-cyan-200 transition"
         >
           <BookmarkPlus className="h-3.5 w-3.5 text-cyan-400" />
           Save Scenario
@@ -761,7 +761,7 @@ export default function MultiModelPredictorsPage() {
       </div>
 
       {/* Modeled Estimate Callout */}
-      <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white/90 px-4 py-2.5 text-[11px] text-slate-600">
+      <div className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-[#0b1324]/90 px-4 py-2.5 text-[11px] text-slate-300">
         <Info className="h-3.5 w-3.5 text-cyan-400 shrink-0 mt-0.5" />
         <span>
           Outputs below are approximate modeled estimates tuned to typical historical patterns and assumptions (candidate pool, shift difficulty, category, and quota adjustments vary each year and differ from official counseling cutoffs).
@@ -771,8 +771,8 @@ export default function MultiModelPredictorsPage() {
       {/* Exam Controls + Active Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Left: Input Sliders & Filters */}
-        <div className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#0b1324] p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <span className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-cyan-400">
               <Sliders className="h-3.5 w-3.5" /> Parameters
             </span>
@@ -783,11 +783,11 @@ export default function MultiModelPredictorsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1 sm:col-span-2">
-              <label className="text-[11px] font-mono uppercase text-slate-600">Exam</label>
+              <label className="text-[11px] font-mono uppercase text-slate-300">Exam</label>
               <select
                 value={selectedSlug}
                 onChange={(e) => handleSelectExam(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-medium text-slate-900 focus:border-cyan-400/60 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-[#0d1526] px-3 py-2 text-xs sm:text-sm font-medium text-white focus:border-cyan-400/60 focus:outline-none"
               >
                 {PREDICTOR_EXAMS.map((ex) => (
                   <option key={ex.slug} value={ex.slug}>
@@ -798,11 +798,11 @@ export default function MultiModelPredictorsPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-mono uppercase text-slate-600">Shift Difficulty</label>
+              <label className="text-[11px] font-mono uppercase text-slate-300">Shift Difficulty</label>
               <select
                 value={shift}
                 onChange={(e) => setShift(e.target.value as ShiftDifficulty)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-cyan-400/60 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-[#0d1526] px-3 py-2 text-xs text-white focus:border-cyan-400/60 focus:outline-none"
               >
                 <option value="tough">Tough Shift</option>
                 <option value="moderate">Moderate Shift</option>
@@ -811,11 +811,11 @@ export default function MultiModelPredictorsPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-mono uppercase text-slate-600">Trend Baseline</label>
+              <label className="text-[11px] font-mono uppercase text-slate-300">Trend Baseline</label>
               <select
                 value={baselineYear}
                 onChange={(e) => setBaselineYear(e.target.value as BaselineYear)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-900 focus:border-cyan-400/60 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-[#0d1526] px-3 py-2 text-xs text-white focus:border-cyan-400/60 focus:outline-none"
               >
                 <option value="2024">2024 Baseline</option>
                 <option value="2025">2025 Baseline</option>
@@ -825,9 +825,9 @@ export default function MultiModelPredictorsPage() {
           </div>
 
           {/* Marks Slider */}
-          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+          <div className="space-y-2 rounded-xl border border-white/10 bg-[#0d1526] p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <label className="text-[11px] font-mono uppercase text-slate-600">
+              <label className="text-[11px] font-mono uppercase text-slate-300">
                 Expected / Mock Score
               </label>
               <div className="flex items-center gap-1.5">
@@ -839,7 +839,7 @@ export default function MultiModelPredictorsPage() {
                   onChange={(e) =>
                     setMarks(clamp(Number(e.target.value) || 0, 0, spec.maxMarks))
                   }
-                  className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-right font-mono text-sm font-bold text-cyan-300 focus:border-cyan-400 focus:outline-none"
+                  className="w-16 rounded-lg border border-white/10 bg-[#0b1324] px-2 py-1 text-right font-mono text-sm font-bold text-cyan-300 focus:border-cyan-400 focus:outline-none"
                 />
                 <span className="font-mono text-xs text-slate-500">/ {spec.maxMarks}</span>
               </div>
@@ -854,14 +854,14 @@ export default function MultiModelPredictorsPage() {
             />
             <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
               <span>0</span>
-              <span className="text-slate-700">{scorePct}% score</span>
+              <span className="text-slate-200">{scorePct}% score</span>
               <span>{spec.maxMarks}</span>
             </div>
           </div>
 
           {/* Category + Quota */}
           <div className="space-y-2">
-            <label className="text-[11px] font-mono uppercase text-slate-600">Category</label>
+            <label className="text-[11px] font-mono uppercase text-slate-300">Category</label>
             <div className="grid grid-cols-5 gap-1">
               {(["GEN", "EWS", "OBC", "SC", "ST"] as CategoryKey[]).map((cat) => (
                 <button
@@ -870,8 +870,8 @@ export default function MultiModelPredictorsPage() {
                   onClick={() => setCategory(cat)}
                   className={`rounded-lg border py-1.5 text-[11px] font-mono font-semibold transition ${
                     category === cat
-                      ? "border-cyan-400 bg-white text-black"
-                      : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900"
+                      ? "border-cyan-400 bg-[#0b1324] text-black"
+                      : "border-white/10 bg-[#0d1526] text-slate-300 hover:text-white"
                   }`}
                 >
                   {cat}
@@ -887,7 +887,7 @@ export default function MultiModelPredictorsPage() {
               className={`rounded-xl border px-2.5 py-2 text-[11px] font-semibold transition ${
                 homeStateQuota
                   ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-200"
-                  : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900"
+                  : "border-white/10 bg-[#0d1526] text-slate-300 hover:text-white"
               }`}
             >
               Home State: {homeStateQuota ? "ON" : "OFF"}
@@ -898,7 +898,7 @@ export default function MultiModelPredictorsPage() {
               className={`rounded-xl border px-2.5 py-2 text-[11px] font-semibold transition ${
                 femalePool
                   ? "border-fuchsia-400/50 bg-fuchsia-500/15 text-fuchsia-200"
-                  : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900"
+                  : "border-white/10 bg-[#0d1526] text-slate-300 hover:text-white"
               }`}
             >
               Female Pool: {femalePool ? "ON" : "OFF"}
@@ -909,7 +909,7 @@ export default function MultiModelPredictorsPage() {
               className={`rounded-xl border px-2.5 py-2 text-[11px] font-semibold transition ${
                 pwdQuota
                   ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
-                  : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900"
+                  : "border-white/10 bg-[#0d1526] text-slate-300 hover:text-white"
               }`}
             >
               PwD Quota: {pwdQuota ? "ON" : "OFF"}
@@ -919,11 +919,11 @@ export default function MultiModelPredictorsPage() {
 
         {/* Right: Hero Readouts & 4-Model Selector Cards */}
         <div className="lg:col-span-7 flex flex-col gap-4">
-          <div className="rounded-2xl border border-cyan-400/35 bg-white p-5 shadow-[0_0_32px_-12px_rgba(34,211,238,0.3)] space-y-4">
+          <div className="rounded-2xl border border-cyan-400/35 bg-[#0b1324] p-5 shadow-[0_0_32px_-12px_rgba(34,211,238,0.3)] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-slate-600">
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold uppercase tracking-wider text-slate-300">
                 <Calculator className="h-3.5 w-3.5 text-cyan-400" />
-                Active Model: <span className="text-slate-900">{activeMetrics.label}</span>
+                Active Model: <span className="text-white">{activeMetrics.label}</span>
               </span>
               {activeModel !== "ensemble" && (
                 <button
@@ -937,11 +937,11 @@ export default function MultiModelPredictorsPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-xl border border-white/10 bg-[#0d1526] p-4">
                 <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
                   Est. Percentile
                 </p>
-                <p className="mt-1 font-mono text-3xl font-bold text-slate-900">
+                <p className="mt-1 font-mono text-3xl font-bold text-white">
                   ~{activeMetrics.percentile.toFixed(2)}
                   <span className="text-base text-cyan-400">%ile</span>
                 </p>
@@ -950,7 +950,7 @@ export default function MultiModelPredictorsPage() {
                 </p>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-xl border border-white/10 bg-[#0d1526] p-4">
                 <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
                   Est. AIR Range
                 </p>
@@ -967,14 +967,14 @@ export default function MultiModelPredictorsPage() {
                 )}
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-xl border border-white/10 bg-[#0d1526] p-4">
                 <p className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
                   Next Milestone
                 </p>
                 {nextMilestone ? (
                   <>
                     <p className="mt-1 font-mono text-2xl font-bold text-emerald-300">
-                      +{nextMilestone.delta} <span className="text-xs text-slate-600">marks</span>
+                      +{nextMilestone.delta} <span className="text-xs text-slate-300">marks</span>
                     </p>
                     <p className="mt-1 text-[10px] font-mono text-slate-500">
                       ~{nextMilestone.neededMarks} for {nextMilestone.targetPct}%ile
@@ -1002,26 +1002,26 @@ export default function MultiModelPredictorsPage() {
                   className={`text-left rounded-2xl border p-4 transition ${
                     selected
                       ? "border-cyan-400/60 bg-indigo-50/60 shadow-[0_0_20px_-8px_rgba(34,211,238,0.4)]"
-                      : "border-slate-200 bg-white hover:border-slate-300"
+                      : "border-white/10 bg-[#0b1324] hover:border-white/15"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-white">
                       <span
                         className="h-2.5 w-2.5 rounded-full"
                         style={{ backgroundColor: m.color }}
                       />
                       {m.name}
                     </span>
-                    <span className="rounded bg-slate-50 border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
+                    <span className="rounded bg-[#0d1526] border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">
                       {Math.round(m.weight * 100)}% wt
                     </span>
                   </div>
                   <div className="mt-2.5 flex items-baseline justify-between gap-2">
-                    <span className="font-mono text-lg font-bold text-slate-900">
+                    <span className="font-mono text-lg font-bold text-white">
                       ~{m.percentile.toFixed(2)}%
                     </span>
-                    <span className="font-mono text-xs text-slate-700">
+                    <span className="font-mono text-xs text-slate-200">
                       AIR ~{m.rank.toLocaleString("en-IN")}
                     </span>
                   </div>
@@ -1037,9 +1037,9 @@ export default function MultiModelPredictorsPage() {
 
       {/* Saved Scenarios Comparison */}
       {scenarios.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+        <section className="rounded-2xl border border-white/10 bg-[#0b1324] p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-slate-700">
+            <h2 className="inline-flex items-center gap-2 text-xs font-mono font-semibold uppercase tracking-wider text-slate-200">
               <GitCompare className="h-3.5 w-3.5 text-cyan-400" />
               Saved Scenarios ({scenarios.length}/4)
             </h2>
@@ -1048,11 +1048,11 @@ export default function MultiModelPredictorsPage() {
             {scenarios.map((sc) => (
               <div
                 key={sc.id}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col justify-between gap-2"
+                className="rounded-xl border border-white/10 bg-[#0d1526] p-3 flex flex-col justify-between gap-2"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-semibold text-slate-900">{sc.examName}</p>
+                    <p className="truncate text-xs font-semibold text-white">{sc.examName}</p>
                     <p className="text-[10px] font-mono text-slate-500">
                       {sc.marks}/{sc.maxMarks} {"\u00B7"} {sc.shift} {"\u00B7"} {sc.category}
                     </p>
@@ -1068,7 +1068,7 @@ export default function MultiModelPredictorsPage() {
                 </div>
                 <div className="flex items-baseline justify-between font-mono">
                   <span className="text-sm font-bold text-cyan-300">~{sc.percentile.toFixed(2)}%</span>
-                  <span className="text-[11px] text-slate-600">~{sc.rank.toLocaleString("en-IN")}</span>
+                  <span className="text-[11px] text-slate-300">~{sc.rank.toLocaleString("en-IN")}</span>
                 </div>
               </div>
             ))}
@@ -1079,25 +1079,25 @@ export default function MultiModelPredictorsPage() {
       {/* Multi-Model Curve & Recent Year Trends (#trends) */}
       <section
         id="trends"
-        className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5 space-y-5"
+        className="scroll-mt-20 rounded-2xl border border-white/10 bg-[#0b1324] p-5 space-y-5"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
           <div>
-            <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-slate-900">
+            <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-white">
               <TrendingUp className="h-4 w-4 text-cyan-400" />
               Multi-Model Curve &amp; Recent Year Trends
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-300">
               Visual spread across all 4 mathematical models for {spec.name} ({shift} shift, {baselineYear} baseline).
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono">
-            <span className="inline-flex items-center gap-1.5 text-slate-900">
-              <span className="h-0.5 w-4 bg-white inline-block" /> Ensemble
+            <span className="inline-flex items-center gap-1.5 text-white">
+              <span className="h-0.5 w-4 bg-[#0b1324] inline-block" /> Ensemble
             </span>
             {result.models.map((m) => (
-              <span key={m.id} className="inline-flex items-center gap-1.5 text-slate-700">
+              <span key={m.id} className="inline-flex items-center gap-1.5 text-slate-200">
                 <span
                   className="h-0.5 w-3 inline-block"
                   style={{ backgroundColor: m.color }}
@@ -1110,7 +1110,7 @@ export default function MultiModelPredictorsPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
           {/* Pure SVG Chart */}
-          <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-slate-50 p-3 overflow-x-auto">
+          <div className="lg:col-span-7 rounded-xl border border-white/10 bg-[#0d1526] p-3 overflow-x-auto">
             <svg
               viewBox={`0 0 ${chartData.W} ${chartData.H}`}
               className="w-full min-w-[460px] h-auto"
@@ -1198,13 +1198,13 @@ export default function MultiModelPredictorsPage() {
 
           {/* Multi-year trend milestones table */}
           <div className="lg:col-span-5 space-y-2">
-            <p className="text-[11px] font-mono uppercase tracking-wider text-slate-600">
+            <p className="text-[11px] font-mono uppercase tracking-wider text-slate-300">
               Approx Marks for Key Milestones ({activeMetrics.label})
             </p>
-            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50">
+            <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0d1526]">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-[10px] font-mono uppercase text-slate-500">
+                  <tr className="border-b border-white/10 text-[10px] font-mono uppercase text-slate-500">
                     <th className="px-3 py-2.5">Target</th>
                     <th className="px-3 py-2.5">2024</th>
                     <th className="px-3 py-2.5">2025</th>
@@ -1213,8 +1213,8 @@ export default function MultiModelPredictorsPage() {
                 </thead>
                 <tbody className="divide-y divide-white/10 font-mono">
                   {yearlyTrends.map((row) => (
-                    <tr key={row.pct} className="hover:bg-white/[0.03]">
-                      <td className="px-3 py-2.5 font-semibold text-slate-900">
+                    <tr key={row.pct} className="hover:bg-[#0b1324]/[0.03]">
+                      <td className="px-3 py-2.5 font-semibold text-white">
                         {row.pct}%ile
                       </td>
                       {row.byYear.map((cell) => (
@@ -1223,7 +1223,7 @@ export default function MultiModelPredictorsPage() {
                           className={`px-3 py-2.5 ${
                             cell.yr === baselineYear
                               ? "text-cyan-300 font-bold"
-                              : "text-slate-600"
+                              : "text-slate-300"
                           }`}
                         >
                           ~{cell.marks}
@@ -1244,15 +1244,15 @@ export default function MultiModelPredictorsPage() {
       {/* Safe / Target / Reach College Table (#table) */}
       <section
         id="table"
-        className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-5 space-y-4"
+        className="scroll-mt-20 rounded-2xl border border-white/10 bg-[#0b1324] p-5 space-y-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
           <div>
-            <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-slate-900">
+            <h2 className="inline-flex items-center gap-2 font-display text-lg font-bold text-white">
               <Building className="h-4 w-4 text-cyan-400" />
               Safe / Target / Reach Colleges
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-300">
               {spec.name} {"\u00B7"} {category}
               {homeStateQuota ? " + Home State" : ""}
               {femalePool ? " + Female Pool" : ""}{pwdQuota ? " + PwD" : ""} {"\u00B7"} Typical approximate closing marks shown.
@@ -1262,7 +1262,7 @@ export default function MultiModelPredictorsPage() {
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-black hover:bg-cyan-300 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b1324] px-3.5 py-2 text-xs font-semibold text-black hover:bg-cyan-300 transition"
           >
             <Plus className="h-3.5 w-3.5" />
             Add College
@@ -1278,11 +1278,11 @@ export default function MultiModelPredictorsPage() {
               value={collegeSearch}
               onChange={(e) => setCollegeSearch(e.target.value)}
               placeholder="Filter by college, branch (CSE, ECE, AI...), or location..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
+              className="w-full rounded-xl border border-white/10 bg-[#0d1526] py-2 pl-9 pr-3 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-cyan-400/60 focus:outline-none"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-[#0d1526] p-1">
             {(
               [
                 { id: "all", label: `All (${tierCounts.total})` },
@@ -1297,8 +1297,8 @@ export default function MultiModelPredictorsPage() {
                 onClick={() => setTierFilter(t.id)}
                 className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition ${
                   tierFilter === t.id
-                    ? "bg-white text-black"
-                    : "text-slate-600 hover:text-slate-900"
+                    ? "bg-[#0b1324] text-black"
+                    : "text-slate-300 hover:text-white"
                 }`}
               >
                 {t.label}
@@ -1308,10 +1308,10 @@ export default function MultiModelPredictorsPage() {
         </div>
 
         {/* Table */}
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-50">
+        <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#0d1526]">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead>
-              <tr className="border-b border-slate-200 text-[10px] font-mono uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-white/10 text-[10px] font-mono uppercase tracking-wider text-slate-500">
                 <th className="px-4 py-3">College</th>
                 <th className="px-4 py-3">Branch</th>
                 <th className="px-4 py-3">Location</th>
@@ -1330,16 +1330,16 @@ export default function MultiModelPredictorsPage() {
                 </tr>
               ) : (
                 visibleColleges.map((c) => (
-                  <tr key={c.id} className="hover:bg-white/[0.03] transition">
-                    <td className="px-4 py-3 font-semibold text-slate-900">
+                  <tr key={c.id} className="hover:bg-[#0b1324]/[0.03] transition">
+                    <td className="px-4 py-3 font-semibold text-white">
                       {c.college}
                       {c.isCustom && (
-                        <span className="ml-2 rounded border border-slate-200 bg-white/5 px-1.5 py-0.5 text-[9px] font-mono uppercase text-slate-600">
+                        <span className="ml-2 rounded border border-white/10 bg-[#0b1324]/5 px-1.5 py-0.5 text-[9px] font-mono uppercase text-slate-300">
                           Custom
                         </span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{c.branch}</td>
+                    <td className="px-4 py-3 text-slate-200">{c.branch}</td>
                     <td className="px-4 py-3 text-slate-500 text-xs">{c.location}</td>
                     <td className="px-4 py-3 text-right font-mono text-zinc-200">
                       ~{c.cutoffMarks}
@@ -1392,21 +1392,21 @@ export default function MultiModelPredictorsPage() {
       {showAddModal && (
         <div
           onClick={() => setShowAddModal(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-50/85 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1526]/85 p-4 backdrop-blur-sm"
         >
           <form
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleAddCollege}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b1324] p-5 space-y-4 shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="font-display text-base font-bold text-slate-900">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 className="font-display text-base font-bold text-white">
                 Add Custom Target ({spec.name})
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="rounded-lg p-1 text-slate-600 hover:bg-white/10 hover:text-slate-900"
+                className="rounded-lg p-1 text-slate-300 hover:bg-[#0b1324]/10 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1419,7 +1419,7 @@ export default function MultiModelPredictorsPage() {
                 value={newCollege}
                 onChange={(e) => setNewCollege(e.target.value)}
                 placeholder="College name (e.g., IIIT Hyderabad)"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-cyan-400/60 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-[#0d1526] px-3 py-2 text-xs sm:text-sm text-white focus:border-cyan-400/60 focus:outline-none"
               />
               <input
                 type="text"
@@ -1427,7 +1427,7 @@ export default function MultiModelPredictorsPage() {
                 value={newBranch}
                 onChange={(e) => setNewBranch(e.target.value)}
                 placeholder="Branch (e.g., Computer Science)"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-cyan-400/60 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-[#0d1526] px-3 py-2 text-xs sm:text-sm text-white focus:border-cyan-400/60 focus:outline-none"
               />
               <div className="grid grid-cols-2 gap-3">
                 <input
@@ -1435,7 +1435,7 @@ export default function MultiModelPredictorsPage() {
                   value={newLocation}
                   onChange={(e) => setNewLocation(e.target.value)}
                   placeholder="City / State"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-cyan-400/60 focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-[#0d1526] px-3 py-2 text-xs sm:text-sm text-white focus:border-cyan-400/60 focus:outline-none"
                 />
                 <input
                   type="number"
@@ -1445,7 +1445,7 @@ export default function MultiModelPredictorsPage() {
                   value={newCutoffMarks}
                   onChange={(e) => setNewCutoffMarks(e.target.value)}
                   placeholder={`Cutoff / ${spec.maxMarks}`}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-mono text-slate-900 focus:border-cyan-400/60 focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-[#0d1526] px-3 py-2 text-xs sm:text-sm font-mono text-white focus:border-cyan-400/60 focus:outline-none"
                 />
               </div>
             </div>
@@ -1454,13 +1454,13 @@ export default function MultiModelPredictorsPage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-white/10 transition"
+                className="rounded-xl border border-white/10 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-[#0b1324]/10 transition"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-white px-5 py-2 text-xs font-semibold text-black hover:bg-cyan-300 transition"
+                className="rounded-xl bg-[#0b1324] px-5 py-2 text-xs font-semibold text-black hover:bg-cyan-300 transition"
               >
                 Add Entry
               </button>

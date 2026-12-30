@@ -130,6 +130,13 @@ export function HomeDashboard({
   );
   const [liveSocialCounts, setLiveSocialCounts] = useState<{ friends: number; groups: number } | null>(null);
   const [isOffline, setIsOffline] = useState(false);
+  // VIRTUS_AUTO_DISMISS_3S
+  useEffect(() => {
+    if (!isOffline) return;
+    const t = setTimeout(() => setIsOffline(false), 3000);
+    return () => clearTimeout(t);
+  }, [isOffline]);
+
   const [retrying, setRetrying] = useState(false);
 
   const syncSocialCounts = useCallback(async () => {

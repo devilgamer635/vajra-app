@@ -70,6 +70,13 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
   const pathname = usePathname();
 
   const [open, setOpen] = useState(false);
+  // VIRTUS_AUTO_DISMISS_3S
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => setOpen(false), 3000);
+    return () => clearTimeout(t);
+  }, [open]);
+
   const [step, setStep] = useState(0);
   const [userName, setUserName] = useState("Student");
   const [hasCompletedTour, setHasCompletedTour] = useState<boolean>(true);

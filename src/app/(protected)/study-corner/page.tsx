@@ -345,17 +345,13 @@ export default function StudyCornerHubPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Study Hub</h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Organized into Study, Tracking, Analysis, and World with live vault sync.
+            Dedicated study workspace: Flashcards Vault, Short Notes, Mind Maps, and NCERT Go-Through.
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-center">
           <div className="rounded-xl border border-slate-800 bg-[#0b1324] px-3 py-2">
             <p className="text-base sm:text-lg font-bold text-white">{chapters.length}</p>
             <p className="text-[11px] text-slate-400">Chapters</p>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-[#0b1324] px-3 py-2">
-            <p className="text-base sm:text-lg font-bold text-sky-300">{flashcards.length}</p>
-            <p className="text-[11px] text-slate-400">Flashcards</p>
           </div>
           <div className="rounded-xl border border-slate-800 bg-[#0b1324] px-3 py-2">
             <p className="text-base sm:text-lg font-bold text-amber-300">{importantCardsCount}</p>
@@ -374,23 +370,7 @@ export default function StudyCornerHubPage() {
         studyItems
       )}
 
-      {renderSection(
-        "2. Tracking",
-        "Scheduling, Timetable, Global Syllabus Tracker, Focus Timer, and Mistake Log.",
-        trackingItems
-      )}
-
-      {renderSection(
-        "3. Analysis",
-        "Performance analytics, mock tests, rank/college predictors, and exam alerts.",
-        analysisItems
-      )}
-
-      {renderSection(
-        "4. World",
-        "Coaching institutes, teachers, reference books, mentors, and peer community.",
-        worldItems
-      )}
+      
 
           </div>
   );
