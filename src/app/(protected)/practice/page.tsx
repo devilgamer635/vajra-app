@@ -577,11 +577,10 @@ export default function NetworkCommunityPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div className="space-y-1.5">
           <Link
-            href="/study-corner"
+            href="/connect"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-cyan-400 transition"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Corner
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Connect</Link>
           <div className="flex items-center gap-2.5">
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">
               NETWORK

@@ -1099,11 +1099,10 @@ export default function MultiModelPredictorsPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5">
           <Link
-            href="/study-corner"
+            href="/home"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard</Link>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               Multi-Model Predictors

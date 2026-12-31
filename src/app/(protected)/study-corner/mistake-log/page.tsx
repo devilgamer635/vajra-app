@@ -35,8 +35,7 @@ export default function MistakeLogPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 space-y-6">
       <Link href="/study-corner" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition">
-        <ArrowLeft className="h-4 w-4" /> Back to Study Corner
-      </Link>
+        <ArrowLeft className="h-4 w-4" /> Back to Study Corner</Link>
       <div className="flex items-center gap-3">
         <AlertTriangle className="h-7 w-7 text-amber-400" />
         <div>

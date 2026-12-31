@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   BookOpenCheck,
   Layers,
@@ -109,8 +110,14 @@ export default function StudyHubPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
       <div className="space-y-1.5">
+        <Link
+          href="/home"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard
+        </Link>
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-          Study Hub
+          Study Corner
         </h1>
         <p className="text-xs sm:text-sm text-slate-400">
           Your core revision workspace: Flashcards, Short Notes, Mind Maps, Mistake Log, and NCERT Go-Through.

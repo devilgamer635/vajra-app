@@ -80,9 +80,8 @@ export default function CoachingOptionsPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link href="/study-corner" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition">
-          <ArrowLeft className="h-4 w-4" /> Back to Study Corner
-        </Link>
+        <Link href="/study-corner/world" className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white transition">
+          <ArrowLeft className="h-4 w-4" /> Back to World</Link>
         <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300">
           {COACHING_INSTITUTES.length} Verified Institutes Decoded
         </span>

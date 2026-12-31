@@ -369,8 +369,7 @@ export default function FlashcardsVaultPage() {
             href="/study-corner"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:text-sky-300"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Corner</Link>
           <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold text-white tracking-tight">
             Flashcards Vault
           </h1>

@@ -560,14 +560,13 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 space-y-6 pb-16">
       <VirtusTelemetryPanel />
       {/* Header */}
-      <div className="border-b border-white/10 pb-5 space-y-4">
+      <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#0d172e] via-[#0b1324] to-[#080e1c] p-5 sm:p-6 shadow-2xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/home"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-cyan-400 transition"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard</Link>
           <button
             type="button"
             onClick={() => void loadAll(true)}
@@ -610,7 +609,7 @@ export default function SettingsPage() {
             <a
               key={tab.href}
               href={tab.href}
-              className="rounded-xl border border-white/10 bg-zinc-950 px-3 py-1.5 text-[11px] font-semibold text-zinc-300 hover:border-cyan-400/50 hover:text-cyan-200 transition"
+              className="rounded-xl border border-white/10 bg-[#070b14]/90 px-3.5 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-400/50 hover:bg-cyan-500/10 hover:text-cyan-200 transition"
             >
               {tab.label}
             </a>
@@ -648,15 +647,15 @@ export default function SettingsPage() {
       {/* Loading skeleton */}
       {loading ? (
         <div className="space-y-4">
-          <div className="h-56 rounded-2xl border border-white/10 bg-zinc-950 animate-pulse" />
-          <div className="h-48 rounded-2xl border border-white/10 bg-zinc-950 animate-pulse" />
+          <div className="h-56 rounded-2xl border border-slate-800/90 bg-[#0b1324]/95 shadow-lg animate-pulse" />
+          <div className="h-48 rounded-2xl border border-slate-800/90 bg-[#0b1324]/95 shadow-lg animate-pulse" />
         </div>
       ) : (
         <>
           {/* SECTION 1: PROFILE & ACADEMIC */}
           <section
             id="profile"
-            className="scroll-mt-20 rounded-2xl border border-white/10 bg-zinc-950 p-5 sm:p-6 space-y-5"
+            className="scroll-mt-20 rounded-2xl border border-slate-800/90 bg-[#0b1324]/95 shadow-lg p-5 sm:p-6 space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
               <div className="flex items-center gap-2">
@@ -878,7 +877,7 @@ export default function SettingsPage() {
           {/* SECTION 2: LIVE STATS & DIAMONDS (#stats) */}
           <section
             id="stats"
-            className="scroll-mt-20 rounded-2xl border border-white/10 bg-zinc-950 p-5 sm:p-6 space-y-5"
+            className="scroll-mt-20 rounded-2xl border border-slate-800/90 bg-[#0b1324]/95 shadow-lg p-5 sm:p-6 space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
               <div className="flex items-center gap-2">
@@ -1039,7 +1038,7 @@ export default function SettingsPage() {
           {/* SECTION 3: FRIENDS & REFERRAL ID */}
           <section
             id="network"
-            className="scroll-mt-20 rounded-2xl border border-white/10 bg-zinc-950 p-5 sm:p-6 space-y-5"
+            className="scroll-mt-20 rounded-2xl border border-slate-800/90 bg-[#0b1324]/95 shadow-lg p-5 sm:p-6 space-y-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3.5">
               <div className="flex items-center gap-2">
@@ -1173,7 +1172,7 @@ export default function SettingsPage() {
           {/* SECTION 4: ACCOUNT CONTROL (#account) */}
           <section
             id="account"
-            className="scroll-mt-20 rounded-2xl border border-white/10 bg-zinc-950 p-5 sm:p-6 space-y-5"
+            className="scroll-mt-20 rounded-2xl border border-slate-800/90 bg-[#0b1324]/95 shadow-lg p-5 sm:p-6 space-y-5"
           >
             <div className="flex items-center gap-2 border-b border-white/10 pb-3.5">
               <ShieldCheck className="h-4 w-4 text-cyan-400" />

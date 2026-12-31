@@ -20,6 +20,7 @@ import {
   saveChapterProgress,
   triggerCelebration,
 } from "@/lib/study-vault/client";
+import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
 import type {
   ProgressMap,
   StudyChapter,
@@ -27,62 +28,24 @@ import type {
   VaultSubject,
 } from "@/lib/study-vault/types";
 
-function formatMathText(raw: string): string {
+function cleanNoteText(raw: string): string {
   if (!raw) return "";
-  let s = raw;
-  s = s.replace(/\\text\{([^{}]*)\}/g, "$1");
-  s = s.replace(/\\mathrm\{([^{}]*)\}/g, "$1");
-  s = s.replace(/\\mathbf\{([^{}]*)\}/g, "$1");
-  s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)");
-  s = s.replace(/\\sqrt\{([^{}]*)\}/g, "\u221a($1)");
-  s = s.replace(/\^\\circ/g, "\u00b0");
-  const replacements: Array<[RegExp, string]> = [
-    [/\\pm\b/g, "\u00b1"],
-    [/\\mp\b/g, "\u2213"],
-    [/\\times\b/g, "\u00d7"],
-    [/\\cdot\b/g, "\u00b7"],
-    [/\\div\b/g, "\u00f7"],
-    [/\\leq\b/g, "\u2264"],
-    [/\\le\b/g, "\u2264"],
-    [/\\geq\b/g, "\u2265"],
-    [/\\ge\b/g, "\u2265"],
-    [/\\neq\b/g, "\u2260"],
-    [/\\approx\b/g, "\u2248"],
-    [/\\propto\b/g, "\u221d"],
-    [/\\infty\b/g, "\u221e"],
-    [/\\rightarrow\b/g, "\u2192"],
-    [/\\to\b/g, "\u2192"],
-    [/\\Rightarrow\b/g, "\u21d2"],
-    [/\\leftrightarrow\b/g, "\u2194"],
-    [/\\partial\b/g, "\u2202"],
-    [/\\sum\b/g, "\u2211"],
-    [/\\int\b/g, "\u222b"],
-    [/\\alpha\b/g, "\u03b1"],
-    [/\\beta\b/g, "\u03b2"],
-    [/\\gamma\b/g, "\u03b3"],
-    [/\\delta\b/g, "\u03b4"],
-    [/\\Delta\b/g, "\u0394"],
-    [/\\theta\b/g, "\u03b8"],
-    [/\\lambda\b/g, "\u03bb"],
-    [/\\mu\b/g, "\u03bc"],
-    [/\\pi\b/g, "\u03c0"],
-    [/\\sigma\b/g, "\u03c3"],
-    [/\\rho\b/g, "\u03c1"],
-    [/\\omega\b/g, "\u03c9"],
-    [/\\Omega\b/g, "\u03a9"],
-    [/\\phi\b/g, "\u03c6"],
-    [/\\psi\b/g, "\u03c8"],
-    [/\\eta\b/g, "\u03b7"],
-    [/\\varepsilon\b/g, "\u03b5"],
-    [/\\epsilon\b/g, "\u03b5"],
-  ];
-  for (const [pattern, target] of replacements) {
-    s = s.replace(pattern, target);
+  return raw
+    .replace(/\uFFFD/g, "")
+    .replace(/([A-Za-z0-9])\s+\?\s+([A-Za-z0-9])/g, "$1 -> $2")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function toRenderableMath(raw: string, forceMath = false): string {
+  const cleaned = cleanNoteText(raw);
+  if (!cleaned) return "";
+  if (cleaned.includes("$")) return cleaned;
+  const hasLatexCmd = /\\(?:frac|sqrt|sum|int|alpha|beta|gamma|delta|Delta|theta|lambda|mu|pi|sigma|rho|omega|Omega|phi|psi|eta|epsilon|varepsilon|vec|hat|text|mathrm|cdot|times|pm|le|ge|neq|approx|infty|to|rightarrow|Rightarrow|binom|left|right|partial|overline|underline)/.test(cleaned);
+  if (forceMath || hasLatexCmd || /[_^]\{/.test(cleaned)) {
+    return "$" + cleaned + "$";
   }
-  s = s.replace(/\\left|\\right/g, "");
-  s = s.replace(/\$/g, "");
-  s = s.replace(/\{([^{}]{1,20})\}/g, "$1");
-  return s.replace(/\s+/g, " ").trim();
+  return cleaned;
 }
 
 export default function ShortNotesMiniAppPage() {
@@ -252,8 +215,7 @@ export default function ShortNotesMiniAppPage() {
             href="/study-corner"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:text-sky-300"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Corner</Link>
           <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold text-white tracking-tight">
             Short Notes Notebook
           </h1>
@@ -651,7 +613,7 @@ export default function ShortNotesMiniAppPage() {
                                       : "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-400"
                                   }
                                 />
-                                <span>{formatMathText(line)}</span>
+                                <span><KaTeXRenderer text={toRenderableMath(line, false)} /></span>
                               </li>
                             ))}
                           </ul>
@@ -669,7 +631,7 @@ export default function ShortNotesMiniAppPage() {
                                   }
                                 >
                                   <span className="opacity-75">{iv.label}:</span>
-                                  <span className="font-bold">{formatMathText(iv.value)}</span>
+                                  <span className="font-bold"><KaTeXRenderer text={toRenderableMath(iv.value, false)} /></span>
                                 </span>
                               ))}
                             </div>
@@ -703,7 +665,7 @@ export default function ShortNotesMiniAppPage() {
                                         : "mt-0.5 font-mono text-xs sm:text-sm font-semibold text-white break-words"
                                     }
                                   >
-                                    {formatMathText(fm.latex)}
+                                    <KaTeXRenderer text={toRenderableMath(fm.latex, true)} />
                                   </p>
                                 </div>
                               ))}

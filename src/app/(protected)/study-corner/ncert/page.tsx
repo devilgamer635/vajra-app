@@ -180,8 +180,7 @@ export default function NcertGoThroughPage() {
             href="/study-corner"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white mb-2.5 transition"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Corner</Link>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
             <BookOpen className="h-6 w-6 text-cyan-400" /> NCERT Go-Through
           </h1>

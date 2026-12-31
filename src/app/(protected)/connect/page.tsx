@@ -389,7 +389,7 @@ function ConnectWorkspace() {
               <div className="flex items-center gap-2">
                 <Link
                   href="/home"
-                  title="Back to Home"
+                  title="Back to Dashboard"
                   className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-800 bg-zinc-950 text-slate-400 hover:border-sky-400/40 hover:text-white transition"
                 >
                   <Home className="h-3.5 w-3.5" />
@@ -489,7 +489,7 @@ function ConnectWorkspace() {
                 {friends.length > 0 && (
                   <div className="space-y-1">
                     <p className="text-[10px] text-slate-400">Tap friends to include:</p>
-                    <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto">
+                    <div className="flex flex-wrap gap-1.5 max-h-20 virtus-scroll overflow-y-auto">
                       {friends.map((f) => {
                         const picked = selectedGroupMemberIds.includes(f.vajraId);
                         return (
@@ -531,7 +531,7 @@ function ConnectWorkspace() {
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-slate-800/60">
+          <div className="flex-1 virtus-scroll overflow-y-auto divide-y divide-slate-800/60">
             {/* INCOMING FRIEND REQUESTS */}
             {incoming.length > 0 && (
               <div className="p-2.5 space-y-2 bg-amber-500/5">
@@ -748,7 +748,7 @@ function ConnectWorkspace() {
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              <div className="flex-1 virtus-scroll overflow-y-auto p-4 space-y-3">
                 {messages.length === 0 ? (
                   <div className="h-full flex flex-col items-center justify-center text-slate-500 space-y-1.5">
                     <MessageSquare className="h-6 w-6 opacity-40" />

@@ -83,7 +83,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/study-corner",
-    label: "Study Hub",
+    label: "Study Corner",
     icon: Library,
     children: [
       { href: "/study-corner/flashcards", label: "Flashcards" },

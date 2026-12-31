@@ -40,8 +40,7 @@ export default function WorldHubPage() {
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6">
       <div>
         <Link href="/home" className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white mb-2">
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
-        </Link>
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard</Link>
         <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">World</h1>
         <p className="text-xs sm:text-sm text-slate-400 mt-1">
           Select Books, Faculty, Mentors, or Coaching to open its dedicated page.

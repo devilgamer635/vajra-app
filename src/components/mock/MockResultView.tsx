@@ -4,11 +4,12 @@
 import { getQuestionMarking } from "@/lib/mock/marking";
 import { DiagramImage } from "@/components/DiagramImage";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
 import katex from "katex";
 import {
   ArrowLeft,
+  ArrowUp,
   Award,
   CheckCircle2,
   Clock,
@@ -243,6 +244,22 @@ export default function MockResultView({ session }: MockResultViewProps) {
     }
     return Array.from(map.values()).sort((a, b) => a.marks - b.marks);
   }, [evaluated, session.exam_slug, session.negative_marks, session.positive_marks]);
+
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  // Ensure TopBar, Sidebar, Search & Diamonds are fully unlocked on detailed analysis
+  useEffect(() => {
+    delete document.documentElement.dataset.virtusExamLive;
+    window.dispatchEvent(new CustomEvent("VIRTUS:exam-lock", { detail: { locked: false } }));
+    const onScroll = () => setShowBackToTop(window.scrollY > 320);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const filteredItems = evaluated.filter((item) =>
     filter === "all" ? true : item.outcome === filter
@@ -550,6 +567,18 @@ export default function MockResultView({ session }: MockResultViewProps) {
           ))}
         </div>
       </div>
+      {/* Smooth Floating Back-to-Top Button */}
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={scrollToTop}
+          aria-label="Back to top"
+          className="fixed bottom-6 right-5 z-40 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/50 bg-[#0b1324]/95 px-4 py-2.5 text-xs font-bold text-cyan-200 shadow-2xl shadow-cyan-500/20 backdrop-blur-xl hover:border-cyan-300 hover:bg-cyan-500/20 hover:text-white transition"
+        >
+          <ArrowUp className="h-4 w-4 text-cyan-300" />
+          <span>Back to Top</span>
+        </button>
+      )}
     </div>
   );
 }

@@ -152,11 +152,10 @@ function OnlineFacultyPageInner() {
       <div className="border-b border-slate-800 pb-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
-            href="/study-corner"
+            href="/study-corner/world"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 transition"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Corner
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to World</Link>
 
           <div className="flex flex-wrap items-center gap-2">
             <Link

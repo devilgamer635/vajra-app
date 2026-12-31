@@ -282,11 +282,10 @@ function ScheduleContent() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link
-            href="/study-corner"
+            href="/study-corner/plan-and-conquer"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Hub
-          </Link>
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Plan & Conquer</Link>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
             Deep Study Schedule Planner
           </h1>

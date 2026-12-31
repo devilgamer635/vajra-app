@@ -46,11 +46,10 @@ export default function DedicatedExamGuidePage() {
     <div className="mx-auto max-w-5xl space-y-6 pb-14 pt-1">
       <div className="border-b border-slate-800 pb-5 space-y-3">
         <Link
-          href="/study-corner"
+          href="/study-corner/updates"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-sky-400 transition"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Study Corner
-        </Link>
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Exam Alerts</Link>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">Know the Exam</h1>
         <p className="text-xs sm:text-sm text-slate-400">
           Official patterns, marking schemes &amp; preparation strategy for all 6 engineering entrances
