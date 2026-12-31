@@ -25,6 +25,8 @@ interface GenerateMockBody {
   difficulty?: "all" | MockDifficulty;
   includePyqs?: boolean;
   title?: string;
+  fromYear?: number;
+  toYear?: number;
 }
 
 interface RawDbQuestion {
@@ -114,6 +116,8 @@ export async function POST(request: Request) {
     const difficulty = body.difficulty || "all";
     // Strictly obey the toggle: only include DB PYQs when explicitly true
     const includePyqs = body.includePyqs === true;
+    const fromYear = Number(body.fromYear) > 1990 ? Number(body.fromYear) : null;
+    const toYear = Number(body.toYear) > 1990 ? Number(body.toYear) : null;
 
     const [{ data: dbExam }, { data: fallbackExam }] = await Promise.all([
       admin.from("exams").select("id, slug, name").eq("slug", examSlug).maybeSingle(),

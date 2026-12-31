@@ -25,6 +25,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { VajraDiamondIcon } from "@/components/ui/VajraDiamondIcon";
+import { ExamCountdown2027Card } from "@/components/home/ExamCountdown2027Card";
 import {
   emitGemCredit,
   type GemCreditEventDetail,
@@ -348,7 +349,9 @@ export function HomeDashboard({
         <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-400 px-1">
           Explore
         </h2>
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+        <ExamCountdown2027Card compact />
+
+      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
           {QUICK_LINKS.map((item) => {
             const Icon = item.icon;
             return (

@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { MOCK_EXAM_PATTERNS } from "@/config/mock.config";
 import { finalizeIfExpired, type RawMockSessionRow } from "@/lib/mock/sessionLifecycle";
+import { PastPapersAndDppPanel } from "@/components/mock/PastPapersAndDppPanel";
 import MockConfigurator, {
   type ExamWithCount,
   type RecentMockSummary,
@@ -85,10 +86,13 @@ export default async function MockArenaPage() {
   }));
 
   return (
-    <MockConfigurator
+    <div className="space-y-6">
+      <PastPapersAndDppPanel />
+      <MockConfigurator
       exams={examsWithCounts}
       recentSessions={recentSessions}
-    />
+      />
+    </div>
   );
 }
 // ===== [END SECTION] =====

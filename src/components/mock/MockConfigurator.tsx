@@ -102,7 +102,7 @@ export default function MockConfigurator({
   );
   const [includePyqs, setIncludePyqs] = useState<boolean>(true);
   const [historyFilter, setHistoryFilter] = useState<"all" | "in_progress" | "completed">("all");
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
     const hasLive = recentSessions.some((s) => s.status === "in_progress");

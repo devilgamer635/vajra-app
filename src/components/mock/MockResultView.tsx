@@ -1,8 +1,7 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
-/* eslint-disable jsx-a11y/alt-text */
 import { getQuestionMarking } from "@/lib/mock/marking";
 import { DiagramImage } from "@/components/DiagramImage";
+import { DeepMockAnalytics } from "@/components/mock/DeepMockAnalytics";
 
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
@@ -130,7 +129,7 @@ function evaluateQuestionOutcome(
 
 export default function MockResultView({ session }: MockResultViewProps) {
   const [filter, setFilter] = useState<ReviewFilter>("all");
-  const responses = session.responses ?? {};
+  const responses = useMemo(() => session.responses ?? {}, [session.responses]);
 
   const evaluated = useMemo(() => {
     return session.questions.map((q, index) => {
@@ -579,6 +578,8 @@ export default function MockResultView({ session }: MockResultViewProps) {
           <span>Back to Top</span>
         </button>
       )}
+    
+      <DeepMockAnalytics session={session} evaluated={evaluated} />
     </div>
   );
 }
