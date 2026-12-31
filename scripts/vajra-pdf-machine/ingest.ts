@@ -3,7 +3,13 @@ import path from "path";
 import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { parseSolvedPdf } from "./parser";
-import { renderAndCropDiagrams, type DiagramBufferMap, type PageDiagramBox } from "./diagrams";
+import { parseSolvedPdfWithGemini } from "./gemini-extractor";
+import {
+  extractQuestionDiagramsDirect,
+  filterSpoilerDuplicates,
+  type DiagramBufferMap,
+  type EmbeddedImagePlacement,
+} from "./diagrams";
 import { classifyChapterSlug, type SubjectSlug } from "./classifier";
 
 dotenv.config({ path: path.join(process.cwd(), ".env.local") });
@@ -17,6 +23,7 @@ const args = new Set(process.argv.slice(2));
 const DRY_RUN = args.has("--dry-run");
 const KEEP_FILES = args.has("--keep");
 const FORCE_UPLOAD = args.has("--force");
+const OFFLINE_ONLY = args.has("--offline");
 
 interface PdfJob {
   examSlug: string;
@@ -81,9 +88,7 @@ async function main() {
     console.log("=========================================================");
     console.log("VAJRA PDF MACHINE: Inbox is empty.");
     console.log("Drop PDFs named <yyyy>-<dd>-<mon>-<shift>.pdf (e.g. 2026-21-jan-s1.pdf)");
-    console.log("into pyq-inbox/jee-main/ and run:");
-    console.log("  npm run ingest:pyq:dry   (preview + KaTeX check)");
-    console.log("  npm run ingest:pyq       (live upload to VAJRA)");
+    console.log("into pyq-inbox/jee-main/ and run: npm run ingest:pyq:dry");
     console.log("=========================================================");
     return;
   }
@@ -125,7 +130,9 @@ async function main() {
       continue;
     }
 
-    const parsed = await parseSolvedPdf(job.pdfPath, job.examSlug);
+    const parsed = OFFLINE_ONLY
+      ? await parseSolvedPdf(job.pdfPath, job.examSlug)
+      : await parseSolvedPdfWithGemini(job.pdfPath, job.examSlug);
     console.log(
       "  Metadata: " +
         parsed.examName +
@@ -154,14 +161,14 @@ async function main() {
       return typeof q.correct_answer.numeric === "number" && Number.isFinite(q.correct_answer.numeric);
     });
 
-    const diagramCount = validQs.filter((q) => q.diagramBox).length;
+    const diagramQs = validQs.filter((q) => q.diagramImages.length > 0);
     console.log(
       "  Ready for Upload: " +
         validQs.length +
         "/" +
         parsed.questions.length +
-        " | Diagrams Detected: " +
-        diagramCount
+        " | Questions with Diagrams: " +
+        diagramQs.length
     );
 
     if (parsed.warnings.length > 0) {
@@ -188,19 +195,16 @@ async function main() {
       }
     }
 
-    const neededPages = new Set<number>();
-    const boxByQNo = new Map<number, PageDiagramBox>();
-    for (const q of validQs) {
-      if (q.diagramBox) {
-        neededPages.add(q.diagramBox.pageNum);
-        boxByQNo.set(q.qNo, q.diagramBox);
-      }
+    const imagesByQNo = new Map<number, EmbeddedImagePlacement[]>();
+    for (const q of diagramQs) {
+      imagesByQNo.set(q.qNo, q.diagramImages);
     }
 
-    let croppedMap: DiagramBufferMap = new Map();
-    if (!DRY_RUN && neededPages.size > 0) {
-      console.log("  Rendering & cropping " + boxByQNo.size + " diagrams across " + neededPages.size + " pages...");
-      croppedMap = await renderAndCropDiagrams(job.pdfPath, neededPages, boxByQNo);
+    let diagramBuffers: DiagramBufferMap = new Map();
+    if (!DRY_RUN && imagesByQNo.size > 0) {
+      console.log("  Extracting & compositing " + imagesByQNo.size + " crisp PNG diagrams directly via Sharp (no canvas)...");
+      diagramBuffers = await extractQuestionDiagramsDirect(parsed.pdfDoc, imagesByQNo);
+      console.log("  Diagrams built cleanly: " + diagramBuffers.size + "/" + imagesByQNo.size);
     }
 
     const rowsToInsert: InsertRow[] = [];
@@ -229,17 +233,19 @@ async function main() {
       existingStems.add(stemHash);
 
       let imageUrl: string | null = null;
-      if (!DRY_RUN && croppedMap.has(q.qNo)) {
+      if (!DRY_RUN && diagramBuffers.has(q.qNo)) {
         const storagePath = job.examSlug + "/" + parsed.year + "/" + slugify(parsed.shift) + "/q" + q.qNo + ".png";
         const { error: upErr } = await sb.storage
           .from(DIAGRAM_BUCKET)
-          .upload(storagePath, croppedMap.get(q.qNo)!, {
+          .upload(storagePath, diagramBuffers.get(q.qNo)!, {
             contentType: "image/png",
             upsert: true,
           });
         if (!upErr) {
           const { data: pub } = sb.storage.from(DIAGRAM_BUCKET).getPublicUrl(storagePath);
           imageUrl = pub.publicUrl;
+        } else {
+          console.error("    Upload diagram error Q" + q.qNo + ":", upErr.message);
         }
       }
 
@@ -254,6 +260,8 @@ async function main() {
         "offline-pdf-machine",
       ];
       if (parsed.examDate) tags.push(parsed.examDate);
+
+      const cleanImgCount = filterSpoilerDuplicates(q.diagramImages).length;
 
       if (DRY_RUN) {
         const ansDisplay = q.question_type === "mcq" ? String(q.correct_answer.value) : String(q.correct_answer.numeric);
@@ -271,10 +279,9 @@ async function main() {
             " Ch=" +
             chapSlug.padEnd(36) +
             " " +
-            (q.diagramBox ? "[IMG]" : "     ") +
+            (cleanImgCount > 0 ? "[IMG:" + cleanImgCount + "]" : "       ") +
             " | " +
-            q.question_latex.slice(0, 50) +
-            "..."
+            q.question_latex.slice(0, 52)
         );
         dryRunReport.push({
           qNo: q.qNo,
@@ -286,7 +293,7 @@ async function main() {
           exam_date: parsed.examDate,
           shift: parsed.shift,
           question_type: q.question_type,
-          has_diagram: Boolean(q.diagramBox),
+          diagram_panels: cleanImgCount,
           correct_answer: q.correct_answer,
           question_latex: q.question_latex,
           options: q.options,
@@ -333,7 +340,7 @@ async function main() {
       }
     }
 
-    console.log("  UPLOADED " + inserted + " questions to VAJRA Supabase! (skipped " + skippedDup + " duplicates)");
+    console.log("  UPLOADED " + inserted + " questions & " + diagramBuffers.size + " diagrams to VAJRA Supabase! (skipped " + skippedDup + " duplicates)");
 
     if (!KEEP_FILES && inserted > 0) {
       const archiveDir = path.join(PROCESSED_DIR, job.examSlug);

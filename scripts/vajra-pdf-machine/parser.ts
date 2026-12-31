@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { detectPageDiagrams, type PageDiagramBox } from "./diagrams";
+import { detectPageImagePlacements, type EmbeddedImagePlacement } from "./diagrams";
 import { formatAndValidateLatex, normalizeUnicodeSymbols } from "./math-cleaner";
 import type { SubjectSlug } from "./classifier";
 
@@ -23,7 +23,7 @@ export interface ParsedQuestion {
   hint_latex: string;
   difficulty: "easy" | "medium" | "hard";
   pageNum: number;
-  diagramBox?: PageDiagramBox;
+  diagramImages: EmbeddedImagePlacement[];
   katexRepaired: number;
   katexFallbacks: number;
 }
@@ -38,12 +38,23 @@ export interface ParsedPaperResult {
   warnings: string[];
   totalKatexRepaired: number;
   totalKatexFallbacks: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  pdfDoc: any;
 }
 
 interface PositionedLine {
   pageNum: number;
   y: number;
   text: string;
+}
+
+interface Span {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  str: string;
+  isControlDelim: boolean;
 }
 
 const MONTH_INFO: Record<string, { num: string; short: string; full: string }> = {
@@ -73,8 +84,6 @@ const MONTH_INFO: Record<string, { num: string; short: string; full: string }> =
   december: { num: "12", short: "Dec", full: "December" },
 };
 
-// Priority 1: Authoritative filename format <yyyy>-<dd>-<mon>-<shift>.pdf (e.g. 2026-21-jan-s1.pdf)
-// Priority 2: Fallback to Page 1 text header extraction
 function extractMetadata(page1Text: string, filename: string, examFolderSlug: string): {
   examName: string;
   year: number;
@@ -93,31 +102,27 @@ function extractMetadata(page1Text: string, filename: string, examFolderSlug: st
   };
   const examName = examNameMap[examFolderSlug] || "Engineering Entrance";
 
-  // Match strict user convention: 2026-21-jan-s1 or 2026-21-jan-shift1 or 2026-21-jan-p1
+  // Authoritative <yyyy>-<dd>-<mon>-<shift>.pdf convention (e.g. 2026-21-jan-s1.pdf)
   const strict = base.match(/^(\d{4})[-_](\d{1,2})[-_]([A-Za-z]{3,9})(?:[-_](?:s|shift|p|paper)?(\d+))?$/i);
   if (strict) {
     const year = Number(strict[1]);
     const dayNum = Number(strict[2]);
-    const dayPadded = String(dayNum).padStart(2, "0");
     const mInfo = MONTH_INFO[strict[3].toLowerCase()];
     const shiftNum = strict[4] ? strict[4] : "1";
 
     if (mInfo && dayNum >= 1 && dayNum <= 31) {
-      const examDate = year + "-" + mInfo.num + "-" + dayPadded;
-      // Matches live VAJRA PYQ shift style: "Jan 21 Shift 1"
+      const examDate = year + "-" + mInfo.num + "-" + String(dayNum).padStart(2, "0");
       const shift = mInfo.short + " " + dayNum + " Shift " + shiftNum;
       return { examName, year, monthName: mInfo.full, examDate, shift };
     }
   }
 
-  // Fallback to page 1 + filename text scan
   const combined = page1Text + " " + base.replace(/[-_]/g, " ");
   const yearMatch = combined.match(/\b(20\d{2})\b/);
   const year = yearMatch ? Number(yearMatch[1]) : new Date().getFullYear();
 
   let dayNum: number | null = null;
   let mInfo: { num: string; short: string; full: string } | null = null;
-
   const dm1 = combined.match(/\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b/i);
   const dm2 = combined.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\s+(\d{1,2})\b/i);
 
@@ -176,25 +181,121 @@ function detectSectionHeader(line: string): { subject: SubjectSlug; type: "mcq" 
   return null;
 }
 
+// Reconstructs a single visual line from baseline + attached superscripts/subscripts/stacked fractions
+function reconstructVisualLine(baseY: number, baseH: number, rawItems: Span[]): string {
+  // Keep only non-empty visible spans (spaces handled accurately via x & width)
+  const items = rawItems
+    .filter((it) => it.str.length > 0 && (it.str.trim().length > 0 || it.isControlDelim))
+    .sort((a, b) => a.x - b.x || b.y - a.y);
+
+  if (items.length === 0) return "";
+
+  const used = new Set<number>();
+  const tokens: Array<{ x: number; endX: number; text: string }> = [];
+
+  for (let i = 0; i < items.length; i++) {
+    if (used.has(i)) continue;
+    const it = items[i];
+    const txt = normalizeUnicodeSymbols(it.str).trim();
+    if (!txt) continue;
+
+    const dy = it.y - baseY;
+    const isSmall = !it.isControlDelim && it.h < baseH * 0.86 && txt.length <= 8;
+
+    // Detect vertically stacked fraction: one small span above baseline + one below at overlapping X
+    if (isSmall && dy > baseH * 0.18) {
+      let denIdx = -1;
+      for (let j = i + 1; j < items.length; j++) {
+        if (used.has(j)) continue;
+        const cand = items[j];
+        if (cand.x > it.x + Math.max(it.w, 6) + 4) break;
+        const candDy = cand.y - baseY;
+        const candSmall = !cand.isControlDelim && cand.h < baseH * 0.86;
+        const xOverlap =
+          Math.min(it.x + Math.max(it.w, 4), cand.x + Math.max(cand.w, 4)) - Math.max(it.x, cand.x);
+        if (candSmall && candDy < -baseH * 0.15 && xOverlap >= -2.5) {
+          denIdx = j;
+          break;
+        }
+      }
+
+      if (denIdx !== -1) {
+        const den = items[denIdx];
+        const denTxt = normalizeUnicodeSymbols(den.str).trim();
+        used.add(i);
+        used.add(denIdx);
+        tokens.push({
+          x: Math.min(it.x, den.x),
+          endX: Math.max(it.x + it.w, den.x + den.w),
+          text: "\\frac{" + txt + "}{" + denTxt + "}",
+        });
+        continue;
+      }
+    }
+
+    used.add(i);
+    if (it.isControlDelim) {
+      tokens.push({ x: it.x, endX: it.x + it.w, text: txt });
+    } else if (isSmall && dy > baseH * 0.18 && /^[0-9A-Za-z+\-.,??'()]+$/.test(txt)) {
+      tokens.push({ x: it.x, endX: it.x + it.w, text: "^{" + txt + "}" });
+    } else if (isSmall && dy < -baseH * 0.11 && /^[0-9A-Za-z+\-.,()]+$/.test(txt)) {
+      tokens.push({ x: it.x, endX: it.x + it.w, text: "_{" + txt + "}" });
+    } else {
+      tokens.push({ x: it.x, endX: it.x + it.w, text: txt });
+    }
+  }
+
+  tokens.sort((a, b) => a.x - b.x);
+  let out = "";
+  let prevEnd = -1;
+
+  for (const tk of tokens) {
+    const isScript = tk.text.startsWith("^{") || tk.text.startsWith("_{");
+    if (prevEnd >= 0) {
+      const gap = tk.x - prevEnd;
+      // Preserve real word spaces using exact PDF glyph widths (no glued words!)
+      if (!isScript && gap > 1.8 && !out.endsWith(" ") && !out.endsWith("(") && !out.endsWith("[") && !/^[.,;:!?)\]]/.test(tk.text)) {
+        out += " ";
+      }
+    }
+    out += tk.text;
+    prevEnd = tk.endX;
+  }
+
+  return out.replace(/\s{2,}/g, " ").trim();
+}
+
 function extractNumericalAnswer(block: string, solution: string): number | null {
   const m1 = block.match(/Correct\s+Answer\s*:\s*([+-]?\d+(?:\.\d+)?)/i);
   if (m1) return Number(m1[1]);
 
-  const concIdx = solution.search(/Step\s*\d+\s*:\s*Conclusion|Conclusion\b/i);
-  const tail = concIdx !== -1 ? solution.slice(concIdx) : solution.slice(-380);
-  const beforeTip = tail.split(/Quick\s+Tip/i)[0];
+  const concIdx = solution.search(/Step\s*\d+\s*:\s*Conclusion|\bConclusion\b/i);
+  const tail = concIdx !== -1 ? solution.slice(concIdx) : solution.slice(-420);
+  const beforeTip = tail.split(/Quick\s+Tip/i)[0].trim();
 
-  const patterns = [
-    /numerical\s+(?:entry|value|answer)\s+is\s*\+?([+-]?\d+(?:\.\d+)?)/i,
+  // Priority 1: Explicit "numerical entry / value / answer is X"
+  const explicitPatterns = [
+    /numerical\s+(?:entry|answer)\s+is\s*\+?([+-]?\d+(?:\.\d+)?)/i,
+    /nearest[- ]integer(?:\s+numerical)?(?:\s+entry|\s+value)?[^0-9+-]{0,30}is\s*\+?([+-]?\d+(?:\.\d+)?)/i,
     /\\boxed\{\s*([+-]?\d+(?:\.\d+)?)/i,
-    /nearest[- ]integer(?:\s+value)?[^0-9+-]{0,35}is\s*\+?([+-]?\d+(?:\.\d+)?)/i,
-    /=\s*\+?([+-]?\d+(?:\.\d+)?)\s*(?:[a-zA-Z%/.-]{0,12})?(?:\s*$|\.|,|\s+Hence|\s+The\s+numerical)/i,
-    /\bis\s*\+?([+-]?\d+(?:\.\d+)?)\s*(?:[a-zA-Z%/.-]{0,12})?(?:\.|,|\s|$)/i,
   ];
-
-  for (const rx of patterns) {
+  for (const rx of explicitPatterns) {
     const m = beforeTip.match(rx);
     if (m && Number.isFinite(Number(m[1]))) return Number(m[1]);
+  }
+
+  // Priority 2: The LAST "= <number>" in the Conclusion (handles Q25: "6 x 17/6 = 17", Q73: "X+Y+Z = 2+5+6 = 13")
+  const eqMatches = [...beforeTip.matchAll(/=\s*\+?([+-]?\d+(?:\.\d+)?)\b/g)];
+  if (eqMatches.length > 0) {
+    const lastEq = Number(eqMatches[eqMatches.length - 1][1]);
+    if (Number.isFinite(lastEq)) return lastEq;
+  }
+
+  // Priority 3: "is <number>" near the end of Conclusion
+  const isMatches = [...beforeTip.matchAll(/\bis\s*\+?([+-]?\d+(?:\.\d+)?)\b/gi)];
+  if (isMatches.length > 0) {
+    const lastIs = Number(isMatches[isMatches.length - 1][1]);
+    if (Number.isFinite(lastIs)) return lastIs;
   }
 
   const allNums = [...beforeTip.matchAll(/([+-]?\d+(?:\.\d+)?)/g)];
@@ -207,10 +308,11 @@ function extractNumericalAnswer(block: string, solution: string): number | null 
 }
 
 function estimateDifficulty(stem: string, solution: string, type: "mcq" | "numerical"): "easy" | "medium" | "hard" {
-  const len = stem.length + solution.length;
-  if (type === "numerical" && len > 1100) return "hard";
-  if (len > 1550) return "hard";
-  if (len < 780) return "easy";
+  const solLen = solution.length;
+  const stemLen = stem.length;
+  const score = solLen + stemLen * 0.6 + (type === "numerical" ? 260 : 0);
+  if (score >= 2150) return "hard";
+  if (score <= 1550) return "easy";
   return "medium";
 }
 
@@ -221,7 +323,7 @@ export async function parseSolvedPdf(pdfPath: string, examFolderSlug: string): P
   const loadingTask = pdfjsLib.getDocument({ data, verbosity: 0, isEvalSupported: false });
   const pdfDoc = await loadingTask.promise;
 
-  const diagramsByPage = await detectPageDiagrams(pdfDoc, pdfjsLib);
+  const placementsByPage = await detectPageImagePlacements(pdfDoc, pdfjsLib);
 
   const allLines: PositionedLine[] = [];
   let page1Text = "";
@@ -231,65 +333,75 @@ export async function parseSolvedPdf(pdfPath: string, examFolderSlug: string): P
     const vp = page.getViewport({ scale: 1.0 });
     const textContent = await page.getTextContent();
 
-    interface Span { x: number; y: number; h: number; str: string }
     const spans: Span[] = [];
     for (const rawItem of textContent.items) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const item = rawItem as any;
-      if (typeof item.str !== "string" || !item.str.trim()) continue;
+      if (typeof item.str !== "string" || item.str.length === 0) continue;
       const x = Number(item.transform?.[4] ?? 0);
       const y = Number(item.transform?.[5] ?? 0);
       const h = Math.abs(Number(item.transform?.[3] ?? item.height ?? 10));
-      if (p > 1 && y < 42) continue;
-      spans.push({ x, y, h, str: item.str });
+      const w = Math.max(0, Number(item.width ?? 0));
+      if (p > 1 && y < 44) continue; // strip page footer strip
+      const isControlDelim = /^[\u0000-\u0003\u0010-\u0013\u0018\u0019]$/.test(item.str);
+      if (!isControlDelim && !item.str.trim()) continue;
+      spans.push({ x, y, w, h, str: item.str, isControlDelim });
     }
 
-    spans.sort((a, b) => b.y - a.y || a.x - b.x);
-    const lineGroups: { baseY: number; baseH: number; items: Span[] }[] = [];
+    // Pass 1: Cluster normal-height body spans (h >= 9.3, not cmex delimiters) into true baselines
+    const bodySpans = spans.filter((s) => !s.isControlDelim && s.h >= 9.3);
+    const attachSpans = spans.filter((s) => s.isControlDelim || s.h < 9.3);
 
-    for (const sp of spans) {
-      let target = lineGroups.find((g) => Math.abs(g.baseY - sp.y) <= Math.max(4.5, g.baseH * 0.48));
-      if (!target) {
-        target = { baseY: sp.y, baseH: sp.h, items: [sp] };
-        lineGroups.push(target);
-      } else {
+    bodySpans.sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines: { baseY: number; baseH: number; items: Span[] }[] = [];
+
+    for (const sp of bodySpans) {
+      const target = lines.find((g) => Math.abs(g.baseY - sp.y) <= 3.5);
+      if (target) {
         target.items.push(sp);
+      } else {
+        lines.push({ baseY: sp.y, baseH: sp.h, items: [sp] });
       }
     }
 
-    lineGroups.sort((a, b) => b.baseY - a.baseY);
+    // Pass 2: Attach superscripts, subscripts, charges (2+) & cmex delimiters to their true baseline
+    for (const sp of attachSpans) {
+      let bestLine: { baseY: number; baseH: number; items: Span[] } | null = null;
+      let bestDist = Infinity;
 
-    for (const grp of lineGroups) {
-      grp.items.sort((a, b) => a.x - b.x);
-      const medianH = grp.items.map((i) => i.h).sort((a, b) => a - b)[Math.floor(grp.items.length / 2)] || 10;
-      let lineStr = "";
-      let prevEndX = -1;
-
-      for (const it of grp.items) {
-        const cleanPiece = it.str;
-        const dy = it.y - grp.baseY;
-        const isSmall = it.h < medianH * 0.82 && cleanPiece.trim().length <= 5;
-        const gap = prevEndX >= 0 ? it.x - prevEndX : 0;
-
-        if (prevEndX >= 0 && gap > 2.2 && !lineStr.endsWith(" ") && !cleanPiece.startsWith(" ")) {
-          lineStr += " ";
+      for (const ln of lines) {
+        const dy = sp.y - ln.baseY;
+        // Large cmex parentheses sit up to +10.5pt above baseline; superscripts up to +7.8pt; subscripts down to -6.5pt
+        const maxUp = sp.isControlDelim ? 11.5 : 8.2;
+        const maxDown = sp.isControlDelim ? 4.5 : 6.8;
+        if (dy <= maxUp && dy >= -maxDown) {
+          const dist = Math.abs(dy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestLine = ln;
+          }
         }
-
-        if (isSmall && dy > medianH * 0.22 && /[0-9a-zA-Z+-]/.test(cleanPiece)) {
-          lineStr += "^{" + cleanPiece.trim() + "}";
-        } else if (isSmall && dy < -medianH * 0.16 && /[0-9a-zA-Z+-]/.test(cleanPiece)) {
-          lineStr += "_{" + cleanPiece.trim() + "}";
-        } else {
-          lineStr += cleanPiece;
-        }
-        prevEndX = it.x + cleanPiece.length * (it.h * 0.46);
       }
 
-      const finalLine = lineStr.replace(/\s+/g, " ").trim();
+      if (bestLine) {
+        bestLine.items.push(sp);
+      } else if (!sp.isControlDelim) {
+        // Standalone small line (e.g. table caption or isolated denominator)
+        const existing = lines.find((g) => Math.abs(g.baseY - sp.y) <= 3.5);
+        if (existing) existing.items.push(sp);
+        else lines.push({ baseY: sp.y, baseH: Math.max(10, sp.h), items: [sp] });
+      }
+    }
+
+    lines.sort((a, b) => b.baseY - a.baseY);
+
+    for (const grp of lines) {
+      const reconstructed = reconstructVisualLine(grp.baseY, grp.baseH, grp.items);
+      if (!reconstructed) continue;
       if (p === 1) {
-        page1Text += finalLine + "\n";
-      } else if (!isFooterOrNoiseLine(finalLine) && vp.height > 0) {
-        allLines.push({ pageNum: p, y: grp.baseY, text: finalLine });
+        page1Text += reconstructed + "\n";
+      } else if (!isFooterOrNoiseLine(reconstructed) && vp.height > 0) {
+        allLines.push({ pageNum: p, y: grp.baseY, text: reconstructed });
       }
     }
   }
@@ -384,7 +496,6 @@ export async function parseSolvedPdf(pdfPath: string, examFolderSlug: string): P
     let qRepaired = 0;
     let qFallbacks = 0;
 
-    // Match (A), (B), (C), (D) including occasional missing right-paren like "(D " at line start
     const optRegex = /\(\s*([ABCD])(?:\s*\)|(?=\s|$))/g;
     const optMatches = [...beforeAns.matchAll(optRegex)];
 
@@ -410,12 +521,12 @@ export async function parseSolvedPdf(pdfPath: string, examFolderSlug: string): P
           qFallbacks += optVal.failedExpressions.length;
           options.push({
             key: foundPos[i].key,
-            text: optVal.text || "Option (" + foundPos[i].key + ") - see figure",
+            text: optVal.text || "Option (" + foundPos[i].key + ") - see diagram above",
           });
         }
       } else {
         for (const k of keyOrder) {
-          options.push({ key: k, text: "Option (" + k + ") - refer to diagram" });
+          options.push({ key: k, text: "Option (" + k + ") - refer to diagram above" });
         }
       }
 
@@ -454,16 +565,15 @@ export async function parseSolvedPdf(pdfPath: string, examFolderSlug: string): P
     totalKatexRepaired += qRepaired;
     totalKatexFallbacks += qFallbacks;
 
-    let matchedDiagram: PageDiagramBox | undefined;
-    const pageBoxes = diagramsByPage.get(blk.startPage);
-    if (pageBoxes && pageBoxes.length > 0) {
-      const sorted = [...pageBoxes].sort(
-        (a, b) => Math.abs(a.pdfYCenter - blk.startY) - Math.abs(b.pdfYCenter - blk.startY)
-      );
-      if (Math.abs(sorted[0].pdfYCenter - blk.startY) < 380) {
-        matchedDiagram = sorted[0];
-      }
-    }
+    // Collect all embedded diagrams belonging to this question on its startPage
+    // (bounded vertically between this question's startY and its Solution: line)
+    const solLine = blk.lines.find((l) => l.pageNum === blk.startPage && /\bSolution\s*:/i.test(l.text));
+    const lowerYBound = solLine ? solLine.y - 12 : 45;
+    const upperYBound = blk.startY + 28;
+    const pagePlacements = placementsByPage.get(blk.startPage) || [];
+    const matchedImages = pagePlacements.filter(
+      (img) => img.pdfYCenter <= upperYBound && img.pdfYCenter >= lowerYBound
+    );
 
     if (stemVal.text.length < 10) {
       warnings.push("Q" + blk.qNo + ': Stem too short ("' + stemVal.text + '")');
@@ -481,7 +591,7 @@ export async function parseSolvedPdf(pdfPath: string, examFolderSlug: string): P
       hint_latex: hintVal.text,
       difficulty: estimateDifficulty(stemVal.text, solVal.text, questionType),
       pageNum: blk.startPage,
-      diagramBox: matchedDiagram,
+      diagramImages: matchedImages,
       katexRepaired: qRepaired,
       katexFallbacks: qFallbacks,
     });
@@ -497,5 +607,6 @@ export async function parseSolvedPdf(pdfPath: string, examFolderSlug: string): P
     warnings,
     totalKatexRepaired,
     totalKatexFallbacks,
+    pdfDoc,
   };
 }

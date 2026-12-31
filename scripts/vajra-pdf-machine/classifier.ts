@@ -7,7 +7,7 @@ interface ChapterRule {
 
 const CHAPTER_RULES: Record<SubjectSlug, ChapterRule[]> = {
   physics: [
-    { slug: "units-and-measurements", keywords: [["dimension", 5], ["dimensional", 5], ["significant figure", 5], ["percentage error", 5], ["absolute error", 5], ["vernier", 5], ["screw gauge", 5], ["least count", 5], ["uncertainty", 3], ["homogeneity", 4], ["error in", 4]] },
+    { slug: "units-and-measurements", keywords: [["dimension", 5], ["dimensional", 5], ["significant figure", 5], ["percentage error", 12], ["absolute error", 10], ["uncertainties", 8], ["vernier", 5], ["screw gauge", 5], ["least count", 5], ["uncertainty", 3], ["homogeneity", 4], ["error in", 4]] },
     { slug: "motion-in-a-straight-line", keywords: [["rectilinear", 5], ["straight line", 3], ["free fall", 4], ["stopping distance", 5], ["uniform acceleration", 4], ["velocity-time", 4], ["displacement", 2], ["kinematic", 3]] },
     { slug: "motion-in-a-plane", keywords: [["projectile", 6], ["horizontal range", 5], ["trajectory", 4], ["relative velocity", 5], ["river", 3], ["rain", 3], ["circular motion", 3], ["centripetal", 4], ["vector", 2]] },
     { slug: "laws-of-motion", keywords: [["newton's second law", 5], ["newton's law", 4], ["friction", 5], ["pulley", 5], ["tension", 3], ["inclined plane", 4], ["banking", 4], ["pseudo force", 5], ["variable force", 4], ["spring constant", 3], ["inextensible", 3]] },
@@ -23,7 +23,7 @@ const CHAPTER_RULES: Record<SubjectSlug, ChapterRule[]> = {
     { slug: "oscillations", keywords: [["simple harmonic", 7], ["shm", 7], ["pendulum", 6], ["springs are connected in parallel", 6], ["equivalent spring constant", 6], ["restoring force", 5], ["damped", 5], ["time period", 3]] },
     { slug: "waves", keywords: [["transverse wave", 6], ["stretched string", 6], ["linear density", 6], ["linear densities", 6], ["doppler", 7], ["standing wave", 6], ["organ pipe", 6], ["beats", 5], ["pulse", 4], ["sound wave", 5], ["sonometer", 6]] },
     { slug: "electric-charges-and-fields", keywords: [["gauss's law", 6], ["electric dipole", 6], ["electric flux", 6], ["coulomb", 4], ["electric field", 3], ["point charge", 3], ["surface charge density", 5]] },
-    { slug: "electrostatic-potential-and-capacitance", keywords: [["parallel plate capacitor", 7], ["capacitance", 7], ["dielectric", 6], ["relative permittivity", 6], ["electrostatic potential", 6], ["work done in moving a point charge", 7], ["equipotential", 6], ["capacitor", 6]] },
+    { slug: "electrostatic-potential-and-capacitance", keywords: [["parallel plate capacitor", 7], ["capacitance", 7], ["dielectric", 6], ["relative permittivity", 6], ["electrostatic potential", 6], ["work done in moving a point charge", 14], ["point charge", 9], ["electric field", 5], ["source charge", 8], ["equipotential", 6], ["capacitor", 6]] },
     { slug: "current-electricity", keywords: [["wheatstone", 7], ["kirchhoff", 6], ["potentiometer", 6], ["meter bridge", 6], ["internal resistance", 6], ["resistor", 5], ["drift velocity", 6], ["ohm's law", 5], ["heat generated", 4], ["emf", 3], ["battery", 4]] },
     { slug: "moving-charges-and-magnetism", keywords: [["solenoid", 7], ["biot-savart", 7], ["ampere", 5], ["lorentz", 6], ["cyclotron", 6], ["galvanometer", 6], ["magnetic force", 6], ["toroid", 6], ["charged particle", 4], ["magnetic field", 3]] },
     { slug: "magnetism-and-matter", keywords: [["diamagnetic", 6], ["paramagnetic", 6], ["ferromagnetic", 6], ["bar magnet", 6], ["magnetic dipole", 5], ["hysteresis", 6], ["curie", 5], ["earth's magnetism", 6]] },
@@ -72,7 +72,7 @@ const CHAPTER_RULES: Record<SubjectSlug, ChapterRule[]> = {
   mathematics: [
     { slug: "sets-relations-and-functions", keywords: [["strictly increasing function", 7], ["domain of the function", 6], ["subset", 5], ["venn", 6], ["range of", 4], ["bijective", 6], ["injective", 6]] },
     { slug: "relations-and-functions-12", keywords: [["reflexive", 8], ["symmetric", 7], ["transitive", 7], ["equivalence relation", 8], ["number of relations", 8], ["one-one", 6], ["onto", 6], ["invertible", 5]] },
-    { slug: "complex-numbers-and-quadratic-equations", keywords: [["cube root of unity", 8], ["x^2+x+1=0", 8], ["x^{2}+x+1=0", 8], ["argand", 7], ["modulus", 5], ["quadratic equation", 5], ["sum of all the roots", 6], ["discriminant", 6], ["complex number", 7], ["de moivre", 7]] },
+    { slug: "complex-numbers-and-quadratic-equations", keywords: [["cube root of unity", 16], ["nonreal cube root", 12], ["x^{2} + x + 1 = 0", 12], ["x^{2}+x+1=0", 12], ["x^2+x+1=0", 8], ["x^{2}+x+1=0", 8], ["argand", 7], ["modulus", 5], ["quadratic equation", 5], ["sum of all the roots", 6], ["discriminant", 6], ["complex number", 7], ["de moivre", 7]] },
     { slug: "matrices", keywords: [["adjugate", 7], ["adj(", 7], ["cayley-hamilton", 7], ["matrix", 6], ["matrices", 6], ["transpose", 6], ["skew-symmetric", 7], ["invertible matrix", 7], ["a^2", 4]] },
     { slug: "determinants", keywords: [["determinant", 6], ["cramer", 7], ["system of linear equations", 7], ["non-trivial solution", 7], ["cofactor", 6], ["minor", 4]] },
     { slug: "permutations-and-combinations", keywords: [["ordered pairs", 6], ["divisibility", 5], ["congruence", 6], ["mod 5", 6], ["permutation", 7], ["combination", 6], ["derangement", 7], ["multinomial", 7], ["number of ways", 6], ["prime number", 5]] },
