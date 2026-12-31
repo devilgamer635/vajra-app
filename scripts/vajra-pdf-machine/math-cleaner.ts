@@ -151,8 +151,15 @@ function wrapBareMathTokens(raw: string): string {
     .join("");
 }
 
+function cleanOutsideMathLineBreaks(raw: string): string {
+  return raw
+    .split(/(\$[^$\n]+\$)/g)
+    .map((seg) => (seg.startsWith("$") && seg.endsWith("$") ? seg : seg.replace(/\s*\\\\\s*/g, "\n")))
+    .join("");
+}
+
 export function formatAndValidateLatex(raw: string, isSolution = false): MathValidationResult {
-  let text = normalizeUnicodeSymbols(raw);
+  let text = cleanOutsideMathLineBreaks(normalizeUnicodeSymbols(raw));
 
   // Strip stray unbalanced dollar signs on any line
   text = text
