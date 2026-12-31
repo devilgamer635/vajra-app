@@ -220,7 +220,7 @@ export async function generateIndependentStrikeReply(
             Authorization: `Bearer ${openRouterKey}`,
             "Content-Type": "application/json",
             "HTTP-Referer": "https://virtusjee.vercel.app",
-            "X-Title": "Virtus Strike AI",
+            "X-Title": "Vajra Strike AI",
           },
           body: JSON.stringify({
             model,

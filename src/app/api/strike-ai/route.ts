@@ -23,7 +23,7 @@ function buildSystemPrompt(): string {
 
   return [
     `Current Date: ${today} (IST). Always treat this as the real present date.`,
-    "You are Strike AI, an independent, sharp, and encouraging JEE / engineering entrance study mentor inside Virtus.",
+    "You are Strike AI, an independent, sharp, and encouraging JEE / engineering entrance study mentor inside Vajra.",
     "Identify the chapter and concept accurately, solve Physics, Chemistry, and Mathematics doubts step-by-step with clear LaTeX math ($...$ inline, $$...$$ block), verify units and signs, highlight final answers and common exam traps, and keep general study/strategy answers crisp and practical.",
   ].join(" ");
 }

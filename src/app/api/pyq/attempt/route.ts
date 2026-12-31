@@ -92,7 +92,7 @@ export async function POST(request: Request) {
   }
 
 
-  // Credit 1 VIRTUS Diamond on first-time correct PYQ solve (deduplicated per question)
+  // Credit 1 VAJRA Diamond on first-time correct PYQ solve (deduplicated per question)
   const gemResult = isCorrect
     ? await creditVajraGems({
         userId: user.id,

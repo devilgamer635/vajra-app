@@ -661,7 +661,7 @@ export function computeChapterMastery(params: {
   };
 }
 
-// --- Full Virtus Telemetry Aggregator (Home Dashboard + Settings) ---
+// --- Full Vajra Telemetry Aggregator (Home Dashboard + Settings) ---
 export async function loadVirtusTelemetry(): Promise<VirtusTelemetrySnapshot> {
   const [chapters, flashcards, topics, progressMap, tasks, focusSessions, teachers, pyqMap, metaMap] =
     await Promise.all([

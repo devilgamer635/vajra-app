@@ -27,7 +27,7 @@ export function VajraLogo({
     <span className={cn("inline-flex items-center gap-2.5 select-none group", className)}>
       <img
         src={cfg.src}
-        alt="VIRTUS"
+        alt="VAJRA"
         width={cfg.icon}
         height={cfg.icon}
         className="shrink-0 rounded-lg object-contain transition-transform duration-200 group-hover:scale-105"
@@ -45,7 +45,7 @@ export function VajraLogo({
             cfg.text
           )}
         >
-          VIRTUS
+          VAJRA
         </span>
       )}
     </span>

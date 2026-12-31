@@ -23,6 +23,6 @@ export function formatStudyDuration(totalMinutes: number): string {
 /** Maps a student-facing username to a valid Supabase Auth email internally */
 export function usernameToInternalEmail(username: string): string {
   const clean = username.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
-  return `${clean}@users.VIRTUS.local`;
+  return `${clean}@users.VAJRA.local`;
 }
 // ===== [END SECTION] =====

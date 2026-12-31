@@ -197,7 +197,7 @@ export default function ShortNotesMiniAppPage() {
     if (shouldCelebrate) {
       triggerCelebration({
         title: "Short Notes Complete: " + selectedChapter.title,
-        subtitle: "All " + chapterTopics.length + " topics synced across Virtus!",
+        subtitle: "All " + chapterTopics.length + " topics synced across Vajra!",
         type: "chapter",
         gems: 10,
       });

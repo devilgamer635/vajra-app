@@ -79,7 +79,7 @@ export function GemBurstOverlay() {
 
             <div className="flex flex-col gap-0.5">
               <span className="flex items-center gap-1.5 font-mono text-sm font-bold text-cyan-200">
-                +{toast.awarded} {toast.label || "VIRTUS Diamonds"}
+                +{toast.awarded} {toast.label || "VAJRA Diamonds"}
                 <Sparkles className="h-3.5 w-3.5 text-amber-400" />
               </span>
               {toast.isDiamond && (

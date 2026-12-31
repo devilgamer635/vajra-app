@@ -131,11 +131,11 @@ export async function POST(req: Request) {
     const body = await req.json();
     const action = String(body.action || "");
 
-    // 1. Send real friend request to target VIRTUS ID
+    // 1. Send real friend request to target VAJRA ID
     if (action === "send_request") {
       const targetId = String(body.targetVajraId || "").trim().toUpperCase();
       if (!targetId || !targetId.startsWith("VJR-")) {
-        return NextResponse.json({ error: "Enter a valid VIRTUS ID (e.g. VJR-470702)." }, { status: 400 });
+        return NextResponse.json({ error: "Enter a valid VAJRA ID (e.g. VJR-470702)." }, { status: 400 });
       }
       if (targetId === myVajraId) {
         return NextResponse.json({ error: "You cannot send a friend request to your own ID." }, { status: 400 });
@@ -145,7 +145,7 @@ export async function POST(req: Request) {
       const { data: allProfiles } = await admin.from("profiles").select("id, full_name, username");
       const matchedProfile = (allProfiles ?? []).find((p) => makeUniqueVajraId(p.id) === targetId);
       if (!matchedProfile) {
-        return NextResponse.json({ error: "No VIRTUS student found with ID " + targetId }, { status: 404 });
+        return NextResponse.json({ error: "No VAJRA student found with ID " + targetId }, { status: 404 });
       }
       const targetName = matchedProfile.full_name || matchedProfile.username || targetId;
 

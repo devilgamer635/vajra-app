@@ -13,7 +13,7 @@ export function VirtusTelemetryPanel(props: VirtusTelemetryPanelProps) {
     <section className="rounded-xl border border-slate-800 bg-[#0b1324] p-4 shadow-sm">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-semibold text-white">Virtus Telemetry</h3>
+          <h3 className="text-sm font-semibold text-white">Vajra Telemetry</h3>
           <p className="text-xs text-slate-500">
             {props.compact
               ? "Live study & mastery summary"

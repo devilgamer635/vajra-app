@@ -26,7 +26,7 @@ export function VajraDiamondIcon({ className }: VajraDiamondIconProps) {
           <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.25" />
         </linearGradient>
       </defs>
-      {/* Outer faceted VIRTUS crystal */}
+      {/* Outer faceted VAJRA crystal */}
       <polygon
         points="14,2 24,10 14,26 4,10"
         fill="url(#vajraDiamondCore)"

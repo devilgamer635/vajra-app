@@ -1072,7 +1072,7 @@ export const BOOKS_DATABASE: BookResource[] = [
     subBranch: "All",
     category: "PYQ Compendium",
     targetLevel: "JEE Main + Advanced",
-    bestFor: "Mandatory chapter-end exam calibration alongside VIRTUS PYQ Hub",
+    bestFor: "Mandatory chapter-end exam calibration alongside VAJRA PYQ Hub",
     detailedExplanation:
       "Compiles every JEE Main (2002–2025) and JEE Advanced / IIT-JEE (1978–2025) question sorted by topic.",
     howToUse:
@@ -1463,7 +1463,7 @@ export const BOOKS_DATABASE: BookResource[] = [
   // ================= EXPANDED BOOKS (PHYSICS, CHEMISTRY, MATHS) =================
   {
     id: "eduniti-physics-handbook",
-    title: "Eduniti ? JEE Main Physics Formula Handbook & Top PYQ Compendium",
+    title: "Eduniti · JEE Main Physics Formula Handbook & Top PYQ Compendium",
     author: "Mohit Goenka Sir (IIT Kharagpur)",
     facultyId: "mohit-goenka",
     publisher: "Eduniti Publications",

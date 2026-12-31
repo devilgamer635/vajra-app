@@ -105,7 +105,7 @@ const MODULES = [
     title: "Connect & Community",
     route: "/connect",
     tag: "Peer Network",
-    desc: "Direct peer messaging, study groups with unique VIRTUS IDs, and the Community Q&A feed for posting tough doubts with LaTeX previews.",
+    desc: "Direct peer messaging, study groups with unique VAJRA IDs, and the Community Q&A feed for posting tough doubts with LaTeX previews.",
   },
   {
     icon: Bot,
@@ -129,14 +129,14 @@ export default function AboutPage() {
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard</Link>
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
-              About VIRTUS
+              About VAJRA
             </h1>
             <span className="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-3 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-cyan-300">
               Engineering Prep OS
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-            VIRTUS is a unified, distraction-free preparation operating system built for Indian engineering entrance aspirants?combining authentic PYQs, a strict CBT mock engine, 4-model rank predictors, visual mind maps, and live exam alerts under one fast roof.
+            VAJRA is a unified, distraction-free preparation operating system built for Indian engineering entrance aspirants?combining authentic PYQs, a strict CBT mock engine, 4-model rank predictors, visual mind maps, and live exam alerts under one fast roof.
           </p>
         </div>
 
@@ -219,7 +219,7 @@ export default function AboutPage() {
       {/* Complete Module Directory */}
       <section className="space-y-3">
         <h2 className="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-          <Gem className="h-5 w-5 text-cyan-400" /> Every Workspace Inside VIRTUS
+          <Gem className="h-5 w-5 text-cyan-400" /> Every Workspace Inside VAJRA
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {MODULES.map((m) => {

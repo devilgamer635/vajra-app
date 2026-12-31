@@ -132,14 +132,14 @@ export function TopBar({
           </button>
         </div>
 
-        {/* Center: Clean VIRTUS Wordmark */}
+        {/* Center: Clean VAJRA Wordmark */}
         <div className="flex justify-center">
           {isExamLocked ? (
             <span
               title="Live CBT Exam Session Active"
               className="inline-flex items-center gap-2 font-display text-base sm:text-lg font-extrabold tracking-[0.26em] text-white select-none"
             >
-              VIRTUS
+              VAJRA
               <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[9px] font-bold tracking-normal text-emerald-300">
                 LIVE CBT
               </span>
@@ -147,10 +147,10 @@ export function TopBar({
           ) : (
             <Link
               href="/home"
-              aria-label="VIRTUS Home"
+              aria-label="VAJRA Home"
               className="font-display text-base sm:text-lg font-extrabold tracking-[0.26em] text-white hover:opacity-85 transition"
             >
-              VIRTUS
+              VAJRA
             </Link>
           )}
         </div>
@@ -186,7 +186,7 @@ export function TopBar({
           ) : (
             <Link
               href="/settings"
-              title="VIRTUS Diamonds"
+              title="VAJRA Diamonds"
               className="flex items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 hover:border-white/25 hover:bg-white/[0.08] transition"
             >
               <VajraDiamondIcon className="h-4 w-4" />

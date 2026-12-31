@@ -155,7 +155,7 @@ export default function SettingsPage() {
 
   const loadAll = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
-    const local = loadSocialState("Student", "VIRTUS");
+    const local = loadSocialState("Student", "VAJRA");
     if (local.avatarDataUrl) setAvatarUrl(local.avatarDataUrl);
 
     try {
@@ -278,7 +278,7 @@ export default function SettingsPage() {
       const json = await res.json().catch(() => ({}));
       if (res.ok) {
         if (json.profile) setProfileData(json.profile as Profile);
-        const local = loadSocialState(nameInput.trim() || "Student", "VIRTUS");
+        const local = loadSocialState(nameInput.trim() || "Student", "VAJRA");
         saveSocialState({
           ...local,
           displayName: nameInput.trim() || local.displayName,
@@ -328,7 +328,7 @@ export default function SettingsPage() {
         }),
       });
       if (res.ok) {
-        const local = loadSocialState(nameInput.trim() || "Student", "VIRTUS");
+        const local = loadSocialState(nameInput.trim() || "Student", "VAJRA");
         saveSocialState({ ...local, avatarDataUrl: dataUrl });
         window.dispatchEvent(new Event("vajra-profile-updated"));
         flash("Profile photo updated.");
@@ -359,7 +359,7 @@ export default function SettingsPage() {
           avatarDataUrl: "",
         }),
       });
-      const local = loadSocialState(nameInput.trim() || "Student", "VIRTUS");
+      const local = loadSocialState(nameInput.trim() || "Student", "VAJRA");
       saveSocialState({ ...local, avatarDataUrl: "" });
       flash("Profile photo cleared.");
       router.refresh();
@@ -373,7 +373,7 @@ export default function SettingsPage() {
     if (mode === "id") {
       setCopiedId(ok);
       window.setTimeout(() => setCopiedId(false), 1800);
-      flash(ok ? "Unique VIRTUS ID copied." : "Could not copy ID.", ok);
+      flash(ok ? "Unique VAJRA ID copied." : "Could not copy ID.", ok);
     } else {
       setCopiedRef(ok);
       window.setTimeout(() => setCopiedRef(false), 1800);
@@ -449,7 +449,7 @@ export default function SettingsPage() {
   const handleExportSnapshot = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      platform: "VIRTUS",
+      platform: "VAJRA",
       virtusId: vajraId,
       profile: {
         fullName: nameInput.trim(),
@@ -733,10 +733,10 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              {/* VIRTUS Unique Code Pill */}
+              {/* VAJRA Unique Code Pill */}
               <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  VIRTUS Student ID
+                  VAJRA Student ID
                 </span>
                 <div className="flex items-center gap-1.5">
                   <code className="rounded-lg border border-cyan-400/30 bg-zinc-950 px-2.5 py-1 font-mono text-xs font-semibold text-cyan-300">
@@ -745,7 +745,7 @@ export default function SettingsPage() {
                   <button
                     type="button"
                     onClick={() => void handleCopyId("id")}
-                    aria-label="Copy VIRTUS ID"
+                    aria-label="Copy VAJRA ID"
                     className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-zinc-950 text-zinc-300 hover:border-cyan-400/50 hover:text-white transition"
                   >
                     {copiedId ? (
@@ -1070,7 +1070,7 @@ export default function SettingsPage() {
                 type="text"
                 value={friendIdInput}
                 onChange={(e) => setFriendIdInput(e.target.value)}
-                placeholder="Enter friend's VIRTUS ID (e.g. VJR-123456)"
+                placeholder="Enter friend's VAJRA ID (e.g. VJR-123456)"
                 className="flex-1 rounded-xl border border-white/10 bg-black px-3.5 py-2 text-xs sm:text-sm font-mono uppercase text-white placeholder:font-sans placeholder:normal-case placeholder:text-zinc-600 focus:border-cyan-400/60 focus:outline-none"
               />
               <button
@@ -1134,7 +1134,7 @@ export default function SettingsPage() {
               </p>
               {friends.length === 0 ? (
                 <div className="rounded-xl border border-white/10 bg-black p-5 text-center text-xs text-zinc-500">
-                  No friends connected yet. Share your VIRTUS ID above or send a request.
+                  No friends connected yet. Share your VAJRA ID above or send a request.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1265,7 +1265,7 @@ export default function SettingsPage() {
                   Delete Account Permanently
                 </p>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Removes your profile, mock history, bookmarks, stats, and Diamonds from VIRTUS. This action cannot be undone.
+                  Removes your profile, mock history, bookmarks, stats, and Diamonds from VAJRA. This action cannot be undone.
                 </p>
               </div>
               <button

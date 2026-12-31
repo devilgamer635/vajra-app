@@ -244,7 +244,7 @@ export default function GlobalSyllabusTrackerPage() {
     if (shouldCelebrate) {
       triggerCelebration({
         title: "Chapter Conquered: " + chapter.title,
-        subtitle: "All 5 syllabus stages synced across Virtus!",
+        subtitle: "All 5 syllabus stages synced across Vajra!",
         type: "chapter",
         gems: 20,
       });

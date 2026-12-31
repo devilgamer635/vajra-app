@@ -261,8 +261,7 @@ export function SubjectAnalysis({
               <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                 {yearBreakdown.map((item) => {
                   const pct =
-                    scopedQuestions.length > 0
-                      ? Math.round((item.count / scopedQuestions.length) * 100)
+                    scopedQuestions.length > 0 ? Math.round((item.count / scopedQuestions.length) * 100)
                       : 0;
                   return (
                     <div

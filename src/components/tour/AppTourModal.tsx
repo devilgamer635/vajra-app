@@ -165,7 +165,7 @@ export function AppTourModal({ autoPrompt = true }: { autoPrompt?: boolean }) {
                 </span>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                    {hasCompletedTour ? "Virtus Tour" : `Welcome, ${userName}!`} ? Step {step + 1}/{TOUR_STOPS.length}
+                    {hasCompletedTour ? "Vajra Tour" : `Welcome, ${userName}!`} ? Step {step + 1}/{TOUR_STOPS.length}
                   </p>
                   <h2 className="text-lg font-bold text-white">{currentStop.title}</h2>
                 </div>

@@ -15,7 +15,7 @@ export default function NotFound() {
           </span>
           <h1 className="font-display text-2xl font-bold text-white">Coming Soon</h1>
           <p className="text-sm leading-relaxed text-slate-400">
-            This feature is currently being crafted for VIRTUS. Jump back to your dashboard to keep solving.
+            This feature is currently being crafted for VAJRA. Jump back to your dashboard to keep solving.
           </p>
         </div>
         <div className="pt-2">

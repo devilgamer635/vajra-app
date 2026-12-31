@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: LIB / VIRTUS / copyToClipboard] =====
+﻿// ===== [SECTION: LIB / VAJRA / copyToClipboard] =====
 export async function copyToClipboard(text: string): Promise<boolean> {
   if (!text) return false;
   try {

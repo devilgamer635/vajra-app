@@ -129,7 +129,7 @@ export async function generateWithFailover(opts: AiGenerateOptions): Promise<str
         opts: { ...opts, jsonMode: false },
         extraHeaders: {
           "HTTP-Referer": "https://virtusjee.vercel.app",
-          "X-Title": "VIRTUS JEE",
+          "X-Title": "VAJRA JEE",
         },
       });
     } catch (err) {

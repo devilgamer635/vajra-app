@@ -153,7 +153,7 @@ export default function NetworkCommunityPage() {
   }, []);
 
   useEffect(() => {
-    const prefs = loadSocialState("Student", "VIRTUS");
+    const prefs = loadSocialState("Student", "VAJRA");
     setLocalDisplayName(prefs.displayName || "Student");
     setLocalFallbackCode(prefs.vajraId || "");
     try {

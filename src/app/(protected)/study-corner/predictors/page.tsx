@@ -1408,7 +1408,7 @@ export default function MultiModelPredictorsPage() {
               </div>
             </div>
 
-            {/* Live Quota & Counseling Impact Strip ? ALWAYS updates immediately when Category/HS/Female/PwD changes */}
+            {/* Live Quota & Counseling $1 - $2 updates immediately when Category/HS/Female/PwD changes */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#070b14]/85 px-3.5 py-2.5 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Users className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
@@ -1423,7 +1423,7 @@ export default function MultiModelPredictorsPage() {
                     </span>
                   ))
                 ) : (
-                  <span className="font-mono text-[11px] text-slate-400">GEN ? All-India ? Gender-Neutral</span>
+                  <span className="font-mono text-[11px] text-slate-400">GEN · All-India · Gender-Neutral</span>
                 )}
               </div>
 
@@ -1626,7 +1626,7 @@ export default function MultiModelPredictorsPage() {
                   </button>
                 </div>
                 <p className="font-mono text-sm font-bold text-cyan-300">
-                  {s.percentile}%ile ? CRL ~{s.crlRank.toLocaleString("en-IN")}
+                  {s.percentile}$1 · $2 ~{s.crlRank.toLocaleString("en-IN")}
                 </p>
                 <p className="text-[10px] text-slate-400">
                   {s.category} ? {s.shift} ? {s.year}
@@ -1635,7 +1635,7 @@ export default function MultiModelPredictorsPage() {
                   {s.pwdQuota ? " ? PwD" : ""}
                 </p>
                 <p className="font-mono text-[10px] text-emerald-300">
-                  {s.safeCount} Safe Colleges ? Eff. Rank ~{s.effectiveRank.toLocaleString("en-IN")}
+                  {s.safeCount} $1 · $2 Rank ~{s.effectiveRank.toLocaleString("en-IN")}
                 </p>
               </div>
             ))}

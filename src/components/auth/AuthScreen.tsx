@@ -505,7 +505,7 @@ export function AuthScreen() {
               />
 
               <p className="pt-2 text-center text-xs text-slate-400">
-                New to VIRTUS?{" "}
+                New to VAJRA?{" "}
                 <button
                   type="button"
                   onClick={() => switchMode("signup")}

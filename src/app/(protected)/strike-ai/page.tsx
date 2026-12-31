@@ -29,7 +29,7 @@ export default function StrikeAiPage() {
       id: "welcome",
       role: "assistant",
       content:
-        "Hey! I am **Strike AI**, your JEE study partner on VIRTUS. Paste any Physics, Chemistry, or Maths question you are stuck on, ask for a concept breakdown, or tell me what chapter you are revising today.",
+        "Hey! I am **Strike AI**, your JEE study partner on VAJRA. Paste any Physics, Chemistry, or Maths question you are stuck on, ask for a concept breakdown, or tell me what chapter you are revising today.",
     },
   ]);
   const [input, setInput] = useState("");

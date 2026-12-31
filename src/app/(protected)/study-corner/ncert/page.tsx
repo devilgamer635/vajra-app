@@ -168,8 +168,7 @@ export default function NcertGoThroughPage() {
     [sectionChapters, readIds]
   );
   const completionPct =
-    sectionChapters.length > 0
-      ? Math.round((completedInSection / sectionChapters.length) * 100)
+    sectionChapters.length > 0 ? Math.round((completedInSection / sectionChapters.length) * 100)
       : 0;
 
   return (

@@ -26,8 +26,8 @@ export async function GET(request: Request) {
           (data.user.user_metadata?.full_name as string) ||
           (data.user.user_metadata?.name as string) ||
           data.user.email?.split("@")[0] ||
-          "VIRTUS Student";
-        const cleanFullName = rawName.trim().slice(0, 60) || "VIRTUS Student";
+          "VAJRA Student";
+        const cleanFullName = rawName.trim().slice(0, 60) || "VAJRA Student";
         const baseHandle = (data.user.email?.split("@")[0] || "student")
           .toLowerCase()
           .replace(/[^a-z0-9._]/g, "")

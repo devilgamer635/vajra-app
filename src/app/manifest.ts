@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/home",
-    name: "VIRTUS \u2014 JEE & Engineering PYQ Platform",
-    short_name: "VIRTUS",
+    name: "VAJRA \u2014 JEE & Engineering PYQ Platform",
+    short_name: "VAJRA",
     description:
       "Previous Year Questions, NTA-pattern CBT mocks, and analytics for JEE Main, JEE Advanced, BITSAT, TG EAPCET, MHT CET & VITEEE.",
     start_url: "/home",

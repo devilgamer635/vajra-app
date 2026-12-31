@@ -1459,7 +1459,7 @@ export function generateProceduralQuestions(params: ProceduralParams): MockQuest
       hint_latex: draft.hint_latex,
       difficulty: draft.difficulty,
       year: currentYear,
-      shift: "VIRTUS Smart Engine",
+      shift: "VAJRA Smart Engine",
     });
   }
 

@@ -409,7 +409,7 @@ function ConnectWorkspace() {
                 <button
                   type="button"
                   onClick={copyMyId}
-                  title="Copy your Unique VIRTUS ID"
+                  title="Copy your Unique VAJRA ID"
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-mono text-cyan-300 hover:border-cyan-400/40 transition"
                 >
                   {copiedId ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
@@ -460,7 +460,7 @@ function ConnectWorkspace() {
                     type="text"
                     value={targetIdInput}
                     onChange={(e) => setTargetIdInput(e.target.value)}
-                    placeholder="Peer VIRTUS ID (VJR-XXXXXX)"
+                    placeholder="Peer VAJRA ID (VJR-XXXXXX)"
                     className="flex-1 rounded-xl border border-slate-700 bg-black px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
                   />
                   <button
@@ -601,7 +601,7 @@ function ConnectWorkspace() {
                 <p className="px-2 py-2 text-xs text-slate-500">
                   {searchQuery
                     ? "No matching friends."
-                    : "No connected friends yet. Send a request using a peer's VIRTUS ID."}
+                    : "No connected friends yet. Send a request using a peer's VAJRA ID."}
                 </p>
               ) : (
                 filteredFriends.map((f) => {
@@ -719,7 +719,7 @@ function ConnectWorkspace() {
                 Select a Friend or Study Room
               </h2>
               <p className="text-xs leading-relaxed text-slate-400">
-                Share your Unique VIRTUS ID (
+                Share your Unique VAJRA ID (
                 <span className="font-mono text-slate-300">{me?.vajraId ?? "..."}</span>
                 ) or open <strong className="text-slate-200">JEE Doubts &amp; Tough Qs</strong> on the left to solve problems together in real time.
               </p>

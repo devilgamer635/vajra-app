@@ -1,4 +1,4 @@
-﻿// ===== [SECTION: LIB / VIRTUS / socialStorage] =====
+﻿// ===== [SECTION: LIB / VAJRA / socialStorage] =====
 export interface VajraFriend {
   id: string;
   vajraId: string;
@@ -53,7 +53,7 @@ export function loadSocialState(fallbackName: string, userSeed: string): LocalUs
     coachingName: "",
     studentClass: "12th",
     avatarDataUrl: "",
-    vajraId: makeUniqueVajraId(userSeed || fallbackName || "VIRTUS"),
+    vajraId: makeUniqueVajraId(userSeed || fallbackName || "VAJRA"),
     dailyGoal: 20,
     extraFocusMinutes: 0,
     friends: [],

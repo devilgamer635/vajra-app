@@ -6,10 +6,10 @@ import { PwaRegistrar } from "../components/layout/PwaRegistrar";
 import { ThemeProvider } from "../components/layout/ThemeProvider";
 
 export const metadata: Metadata = {
-  title: "VIRTUS",
+  title: "VAJRA",
   description:
     "Engineering entrance exam preparation platform for JEE Main, JEE Advanced, BITSAT, TG EAPCET, MHT CET & VITEEE.",
-  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "VIRTUS" },
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "VAJRA" },
 };
 
 export const viewport: Viewport = {
