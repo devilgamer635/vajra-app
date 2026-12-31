@@ -163,6 +163,40 @@ export async function POST(req: NextRequest) {
           .slice(-8)
       : [];
 
+    // 1b. Multimodal Vision Photo-to-Solution (when student uploads/pastes a question photo)
+    const imageDataUrl = typeof body?.imageDataUrl === "string" && body.imageDataUrl.startsWith("data:image/") ? body.imageDataUrl : "";
+    const guidedMode = body?.guidedMode !== false;
+    if (imageDataUrl) {
+      const m = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+      const geminiKey = (process.env.GEMINI_API_KEY || (process.env.GEMINI_API_KEYS || "").split(/[\s,;]+/)[0] || "").trim();
+      if (m && geminiKey) {
+        const visionPrompt = [
+          "You are Strike AI, a JEE Physics/Chemistry/Maths mentor.",
+          guidedMode ? "Read the attached question image, transcribe the key given values, and guide the student step-by-step with clear KaTeX ($...$), highlighting the key formula and final answer." : "Read the attached question image and solve it concisely with KaTeX ($...$).",
+          typeof body?.prompt === "string" && body.prompt.trim() ? "Student note: " + body.prompt.trim() : "",
+        ].filter(Boolean).join("\n");
+        const vRes = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(geminiKey),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ inline_data: { mime_type: m[1], data: m[2] } }, { text: visionPrompt }] }],
+              generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
+            }),
+          }
+        );
+        if (vRes.ok) {
+          const vJson = await vRes.json();
+          const vText = vJson?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (vText) {
+            return NextResponse.json({ text: vText, cached: false, provider: "strike_vision:gemini-2.5-flash", memoryId: null });
+          }
+        }
+      }
+      return NextResponse.json({ error: "Vision solver is temporarily busy. Please try again or type the question text." }, { status: 503 });
+    }
+
     const latestUserPrompt =
       typeof body?.prompt === "string" && body.prompt.trim()
         ? body.prompt.trim()

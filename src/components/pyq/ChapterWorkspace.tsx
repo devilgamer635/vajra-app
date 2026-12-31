@@ -152,6 +152,9 @@ export function ChapterWorkspace({
     hasInitialTrigger ? "practice" : "dashboard"
   );
 
+  const [langMode, setLangMode] = useState<"en" | "hi">("en");
+  const [hiCache, setHiCache] = useState<Record<string, { q: string; h: string }>>({});
+  const [translatingHi, setTranslatingHi] = useState(false);
   const [launchMode, setLaunchMode] = useState<LaunchMode>(() => {
     if (initialTopicId) return "topic";
     if (initialFilter === "important") return "important";
@@ -1220,7 +1223,33 @@ export function ChapterWorkspace({
 
               {/* Question Text + Optional Diagram / Table */}
               <div className="text-sm sm:text-base text-white">
-                <KaTeXRenderer text={currentQ.question_latex} />
+                <div className="mb-2 flex items-center justify-end">
+                <button
+                  type="button"
+                  disabled={translatingHi}
+                  onClick={async () => {
+                    if (langMode === "hi") { setLangMode("en"); return; }
+                    if (hiCache[currentQ.id]) { setLangMode("hi"); return; }
+                    setTranslatingHi(true);
+                    try {
+                      const r = await fetch("/api/pyq/translate", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ text: currentQ.question_latex, hint: currentQ.hint_latex || "" }),
+                      });
+                      const j = await r.json();
+                      if (r.ok && j.question_hi) {
+                        setHiCache((p) => ({ ...p, [currentQ.id]: { q: j.question_hi, h: j.hint_hi || "" } }));
+                        setLangMode("hi");
+                      }
+                    } finally { setTranslatingHi(false); }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-sky-400/35 bg-sky-500/10 px-2.5 py-1 text-[11px] font-bold text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
+                >
+                  {translatingHi ? "Translating..." : langMode === "hi" ? "Switch to English (EN)" : "EN / हिंदी"}
+                </button>
+              </div>
+              <KaTeXRenderer text={langMode === "hi" && hiCache[currentQ.id]?.q ? hiCache[currentQ.id].q : currentQ.question_latex} />
                 {(currentQ as { question_image_url?: string | null })
                   .question_image_url && (
                   <div className="mt-3">

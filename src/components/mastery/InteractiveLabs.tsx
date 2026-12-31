@@ -2,8 +2,9 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { playVajraChime } from "@/lib/vajra/soundEngine";
+import { ExtraPcmLabs, type ExtraLabId } from "@/components/mastery/ExtraPcmLabs";
 
-export type LabId = "vec2d" | "vec3d" | "triangle" | "projectile" | "chem_gas";
+export type LabId = "vec2d" | "vec3d" | "triangle" | "projectile" | "chem_gas" | ExtraLabId;
 
 interface InteractiveLabsProps {
   defaultSubject: string;
@@ -330,6 +331,10 @@ export function InteractiveLabs({ defaultSubject, onLabExplored }: InteractiveLa
     { id: "triangle", label: "3. Triangle & Section" },
     { id: "projectile", label: "4. Physics Projectile Lab" },
     { id: "chem_gas", label: "5. Chem PV=nRT & pH Lab" },
+    { id: "optics", label: "6. Optics Ray Lab" },
+    { id: "circuits", label: "7. RC & Wheatstone Lab" },
+    { id: "conics", label: "8. Conics Plotter" },
+    { id: "organic", label: "9. Organic Roadmap" },
   ];
 
   return (
@@ -468,6 +473,9 @@ export function InteractiveLabs({ defaultSubject, onLabExplored }: InteractiveLa
             </div>
           </div>
         </div>
+      )}
+      {(activeLab === "optics" || activeLab === "circuits" || activeLab === "conics" || activeLab === "organic") && (
+        <ExtraPcmLabs activeLab={activeLab} />
       )}
     </div>
   );

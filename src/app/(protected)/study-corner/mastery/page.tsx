@@ -312,7 +312,7 @@ function MasteryHubInner() {
     { id: "shortnotes", label: "Short Notes", icon: <Zap className="h-4 w-4" /> },
     { id: "flashcards", label: `Flashcards (${flashcards.length})`, icon: <Layers className="h-4 w-4" /> },
     { id: "mindmap", label: "Mind Map", icon: <Network className="h-4 w-4" /> },
-    { id: "labs", label: "Interactive Labs (5)", icon: <FlaskConical className="h-4 w-4" /> },
+    { id: "labs", label: "Interactive Labs (9)", icon: <FlaskConical className="h-4 w-4" /> },
     { id: "trends", label: "Trends & Analytics", icon: <BarChart3 className="h-4 w-4" /> },
   ];
 
@@ -333,6 +333,9 @@ function MasteryHubInner() {
         <div className="flex flex-wrap items-center gap-1.5">
           <button type="button" onClick={() => setFormulaModalOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#070b17] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-sky-400/50">
             <span>∑</span> Formulas
+          </button>
+          <button type="button" onClick={() => { setTab("shortnotes"); setBlurRecall(false); setTimeout(() => window.print(), 250); }} className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20">
+            <Printer className="h-3.5 w-3.5" /> 1-Page Cheat Sheet
           </button>
           <button type="button" onClick={() => setScratchOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#070b17] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-sky-400/50">
             <PenTool className="h-3.5 w-3.5 text-sky-400" /> Scratchpad
