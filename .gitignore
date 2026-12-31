@@ -51,3 +51,5 @@ data/extracted/
 pyq-inbox/**/*.pdf
 pyq-inbox/_processed/
 pyq-inbox/_last-dry-run-report.json
+
+pyq-vault/

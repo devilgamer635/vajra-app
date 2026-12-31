@@ -12,7 +12,47 @@ interface ChatTurn {
   content: string;
 }
 
-function buildSystemPrompt(): string {
+interface LiveQuestionRow {
+  id: string;
+  question_latex: string | null;
+  question_type: string | null;
+  correct_answer: { value?: string; numeric?: number } | null;
+  solution_latex: string | null;
+  hint_latex: string | null;
+  year: number | null;
+  shift: string | null;
+  chapters?: { name?: string } | { name?: string }[] | null;
+  topics?: { name?: string } | { name?: string }[] | null;
+}
+
+const OFF_TOPIC_REGEX =
+  /\b(movie|movies|netflix|bollywood|hollywood|anime|cricket|ipl|football|fifa|celebrity|gossip|recipe|cooking|biryani|dating|girlfriend|boyfriend|crush|horoscope|astrology|roast me|tell me a joke|write a poem|write a story|rap song|politics|election|prime minister|crypto|bitcoin|stock market|betting|bgmi|pubg|valorant|minecraft|gta)\b/i;
+
+const STUDY_ALLOW_REGEX =
+  /\b(jee|nta|neet|bitsat|eapcet|cet|viteee|physics|chemistry|math|maths|mathematics|calculus|algebra|trigonometry|vector|matrix|matrices|integral|derivative|limit|probability|binomial|conic|parabola|ellipse|hyperbola|circle|kinematics|newton|force|torque|rotation|electrostatics|capacitor|magnetism|optics|thermodynamics|entropy|enthalpy|equilibrium|kinetics|organic|inorganic|mole|molar|orbital|hybridization|isomer|reaction|acid|base|ph|emf|circuit|resistor|diode|wave|shm|gravitation|formula|solve|explain|step|hint|solution|doubt|syllabus|mock|pyq|chapter|ncert|rank|percentile|revision|schedule|study)\b/i;
+
+function isClearlyOffTopic(prompt: string): boolean {
+  const text = prompt.trim();
+  if (!text || text.length < 4) return false;
+  if (STUDY_ALLOW_REGEX.test(text)) return false;
+  if (/[=^$\\]|\d\s*[+\-*/]\s*\d/.test(text)) return false;
+  return OFF_TOPIC_REGEX.test(text);
+}
+
+function unwrapName(rel: { name?: string } | { name?: string }[] | null | undefined): string {
+  if (!rel) return "";
+  if (Array.isArray(rel)) return rel[0]?.name || "";
+  return rel.name || "";
+}
+
+function formatAnswerValue(ans: { value?: string; numeric?: number } | null): string {
+  if (!ans) return "See solution";
+  if (typeof ans.value === "string" && ans.value.trim()) return `Option (${ans.value.trim()})`;
+  if (typeof ans.numeric === "number" && Number.isFinite(ans.numeric)) return String(ans.numeric);
+  return "See solution";
+}
+
+function buildSystemPrompt(liveQuestionContext?: string): string {
   const today = new Date().toLocaleDateString("en-IN", {
     weekday: "long",
     year: "numeric",
@@ -21,11 +61,18 @@ function buildSystemPrompt(): string {
     timeZone: "Asia/Kolkata",
   });
 
-  return [
-    `Current Date: ${today} (IST). Always treat this as the real present date.`,
-    "You are Strike AI, an independent, sharp, and encouraging JEE / engineering entrance study mentor inside Vajra.",
-    "Identify the chapter and concept accurately, solve Physics, Chemistry, and Mathematics doubts step-by-step with clear LaTeX math ($...$ inline, $$...$$ block), verify units and signs, highlight final answers and common exam traps, and keep general study/strategy answers crisp and practical.",
-  ].join(" ");
+  const parts = [
+    `Current Date: ${today} (IST). Treat this as the real present date.`,
+    "You are Strike AI, VAJRA's dedicated JEE & engineering entrance doubt-solving mentor (Physics, Chemistry, Mathematics, and exam prep ONLY).",
+    "STRICT SCOPE RULE: ONLY answer academic doubts in Physics, Chemistry, Mathematics, or JEE/BITSAT/EAPCET/MHT-CET/VITEEE study strategy. If the user asks about movies, gossip, jokes, games, politics, recipes, dating, or any unrelated topic, politely refuse in 1 crisp sentence and invite them to ask a PCM or exam doubt instead.",
+    "TEACHING STYLE: Identify the chapter/concept, solve step-by-step with valid KaTeX ($...$ inline, $$...$$ display), verify units and signs, highlight the final answer and common exam traps, and stay concise without filler.",
+  ];
+
+  if (liveQuestionContext) {
+    parts.push("VERIFIED VAJRA DATABASE QUESTION CONTEXT (use this exact question & verified answer when helping the student):\n" + liveQuestionContext);
+  }
+
+  return parts.join("\n\n");
 }
 
 export async function POST(req: NextRequest) {
@@ -54,26 +101,52 @@ export async function POST(req: NextRequest) {
     const chapterSlug = typeof body?.chapterSlug === "string" ? body.chapterSlug : null;
 
     const admin = createAdminClient();
+    let liveQuestionContext = "";
 
-    // 1. Instant verified PYQ hint/solution lookup from DB (zero LLM call)
-    if (questionId && (mode === "hint" || mode === "solution")) {
-      const { data: pyq } = await admin
-        .from("pyq_questions")
-        .select("question_latex, correct_answer, solution_latex, topic, chapter_title")
+    // 1. Live verified PYQ lookup from Supabase `questions` table (zero LLM call for hint/solution)
+    if (questionId) {
+      const { data: qRow } = await admin
+        .from("questions")
+        .select("id, question_latex, question_type, correct_answer, solution_latex, hint_latex, year, shift, chapters(name), topics(name)")
         .eq("id", questionId)
         .maybeSingle();
 
+      const pyq = qRow as LiveQuestionRow | null;
       if (pyq) {
-        const text =
-          mode === "hint"
-            ? `**Concept & Hint (${pyq.chapter_title} · ${pyq.topic}):** Identify the governing principle and write down the conservation or formula relation first before substituting numbers.`
-            : `**Verified Solution (Answer: ${pyq.correct_answer}):**\n\n${pyq.solution_latex || "Review the key steps and check units."}`;
-        return NextResponse.json({
-          text,
-          cached: true,
-          provider: "pyq_archive_verified",
-          memoryId: null,
-        });
+        const chapName = unwrapName(pyq.chapters) || "JEE Chapter";
+        const topName = unwrapName(pyq.topics);
+        const ansLabel = formatAnswerValue(pyq.correct_answer);
+
+        if (mode === "hint") {
+          const header = topName ? `${chapName} ? ${topName}` : chapName;
+          const text = `**Concept & Hint (${header}):**\n\n${pyq.hint_latex || "Identify the governing principle and write the key relation before substituting values."}`;
+          return NextResponse.json({
+            text,
+            cached: true,
+            provider: "vajra_verified_db",
+            memoryId: null,
+          });
+        }
+
+        if (mode === "solution") {
+          const text = `**Verified Solution (Answer: ${ansLabel}):**\n\n${pyq.solution_latex || "Review the key derivation steps and check units."}`;
+          return NextResponse.json({
+            text,
+            cached: true,
+            provider: "vajra_verified_db",
+            memoryId: null,
+          });
+        }
+
+        // For "doubt" mode, inject the exact live PYQ into Strike AI context so it stays 100% synced
+        liveQuestionContext = [
+          `Chapter: ${chapName}${topName ? " | Topic: " + topName : ""}${pyq.shift ? " | Paper: " + pyq.shift : ""}`,
+          `Question: ${pyq.question_latex || ""}`,
+          `Verified Answer: ${ansLabel}`,
+          pyq.solution_latex ? `Reference Solution: ${pyq.solution_latex.slice(0, 900)}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
       }
     }
 
@@ -99,8 +172,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Please enter a question or prompt." }, { status: 400 });
     }
 
-    // 2. Self-Improving RAG Memory check (strike_memory) before calling external LLMs
-    const skipMemory = Boolean(body?.bypassMemory);
+    // 2. Hard Study-Only Guardrail (zero LLM cost for off-topic nonsense)
+    if (!questionId && isClearlyOffTopic(latestUserPrompt)) {
+      return NextResponse.json({
+        text: "I am Strike AI, focused strictly on JEE & engineering entrance prep (Physics, Chemistry, and Mathematics). Drop any concept doubt, PYQ, or calculation you need help with!",
+        cached: true,
+        provider: "strike_study_guard",
+        memoryId: null,
+      });
+    }
+
+    // 3. Self-Improving RAG Memory check (strike_memory) before calling external LLMs
+    const skipMemory = Boolean(body?.bypassMemory) || Boolean(liveQuestionContext);
     if (!skipMemory) {
       const memMatch = await queryStrikeMemory({
         prompt: latestUserPrompt,
@@ -118,9 +201,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Independent Multi-Provider Inference (Groq -> OpenRouter Free -> Local Ollama)
+    // 4. Independent Multi-Provider Inference (Groq Open-Weight -> OpenRouter Free -> Local Ollama)
     const conversation: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-      { role: "system", content: buildSystemPrompt() },
+      { role: "system", content: buildSystemPrompt(liveQuestionContext || undefined) },
       ...(rawMessages.length > 0
         ? rawMessages.map((m) => ({ role: m.role, content: m.content.trim() }))
         : [{ role: "user" as const, content: latestUserPrompt }]),
@@ -137,14 +220,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4. Persist verified resolution into strike_memory for future zero-cost RAG recall
-    const memoryId = await saveToStrikeMemory({
-      questionText: latestUserPrompt,
-      subject,
-      chapterSlug,
-      answerMarkdown: generated.text,
-      provider: generated.provider,
-    });
+    // 5. Persist verified resolution into strike_memory for future zero-cost RAG recall
+    const memoryId = liveQuestionContext
+      ? null
+      : await saveToStrikeMemory({
+          questionText: latestUserPrompt,
+          subject,
+          chapterSlug,
+          answerMarkdown: generated.text,
+          provider: generated.provider,
+        });
 
     return NextResponse.json({
       text: generated.text,
