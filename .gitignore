@@ -46,3 +46,7 @@ data/*.json
 data/nta-pdfs/
 data/extracted/
 
+
+# Local PYQ drop-folder PDFs & generated reports
+pyq-inbox/**/*.pdf
+pyq-inbox/_processed/
