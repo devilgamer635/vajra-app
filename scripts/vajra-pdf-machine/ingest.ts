@@ -10,6 +10,7 @@ dotenv.config({ path: path.join(process.cwd(), ".env.local") });
 
 const INBOX_DIR = path.join(process.cwd(), "pyq-inbox");
 const PROCESSED_DIR = path.join(INBOX_DIR, "_processed");
+const REPORT_FILE = path.join(INBOX_DIR, "_last-dry-run-report.json");
 const DIAGRAM_BUCKET = "pyq-diagrams";
 
 const args = new Set(process.argv.slice(2));
@@ -79,8 +80,10 @@ async function main() {
   if (jobs.length === 0) {
     console.log("=========================================================");
     console.log("VAJRA PDF MACHINE: Inbox is empty.");
-    console.log("Drop solved exam PDFs into pyq-inbox/jee-main/ (or another exam folder)");
-    console.log("and run: npm run ingest:pyq:dry  (preview)  or  npm run ingest:pyq  (live)");
+    console.log("Drop PDFs named <yyyy>-<dd>-<mon>-<shift>.pdf (e.g. 2026-21-jan-s1.pdf)");
+    console.log("into pyq-inbox/jee-main/ and run:");
+    console.log("  npm run ingest:pyq:dry   (preview + KaTeX check)");
+    console.log("  npm run ingest:pyq       (live upload to VAJRA)");
     console.log("=========================================================");
     return;
   }
@@ -105,10 +108,12 @@ async function main() {
 
   console.log(
     "\nVAJRA PDF MACHINE | Mode: " +
-      (DRY_RUN ? "DRY RUN (preview only)" : "LIVE SUPABASE UPLOAD") +
+      (DRY_RUN ? "DRY RUN (preview + KaTeX pre-flight)" : "LIVE SUPABASE UPLOAD") +
       " | PDFs queued: " +
       jobs.length
   );
+
+  const dryRunReport: InsertRow[] = [];
 
   for (const job of jobs) {
     console.log("\n---------------------------------------------------------");
@@ -120,18 +125,29 @@ async function main() {
       continue;
     }
 
-    const parsed = await parseSolvedPdf(job.pdfPath);
+    const parsed = await parseSolvedPdf(job.pdfPath, job.examSlug);
     console.log(
-      "  Detected: " +
+      "  Metadata: " +
         parsed.examName +
         " | Year: " +
         parsed.year +
+        " | Month: " +
+        parsed.monthName +
         " | Date: " +
         (parsed.examDate || "N/A") +
         " | Shift: " +
         parsed.shift
     );
-    console.log("  Parsed Questions: " + parsed.questions.length + " | Warnings: " + parsed.warnings.length);
+    console.log(
+      "  Parsed: " +
+        parsed.questions.length +
+        " Qs | Warnings: " +
+        parsed.warnings.length +
+        " | KaTeX auto-repaired: " +
+        parsed.totalKatexRepaired +
+        " | KaTeX fallbacks: " +
+        parsed.totalKatexFallbacks
+    );
 
     const validQs = parsed.questions.filter((q) => {
       if (q.question_type === "mcq") return Boolean(q.correct_answer.value) && q.options.length === 4;
@@ -140,11 +156,11 @@ async function main() {
 
     const diagramCount = validQs.filter((q) => q.diagramBox).length;
     console.log(
-      "  Valid Ready Questions: " +
+      "  Ready for Upload: " +
         validQs.length +
         "/" +
         parsed.questions.length +
-        " | Embedded Diagrams Detected: " +
+        " | Diagrams Detected: " +
         diagramCount
     );
 
@@ -227,6 +243,18 @@ async function main() {
         }
       }
 
+      const tags = [
+        job.examSlug,
+        String(parsed.year),
+        parsed.monthName.toLowerCase(),
+        parsed.shift,
+        q.subject,
+        chapSlug,
+        q.difficulty,
+        "offline-pdf-machine",
+      ];
+      if (parsed.examDate) tags.push(parsed.examDate);
+
       if (DRY_RUN) {
         const ansDisplay = q.question_type === "mcq" ? String(q.correct_answer.value) : String(q.correct_answer.numeric);
         console.log(
@@ -236,16 +264,35 @@ async function main() {
             q.subject.slice(0, 4) +
             "|" +
             q.question_type.slice(0, 3) +
+            "|" +
+            q.difficulty.slice(0, 3) +
             "] Ans=" +
-            ansDisplay.padEnd(5) +
+            ansDisplay.padEnd(6) +
             " Ch=" +
             chapSlug.padEnd(36) +
             " " +
             (q.diagramBox ? "[IMG]" : "     ") +
             " | " +
-            q.question_latex.slice(0, 56) +
+            q.question_latex.slice(0, 50) +
             "..."
         );
+        dryRunReport.push({
+          qNo: q.qNo,
+          subject: q.subject,
+          chapter: chapSlug,
+          difficulty: q.difficulty,
+          year: parsed.year,
+          month: parsed.monthName,
+          exam_date: parsed.examDate,
+          shift: parsed.shift,
+          question_type: q.question_type,
+          has_diagram: Boolean(q.diagramBox),
+          correct_answer: q.correct_answer,
+          question_latex: q.question_latex,
+          options: q.options,
+          hint_latex: q.hint_latex,
+          solution_preview: q.solution_latex.slice(0, 260),
+        });
       }
 
       rowsToInsert.push({
@@ -262,7 +309,7 @@ async function main() {
         year: parsed.year,
         exam_date: parsed.examDate,
         shift: parsed.shift,
-        tags: [job.examSlug, String(parsed.year), q.subject, chapSlug, "offline-pdf-machine"],
+        tags,
         is_important: q.difficulty === "hard",
         is_repeated: false,
         is_beginner: q.difficulty === "easy",
@@ -294,6 +341,11 @@ async function main() {
       fs.renameSync(job.pdfPath, path.join(archiveDir, job.fileName));
       console.log("  Archived PDF -> pyq-inbox/_processed/" + job.examSlug + "/" + job.fileName);
     }
+  }
+
+  if (DRY_RUN && dryRunReport.length > 0) {
+    fs.writeFileSync(REPORT_FILE, JSON.stringify(dryRunReport, null, 2), "utf8");
+    console.log("\nDetailed dry-run inspection saved to: pyq-inbox/_last-dry-run-report.json");
   }
 
   console.log("\nVAJRA PDF MACHINE FINISHED.");

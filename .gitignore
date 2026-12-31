@@ -50,3 +50,4 @@ data/extracted/
 # Local PYQ drop-folder PDFs & generated reports
 pyq-inbox/**/*.pdf
 pyq-inbox/_processed/
+pyq-inbox/_last-dry-run-report.json

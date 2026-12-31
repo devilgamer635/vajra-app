@@ -1,7 +1,11 @@
 import fs from "fs";
 import path from "path";
 import { detectPageDiagrams, type PageDiagramBox } from "./diagrams";
+import { formatAndValidateLatex, normalizeUnicodeSymbols } from "./math-cleaner";
 import type { SubjectSlug } from "./classifier";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const nativeImport = new Function("m", "return import(m)") as (m: string) => Promise<any>;
 
 export interface ParsedOption {
   key: "A" | "B" | "C" | "D";
@@ -20,15 +24,20 @@ export interface ParsedQuestion {
   difficulty: "easy" | "medium" | "hard";
   pageNum: number;
   diagramBox?: PageDiagramBox;
+  katexRepaired: number;
+  katexFallbacks: number;
 }
 
 export interface ParsedPaperResult {
   examName: string;
   year: number;
+  monthName: string;
   examDate: string | null;
   shift: string;
   questions: ParsedQuestion[];
   warnings: string[];
+  totalKatexRepaired: number;
+  totalKatexFallbacks: number;
 }
 
 interface PositionedLine {
@@ -37,105 +46,104 @@ interface PositionedLine {
   text: string;
 }
 
-function normalizeLookalikes(s: string): string {
-  return s
-    .replace(/\u0391/g, "A")
-    .replace(/\u0392/g, "B")
-    .replace(/\u0395/g, "E")
-    .replace(/\u039C/g, "M")
-    .replace(/\u039D/g, "N")
-    .replace(/\u039F/g, "O")
-    .replace(/\u03A1/g, "P")
-    .replace(/\u03A4/g, "T")
-    .replace(/\u03A7/g, "X")
-    .replace(/\u2212|\u2013|\u2014/g, "-")
-    .replace(/\u2018|\u2019/g, "'")
-    .replace(/\u201C|\u201D/g, '"')
-    .replace(/\u00A0/g, " ");
-}
-
-function cleanMathText(raw: string): string {
-  return normalizeLookalikes(raw)
-    .replace(/\[4\s*marks?\]/gi, "")
-    .replace(/\s+\n/g, "\n")
-    .replace(/[ \t]{2,}/g, " ")
-    .trim();
-}
-
-const MONTHS: Record<string, string> = {
-  jan: "01", january: "01",
-  feb: "02", february: "02",
-  mar: "03", march: "03",
-  apr: "04", april: "04",
-  may: "05",
-  jun: "06", june: "06",
-  jul: "07", july: "07",
-  aug: "08", august: "08",
-  sep: "09", sept: "09", september: "09",
-  oct: "10", october: "10",
-  nov: "11", november: "11",
-  dec: "12", december: "12",
+const MONTH_INFO: Record<string, { num: string; short: string; full: string }> = {
+  jan: { num: "01", short: "Jan", full: "January" },
+  january: { num: "01", short: "Jan", full: "January" },
+  feb: { num: "02", short: "Feb", full: "February" },
+  february: { num: "02", short: "Feb", full: "February" },
+  mar: { num: "03", short: "Mar", full: "March" },
+  march: { num: "03", short: "Mar", full: "March" },
+  apr: { num: "04", short: "Apr", full: "April" },
+  april: { num: "04", short: "Apr", full: "April" },
+  may: { num: "05", short: "May", full: "May" },
+  jun: { num: "06", short: "Jun", full: "June" },
+  june: { num: "06", short: "Jun", full: "June" },
+  jul: { num: "07", short: "Jul", full: "July" },
+  july: { num: "07", short: "Jul", full: "July" },
+  aug: { num: "08", short: "Aug", full: "August" },
+  august: { num: "08", short: "Aug", full: "August" },
+  sep: { num: "09", short: "Sep", full: "September" },
+  sept: { num: "09", short: "Sep", full: "September" },
+  september: { num: "09", short: "Sep", full: "September" },
+  oct: { num: "10", short: "Oct", full: "October" },
+  october: { num: "10", short: "Oct", full: "October" },
+  nov: { num: "11", short: "Nov", full: "November" },
+  november: { num: "11", short: "Nov", full: "November" },
+  dec: { num: "12", short: "Dec", full: "December" },
+  december: { num: "12", short: "Dec", full: "December" },
 };
 
-function extractMetadata(page1Text: string, filename: string): {
+// Priority 1: Authoritative filename format <yyyy>-<dd>-<mon>-<shift>.pdf (e.g. 2026-21-jan-s1.pdf)
+// Priority 2: Fallback to Page 1 text header extraction
+function extractMetadata(page1Text: string, filename: string, examFolderSlug: string): {
   examName: string;
   year: number;
+  monthName: string;
   examDate: string | null;
   shift: string;
 } {
-  const combined = page1Text + " " + filename.replace(/[-_]/g, " ");
+  const base = filename.replace(/\.pdf$/i, "").trim();
+  const examNameMap: Record<string, string> = {
+    "jee-main": "JEE Main",
+    "jee-advanced": "JEE Advanced",
+    bitsat: "BITSAT",
+    "tg-eapcet": "TG EAPCET",
+    "mht-cet": "MHT CET",
+    viteee: "VITEEE",
+  };
+  const examName = examNameMap[examFolderSlug] || "Engineering Entrance";
 
+  // Match strict user convention: 2026-21-jan-s1 or 2026-21-jan-shift1 or 2026-21-jan-p1
+  const strict = base.match(/^(\d{4})[-_](\d{1,2})[-_]([A-Za-z]{3,9})(?:[-_](?:s|shift|p|paper)?(\d+))?$/i);
+  if (strict) {
+    const year = Number(strict[1]);
+    const dayNum = Number(strict[2]);
+    const dayPadded = String(dayNum).padStart(2, "0");
+    const mInfo = MONTH_INFO[strict[3].toLowerCase()];
+    const shiftNum = strict[4] ? strict[4] : "1";
+
+    if (mInfo && dayNum >= 1 && dayNum <= 31) {
+      const examDate = year + "-" + mInfo.num + "-" + dayPadded;
+      // Matches live VAJRA PYQ shift style: "Jan 21 Shift 1"
+      const shift = mInfo.short + " " + dayNum + " Shift " + shiftNum;
+      return { examName, year, monthName: mInfo.full, examDate, shift };
+    }
+  }
+
+  // Fallback to page 1 + filename text scan
+  const combined = page1Text + " " + base.replace(/[-_]/g, " ");
   const yearMatch = combined.match(/\b(20\d{2})\b/);
   const year = yearMatch ? Number(yearMatch[1]) : new Date().getFullYear();
 
-  let dayStr: string | null = null;
-  let monthName: string | null = null;
+  let dayNum: number | null = null;
+  let mInfo: { num: string; short: string; full: string } | null = null;
+
   const dm1 = combined.match(/\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\b/i);
   const dm2 = combined.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\s+(\d{1,2})\b/i);
 
   if (dm1) {
-    dayStr = dm1[1].padStart(2, "0");
-    monthName = dm1[2];
+    dayNum = Number(dm1[1]);
+    mInfo = MONTH_INFO[dm1[2].toLowerCase()] || null;
   } else if (dm2) {
-    monthName = dm2[1];
-    dayStr = dm2[2].padStart(2, "0");
+    mInfo = MONTH_INFO[dm2[1].toLowerCase()] || null;
+    dayNum = Number(dm2[2]);
   }
 
-  const monthNum = monthName ? MONTHS[monthName.toLowerCase()] : null;
-  const examDate = dayStr && monthNum ? year + "-" + monthNum + "-" + dayStr : null;
-
-  const shiftMatch = combined.match(/Shift\s*([12]|I{1,2})/i);
+  const examDate = dayNum && mInfo ? year + "-" + mInfo.num + "-" + String(dayNum).padStart(2, "0") : null;
+  const shiftMatch = combined.match(/(?:Shift|S)\s*([12]|I{1,2})\b/i);
   const shiftNum = shiftMatch
     ? shiftMatch[1].toUpperCase() === "II"
       ? "2"
       : shiftMatch[1].toUpperCase() === "I"
       ? "1"
       : shiftMatch[1]
-    : null;
+    : "1";
 
-  const shortMonth = monthName ? monthName.slice(0, 3).replace(/^./, (c) => c.toUpperCase()) : "";
-  const shift = [
-    dayStr && shortMonth ? String(Number(dayStr)) + " " + shortMonth + " " + year : String(year),
-    shiftNum ? "Shift " + shiftNum : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const shift = dayNum && mInfo
+    ? mInfo.short + " " + dayNum + " Shift " + shiftNum
+    : "Paper " + year + " Shift " + shiftNum;
 
-  const examName = /JEE\s*\(?Main\)?/i.test(combined)
-    ? "JEE Main"
-    : /JEE\s*\(?Advanced\)?/i.test(combined)
-    ? "JEE Advanced"
-    : /BITSAT/i.test(combined)
-    ? "BITSAT"
-    : /EAPCET|EAMCET/i.test(combined)
-    ? "TG EAPCET"
-    : /MHT[-\s]?CET/i.test(combined)
-    ? "MHT CET"
-    : /VITEEE/i.test(combined)
-    ? "VITEEE"
-    : "Engineering Entrance";
-
-  return { examName, year, examDate, shift };
+  return { examName, year, monthName: mInfo ? mInfo.full : "Unknown", examDate, shift };
 }
 
 function isFooterOrNoiseLine(line: string): boolean {
@@ -143,8 +151,7 @@ function isFooterOrNoiseLine(line: string): boolean {
   if (!t) return true;
   if (/^Page\s+\d+\s+of\s+\d+$/i.test(t)) return true;
   if (/^collegedunia$/i.test(t)) return true;
-  if (/^JEE\s+Main\s+20\d{2}$/i.test(t)) return true;
-  if (/^JEE\s+Advanced\s+20\d{2}$/i.test(t)) return true;
+  if (/^JEE\s+(?:Main|Advanced)\s+20\d{2}$/i.test(t)) return true;
   if (/^BITSAT\s+20\d{2}$/i.test(t)) return true;
   return false;
 }
@@ -174,7 +181,8 @@ function extractNumericalAnswer(block: string, solution: string): number | null 
   if (m1) return Number(m1[1]);
 
   const concIdx = solution.search(/Step\s*\d+\s*:\s*Conclusion|Conclusion\b/i);
-  const tail = concIdx !== -1 ? solution.slice(concIdx) : solution.slice(-360);
+  const tail = concIdx !== -1 ? solution.slice(concIdx) : solution.slice(-380);
+  const beforeTip = tail.split(/Quick\s+Tip/i)[0];
 
   const patterns = [
     /numerical\s+(?:entry|value|answer)\s+is\s*\+?([+-]?\d+(?:\.\d+)?)/i,
@@ -185,11 +193,10 @@ function extractNumericalAnswer(block: string, solution: string): number | null 
   ];
 
   for (const rx of patterns) {
-    const m = tail.match(rx);
+    const m = beforeTip.match(rx);
     if (m && Number.isFinite(Number(m[1]))) return Number(m[1]);
   }
 
-  const beforeTip = tail.split(/Quick\s+Tip/i)[0];
   const allNums = [...beforeTip.matchAll(/([+-]?\d+(?:\.\d+)?)/g)];
   if (allNums.length > 0) {
     const last = Number(allNums[allNums.length - 1][1]);
@@ -207,9 +214,8 @@ function estimateDifficulty(stem: string, solution: string, type: "mcq" | "numer
   return "medium";
 }
 
-export async function parseSolvedPdf(pdfPath: string): Promise<ParsedPaperResult> {
+export async function parseSolvedPdf(pdfPath: string, examFolderSlug: string): Promise<ParsedPaperResult> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const nativeImport = new Function("m", "return import(m)") as (m: string) => Promise<any>;
   const pdfjsLib: any = await nativeImport("pdfjs-dist/legacy/build/pdf.mjs");
   const data = new Uint8Array(fs.readFileSync(pdfPath));
   const loadingTask = pdfjsLib.getDocument({ data, verbosity: 0, isEvalSupported: false });
@@ -288,7 +294,7 @@ export async function parseSolvedPdf(pdfPath: string): Promise<ParsedPaperResult
     }
   }
 
-  const meta = extractMetadata(page1Text, path.basename(pdfPath));
+  const meta = extractMetadata(page1Text, path.basename(pdfPath), examFolderSlug);
   const warnings: string[] = [];
 
   interface RawBlock {
@@ -347,23 +353,25 @@ export async function parseSolvedPdf(pdfPath: string): Promise<ParsedPaperResult
   if (currentBlock) blocks.push(currentBlock);
 
   const questions: ParsedQuestion[] = [];
+  let totalKatexRepaired = 0;
+  let totalKatexFallbacks = 0;
 
   for (const blk of blocks) {
-    const fullText = normalizeLookalikes(blk.lines.map((l) => l.text).join("\n"));
+    const fullText = normalizeUnicodeSymbols(blk.lines.map((l) => l.text).join("\n"));
 
     let mainAndSol = fullText;
-    let hintLatex = "";
+    let rawHint = "";
     const tipIdx = fullText.search(/Quick\s+Tip\s+to\s+Solve\s*:/i);
     if (tipIdx !== -1) {
-      hintLatex = cleanMathText(fullText.slice(tipIdx).replace(/^Quick\s+Tip\s+to\s+Solve\s*:/i, ""));
+      rawHint = fullText.slice(tipIdx).replace(/^Quick\s+Tip\s+to\s+Solve\s*:/i, "").trim();
       mainAndSol = fullText.slice(0, tipIdx);
     }
 
     const solIdx = mainAndSol.search(/\bSolution\s*:/i);
     const beforeSol = solIdx !== -1 ? mainAndSol.slice(0, solIdx) : mainAndSol;
-    const solutionLatex =
+    const rawSolution =
       solIdx !== -1
-        ? cleanMathText(mainAndSol.slice(solIdx).replace(/^Solution\s*:/i, ""))
+        ? mainAndSol.slice(solIdx).replace(/^Solution\s*:/i, "").trim()
         : "";
 
     const ansLineMatch = beforeSol.match(/Correct\s+Answer\s*:\s*([^\n]+)/i);
@@ -371,10 +379,13 @@ export async function parseSolvedPdf(pdfPath: string): Promise<ParsedPaperResult
 
     let questionType: "mcq" | "numerical" = blk.type;
     const options: ParsedOption[] = [];
-    let stemText = beforeAns;
+    let rawStem = beforeAns;
     let correctAnswer: { value?: string; numeric?: number; tolerance?: number } = {};
+    let qRepaired = 0;
+    let qFallbacks = 0;
 
-    const optRegex = /\(\s*([ABCD])\s*\)/g;
+    // Match (A), (B), (C), (D) including occasional missing right-paren like "(D " at line start
+    const optRegex = /\(\s*([ABCD])(?:\s*\)|(?=\s|$))/g;
     const optMatches = [...beforeAns.matchAll(optRegex)];
 
     if (blk.type === "mcq" || optMatches.length >= 4) {
@@ -391,13 +402,15 @@ export async function parseSolvedPdf(pdfPath: string): Promise<ParsedPaperResult
       }
 
       if (foundPos.length === 4) {
-        stemText = beforeAns.slice(0, foundPos[0].start);
+        rawStem = beforeAns.slice(0, foundPos[0].start);
         for (let i = 0; i < 4; i++) {
           const sliceEnd = i < 3 ? foundPos[i + 1].start : beforeAns.length;
-          const optText = cleanMathText(beforeAns.slice(foundPos[i].end, sliceEnd));
+          const optVal = formatAndValidateLatex(beforeAns.slice(foundPos[i].end, sliceEnd), false);
+          qRepaired += optVal.repairedCount;
+          qFallbacks += optVal.failedExpressions.length;
           options.push({
             key: foundPos[i].key,
-            text: optText || "Option (" + foundPos[i].key + ") - see figure",
+            text: optVal.text || "Option (" + foundPos[i].key + ") - see figure",
           });
         }
       } else {
@@ -408,8 +421,8 @@ export async function parseSolvedPdf(pdfPath: string): Promise<ParsedPaperResult
 
       const ansLetter =
         ansLineMatch?.[1]?.match(/\(\s*([ABCD])\s*\)/)?.[1] ??
-        solutionLatex.match(/correct\s+option\s+(?:is|in\s+the\s+printed\s+order\s+is)\s*\(\s*([ABCD])\s*\)/i)?.[1] ??
-        solutionLatex.match(/option\s*\(\s*([ABCD])\s*\)/i)?.[1];
+        rawSolution.match(/correct\s+option\s+(?:is|in\s+the\s+printed\s+order\s+is)\s*\(\s*([ABCD])\s*\)/i)?.[1] ??
+        rawSolution.match(/option\s*\(\s*([ABCD])\s*\)/i)?.[1];
 
       if (ansLetter) {
         correctAnswer = { value: ansLetter.toUpperCase() };
@@ -418,13 +431,28 @@ export async function parseSolvedPdf(pdfPath: string): Promise<ParsedPaperResult
       }
     } else {
       questionType = "numerical";
-      const numVal = extractNumericalAnswer(beforeSol, solutionLatex);
+      const numVal = extractNumericalAnswer(beforeSol, rawSolution);
       if (numVal !== null && Number.isFinite(numVal)) {
         correctAnswer = { numeric: numVal, tolerance: 0.01 };
       } else {
         warnings.push("Q" + blk.qNo + ": Could not extract numerical answer");
       }
     }
+
+    const stemVal = formatAndValidateLatex(rawStem, false);
+    const solVal = formatAndValidateLatex(rawSolution || "See step-by-step concept solution.", true);
+    const hintVal = formatAndValidateLatex(
+      rawHint || "Break the problem down using the core formula and verify units.",
+      false
+    );
+
+    qRepaired += stemVal.repairedCount + solVal.repairedCount + hintVal.repairedCount;
+    qFallbacks +=
+      stemVal.failedExpressions.length +
+      solVal.failedExpressions.length +
+      hintVal.failedExpressions.length;
+    totalKatexRepaired += qRepaired;
+    totalKatexFallbacks += qFallbacks;
 
     let matchedDiagram: PageDiagramBox | undefined;
     const pageBoxes = diagramsByPage.get(blk.startPage);
@@ -437,9 +465,8 @@ export async function parseSolvedPdf(pdfPath: string): Promise<ParsedPaperResult
       }
     }
 
-    const finalStem = cleanMathText(stemText);
-    if (finalStem.length < 10) {
-      warnings.push("Q" + blk.qNo + ': Stem too short ("' + finalStem + '")');
+    if (stemVal.text.length < 10) {
+      warnings.push("Q" + blk.qNo + ': Stem too short ("' + stemVal.text + '")');
       continue;
     }
 
@@ -447,23 +474,28 @@ export async function parseSolvedPdf(pdfPath: string): Promise<ParsedPaperResult
       qNo: blk.qNo,
       subject: blk.subject,
       question_type: questionType,
-      question_latex: finalStem,
+      question_latex: stemVal.text,
       options,
       correct_answer: correctAnswer,
-      solution_latex: solutionLatex || "See step-by-step concept solution.",
-      hint_latex: hintLatex || "Break the problem down using the core formula and verify units.",
-      difficulty: estimateDifficulty(finalStem, solutionLatex, questionType),
+      solution_latex: solVal.text,
+      hint_latex: hintVal.text,
+      difficulty: estimateDifficulty(stemVal.text, solVal.text, questionType),
       pageNum: blk.startPage,
       diagramBox: matchedDiagram,
+      katexRepaired: qRepaired,
+      katexFallbacks: qFallbacks,
     });
   }
 
   return {
     examName: meta.examName,
     year: meta.year,
+    monthName: meta.monthName,
     examDate: meta.examDate,
     shift: meta.shift,
     questions,
     warnings,
+    totalKatexRepaired,
+    totalKatexFallbacks,
   };
 }

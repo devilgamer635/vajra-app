@@ -1,5 +1,6 @@
 import sharp from "sharp";
-// Native ESM loader so tsx/CJS does not rewrite ESM pdf-to-img into require()
+
+// Native ESM import prevents tsx/CJS from rewriting ESM-only pdf-to-img into require()
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const nativeImport = new Function("m", "return import(m)") as (m: string) => Promise<any>;
 

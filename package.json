@@ -9,7 +9,8 @@
     "lint": "eslint",
     "sync-logos": "node scripts/sync-logos.mjs",
     "ingest:pyq": "tsx scripts/vajra-pdf-machine/ingest.ts",
-    "ingest:pyq:dry": "tsx scripts/vajra-pdf-machine/ingest.ts --dry-run"
+    "ingest:pyq:dry": "tsx scripts/vajra-pdf-machine/ingest.ts --dry-run",
+    "db:clear-pyq": "tsx scripts/vajra-pdf-machine/clear-db.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
