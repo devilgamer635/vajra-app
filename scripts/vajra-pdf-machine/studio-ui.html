@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAJRA PYQ Uploader Studio</title>
+  <style>
+    :root {
+      --bg: #050814;
+      --panel: #0c1224;
+      --panel2: #111933;
+      --border: #1e294a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(12, 18, 36, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
+    .badge {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 600;
+    }
+    .wrap { max-width: 1380px; margin: 0 auto; padding: 20px 24px 48px; }
+    .alert-banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .alert-banner.amber {
+      display: flex;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+    }
+    .alert-banner.red {
+      display: flex;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    .stat-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--accent);
+    }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    select, input[type="number"] {
+      width: 100%;
+      background: var(--panel2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+    }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .row > * { flex: 1; }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+    .mode-btn {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .mode-btn strong { display: block; font-size: 13px; }
+    .mode-btn span { font-size: 11px; color: var(--muted); }
+    .quick-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .chip {
+      background: var(--panel2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .pdf-list {
+      max-height: 310px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #080d1c;
+      padding: 6px;
+    }
+    .pdf-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pdf-item:hover { background: rgba(255, 255, 255, 0.04); }
+    .pdf-item input { accent-color: var(--accent); }
+    .pdf-meta { color: var(--muted); font-size: 11px; }
+    .btn-primary {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: white;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-stop {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 8px;
+      display: none;
+    }
+    .progress-bar {
+      height: 10px;
+      background: var(--panel2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin: 10px 0;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      transition: width 0.3s ease;
+    }
+    .stage-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(168, 85, 247, 0.15);
+      color: #d8b4fe;
+      border: 1px solid rgba(168, 85, 247, 0.4);
+    }
+    .log-box {
+      height: 220px;
+      overflow-y: auto;
+      background: #040711;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+    }
+    .log-line { margin-bottom: 4px; }
+    .log-warn { color: #fcd34d; }
+    .log-err { color: #f87171; }
+    .log-ok { color: #4ade80; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .pill-ok { color: #4ade80; font-weight: 700; }
+    .pill-err { color: #f87171; font-weight: 700; }
+    .checkbox-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>VAJRA PYQ Uploader Studio</h1>
+      <span class="badge">LOCAL VAULT ENGINE</span>
+    </div>
+    <div class="row" style="flex:0; gap:10px;">
+      <span id="connStatus" class="badge">Connected</span>
+      <button class="chip" onclick="refreshState()">Refresh Folders</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div id="alertBanner" class="alert-banner">
+      <span id="alertText"></span>
+      <span id="alertMeta" style="font-size:11px; opacity:0.85;"></span>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Live Supabase PYQs</div>
+        <div class="stat-val" id="statDbTotal">-</div>
+        <div class="stat-sub" id="statDbSub">Selected exam</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pending / Uploaded</div>
+        <div class="stat-val"><span id="statPending">0</span> / <span id="statUploaded" style="color:var(--green)">0</span></div>
+        <div class="stat-sub">pyq-vault/&lt;EXAM&gt;</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Daily Quota Remaining</div>
+        <div class="stat-val" id="statQuotaRem">-</div>
+        <div class="stat-sub" id="statQuotaSub">Across API keys</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Current Job Progress</div>
+        <div class="stat-val" id="statLiveQs">0 Qs</div>
+        <div class="stat-sub" id="statLiveDiag">0 diagrams ? ETA --</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- LEFT: Controls & Queue -->
+      <div>
+        <div class="card">
+          <h2>1. Vault Folder & Mode</h2>
+          <label for="examSelect">Exam Folder (pyq-vault/)</label>
+          <select id="examSelect" onchange="onExamChange()"></select>
+
+          <label style="margin-top:12px;">Extraction Level</label>
+          <div class="mode-grid">
+            <button id="modeAuto" class="mode-btn active" onclick="setMode('auto')">
+              <strong>Auto Mode (1-Pass)</strong>
+              <span>Fast Solve-First ? ~10 calls/PDF</span>
+            </button>
+            <button id="modeDeep" class="mode-btn" onclick="setMode('deep')">
+              <strong>Deep Mode (3-Pass)</strong>
+              <span>Extract ? Audit ? Reconcile</span>
+            </button>
+          </div>
+
+          <label class="checkbox-inline">
+            <input type="checkbox" id="dryRunToggle" />
+            Dry Run only (preview counts &amp; KaTeX without uploading or moving files)
+          </label>
+        </div>
+
+        <div class="card">
+          <h2>2. Select Pending PDFs (<span id="selCount">0</span> selected)</h2>
+          <div class="row">
+            <div>
+              <label for="fromYear">From Year</label>
+              <input type="number" id="fromYear" value="2002" min="2000" max="2030" onchange="renderPdfList()" />
+            </div>
+            <div>
+              <label for="toYear">To Year</label>
+              <input type="number" id="toYear" value="2026" min="2000" max="2030" onchange="renderPdfList()" />
+            </div>
+          </div>
+
+          <div class="quick-btns">
+            <button class="chip" onclick="selectTop(1)">Top 1</button>
+            <button class="chip" onclick="selectTop(5)">Top 5</button>
+            <button class="chip" onclick="selectTop(10)">Top 10</button>
+            <button class="chip" onclick="selectYearRange(2025, 2026)">2025?2026</button>
+            <button class="chip" onclick="selectAllVisible()">Select All Visible</button>
+            <button class="chip" onclick="clearSelection()">Clear</button>
+          </div>
+
+          <div id="pdfList" class="pdf-list">Loading...</div>
+
+          <button id="startBtn" class="btn-primary" onclick="startUpload()">Start Extraction &amp; Upload</button>
+          <button id="stopBtn" class="btn-stop" onclick="stopUpload()">Stop Safely After Current Batch</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: Live Telemetry & Audit -->
+      <div>
+        <div class="card">
+          <h2>Live Extraction Telemetry</h2>
+          <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+            <div>
+              <span id="liveStage" class="stage-pill">IDLE</span>
+              <span id="livePdf" style="margin-left:10px; font-weight:600; font-size:13px;">Ready ? select PDFs on the left</span>
+            </div>
+            <div id="liveEta" style="font-size:12px; color:var(--muted);">ETA: --</div>
+          </div>
+          <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+          <div class="row" style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+            <div>Current: <strong id="liveCurrentQ" style="color:var(--text)">-</strong></div>
+            <div>Solutions Written: <strong id="liveSols" style="color:var(--text)">0</strong></div>
+            <div>Diagrams: <strong id="liveDiags" style="color:var(--text)">0</strong></div>
+            <div>Active Key: <strong id="liveKey" style="color:var(--accent)">-</strong></div>
+          </div>
+          <div id="logBox" class="log-box"></div>
+        </div>
+
+        <div class="card">
+          <h2>Completed &amp; Cross-Check Audit</h2>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>PDF</th>
+                  <th>Mode</th>
+                  <th>Status</th>
+                  <th>Uploaded</th>
+                  <th>Diagrams</th>
+                  <th>KaTeX Fallbacks</th>
+                  <th>Time</th>
+                  <th>Notes / Errors</th>
+                </tr>
+              </thead>
+              <tbody id="auditBody">
+                <tr><td colspan="8" style="color:var(--muted);">No completed runs in this session yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let stateData = null;
+    let selectedMode = "auto";
+    let selectedFiles = new Set();
+    let isRunning = false;
+
+    function fmtSec(sec) {
+      if (!Number.isFinite(sec) || sec <= 0) return "--";
+      const m = Math.floor(sec / 60);
+      const s = Math.round(sec % 60);
+      return m > 0 ? m + "m " + s + "s" : s + "s";
+    }
+
+    function addLog(msg, cls = "") {
+      const box = document.getElementById("logBox");
+      const div = document.createElement("div");
+      div.className = "log-line " + cls;
+      const t = new Date().toLocaleTimeString("en-IN", { hour12: false });
+      div.textContent = "[" + t + "] " + msg;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function updateQuotaUI(q) {
+      if (!q) return;
+      document.getElementById("statQuotaRem").textContent = q.estimatedRemaining + " calls";
+      document.getElementById("statQuotaSub").textContent =
+        q.usagePercent + "% used today (" + q.totalCalls + " calls ? " + q.totalKeys + " keys)";
+
+      const banner = document.getElementById("alertBanner");
+      banner.className = "alert-banner";
+      if (q.warningLevel === "amber" || q.warningLevel === "red") {
+        banner.classList.add(q.warningLevel);
+        document.getElementById("alertText").textContent = "WARNING: " + q.warningText;
+        document.getElementById("alertMeta").textContent =
+          "429 hits: " + q.rateLimitHits + " | 503 demand hits: " + q.highDemandHits;
+      }
+    }
+
+    function setMode(m) {
+      selectedMode = m;
+      document.getElementById("modeAuto").classList.toggle("active", m === "auto");
+      document.getElementById("modeDeep").classList.toggle("active", m === "deep");
+    }
+
+    async function refreshState() {
+      const res = await fetch("/api/state");
+      stateData = await res.json();
+      const sel = document.getElementById("examSelect");
+      const prev = sel.value || "JEE MAIN";
+      sel.innerHTML = "";
+      for (const ex of stateData.exams) {
+        const opt = document.createElement("option");
+        opt.value = ex.folderName;
+        opt.textContent = ex.folderName + " (" + ex.pending.length + " pending ? " + ex.uploaded.length + " uploaded)";
+        sel.appendChild(opt);
+      }
+      sel.value = stateData.exams.some((e) => e.folderName === prev) ? prev : stateData.exams[0]?.folderName || "";
+      updateQuotaUI(stateData.quota);
+      renderAuditTable(stateData.history || []);
+      onExamChange(false);
+      setRunningUI(stateData.running);
+    }
+
+    function currentExamObj() {
+      const name = document.getElementById("examSelect").value;
+      return stateData?.exams?.find((e) => e.folderName === name);
+    }
+
+    function onExamChange(clear = true) {
+      if (clear) selectedFiles.clear();
+      const ex = currentExamObj();
+      if (!ex) return;
+      document.getElementById("statPending").textContent = ex.pending.length;
+      document.getElementById("statUploaded").textContent = ex.uploaded.length;
+      document.getElementById("statDbTotal").textContent = ex.dbCount;
+      document.getElementById("statDbSub").textContent = ex.folderName + " live in Supabase";
+      renderPdfList();
+    }
+
+    function getVisiblePdfs() {
+      const ex = currentExamObj();
+      if (!ex) return [];
+      const fromY = Number(document.getElementById("fromYear").value || 2000);
+      const toY = Number(document.getElementById("toYear").value || 2030);
+      return ex.pending.filter((p) => p.year >= fromY && p.year <= toY);
+    }
+
+    function renderPdfList() {
+      const listEl = document.getElementById("pdfList");
+      const visible = getVisiblePdfs();
+      if (visible.length === 0) {
+        listEl.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:12px;">No pending PDFs in this year range. Drop new PDFs into pyq-vault/' + (currentExamObj()?.folderName || "") + '/pending/ and click Refresh.</div>';
+        document.getElementById("selCount").textContent = "0";
+        return;
+      }
+      listEl.innerHTML = "";
+      for (const p of visible) {
+        const row = document.createElement("label");
+        row.className = "pdf-item";
+        const checked = selectedFiles.has(p.fileName) ? "checked" : "";
+        row.innerHTML =
+          '<span style="display:flex;align-items:center;gap:8px;"><input type="checkbox" ' + checked + ' onchange="toggleFile(\'' + p.fileName.replace(/'/g, "\\'") + '\', this.checked)" /><span>' + p.fileName + '</span></span>' +
+          '<span class="pdf-meta">' + p.shift + ' ? ' + p.sizeMB + ' MB</span>';
+        listEl.appendChild(row);
+      }
+      document.getElementById("selCount").textContent = String(selectedFiles.size);
+    }
+
+    function toggleFile(name, checked) {
+      if (checked) selectedFiles.add(name);
+      else selectedFiles.delete(name);
+      document.getElementById("selCount").textContent = String(selectedFiles.size);
+    }
+
+    function selectTop(n) {
+      selectedFiles.clear();
+      getVisiblePdfs().slice(0, n).forEach((p) => selectedFiles.add(p.fileName));
+      renderPdfList();
+    }
+
+    function selectYearRange(a, b) {
+      document.getElementById("fromYear").value = a;
+      document.getElementById("toYear").value = b;
+      selectedFiles.clear();
+      getVisiblePdfs().forEach((p) => selectedFiles.add(p.fileName));
+      renderPdfList();
+    }
+
+    function selectAllVisible() {
+      getVisiblePdfs().forEach((p) => selectedFiles.add(p.fileName));
+      renderPdfList();
+    }
+
+    function clearSelection() {
+      selectedFiles.clear();
+      renderPdfList();
+    }
+
+    function setRunningUI(running) {
+      isRunning = running;
+      document.getElementById("startBtn").disabled = running;
+      document.getElementById("stopBtn").style.display = running ? "block" : "none";
+    }
+
+    function renderAuditTable(rows) {
+      const tb = document.getElementById("auditBody");
+      if (!rows || rows.length === 0) {
+        tb.innerHTML = '<tr><td colspan="8" style="color:var(--muted);">No completed runs in this session yet.</td></tr>';
+        return;
+      }
+      tb.innerHTML = rows.slice().reverse().map((r) =>
+        '<tr>' +
+          '<td><strong>' + r.fileName + '</strong></td>' +
+          '<td>' + r.mode.toUpperCase() + (r.dryRun ? ' (DRY)' : '') + '</td>' +
+          '<td class="' + (r.status === 'SUCCESS' ? 'pill-ok' : 'pill-err') + '">' + r.status + '</td>' +
+          '<td>' + r.uploaded + ' <span style="color:var(--muted)">(dup:' + r.skippedDup + ')</span></td>' +
+          '<td>' + r.diagrams + '</td>' +
+          '<td>' + r.katexFallbacks + '</td>' +
+          '<td>' + fmtSec(r.durationSec) + '</td>' +
+          '<td style="color:var(--muted);max-width:220px;">' + (r.error || 'Moved to uploaded/') + '</td>' +
+        '</tr>'
+      ).join("");
+    }
+
+    async function startUpload() {
+      const ex = currentExamObj();
+      if (!ex || selectedFiles.size === 0) {
+        alert("Please select at least 1 pending PDF first.");
+        return;
+      }
+      const files = Array.from(selectedFiles);
+      const dryRun = document.getElementById("dryRunToggle").checked;
+      setRunningUI(true);
+      addLog("Starting " + selectedMode.toUpperCase() + " run on " + files.length + " PDF(s) in " + ex.folderName + (dryRun ? " [DRY RUN]" : ""), "log-ok");
+
+      const res = await fetch("/api/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ examFolder: ex.folderName, files, mode: selectedMode, dryRun }),
+      });
+      if (!res.ok) {
+        const j = await res.json();
+        addLog("Could not start: " + (j.error || res.statusText), "log-err");
+        setRunningUI(false);
+      }
+    }
+
+    async function stopUpload() {
+      await fetch("/api/stop", { method: "POST" });
+      addLog("Stop requested ? finishing current step safely...", "log-warn");
+    }
+
+    // Live Server-Sent Events stream
+    const evSource = new EventSource("/api/events");
+    evSource.onopen = () => { document.getElementById("connStatus").textContent = "Live SSE Connected"; };
+    evSource.onerror = () => { document.getElementById("connStatus").textContent = "Reconnecting..."; };
+    evSource.onmessage = (e) => {
+      const ev = JSON.parse(e.data);
+      if (ev.type === "progress") {
+        if (ev.stage) document.getElementById("liveStage").textContent = ev.stage.replace(/_/g, " ").toUpperCase();
+        if (ev.pdfName) document.getElementById("livePdf").textContent = ev.pdfName + (ev.pdfIndex ? " (" + ev.pdfIndex + "/" + ev.totalPdfs + ")" : "");
+        if (ev.currentQ) document.getElementById("liveCurrentQ").textContent = ev.currentQ;
+        if (typeof ev.questionsFound === "number") {
+          document.getElementById("statLiveQs").textContent = ev.questionsFound + " Qs";
+        }
+        if (typeof ev.solutionsWritten === "number") document.getElementById("liveSols").textContent = ev.solutionsWritten;
+        if (typeof ev.diagramsFound === "number") {
+          document.getElementById("liveDiags").textContent = ev.diagramsFound;
+          document.getElementById("statLiveDiag").textContent = ev.diagramsFound + " diagrams ? ETA " + fmtSec(ev.etaSec);
+        }
+        if (ev.activeKeyIndex) document.getElementById("liveKey").textContent = "#" + ev.activeKeyIndex + "/" + (ev.totalKeys || "?");
+        if (typeof ev.percent === "number") document.getElementById("progressFill").style.width = ev.percent + "%";
+        if (typeof ev.etaSec === "number") document.getElementById("liveEta").textContent = "ETA: " + fmtSec(ev.etaSec);
+        if (ev.quota) updateQuotaUI(ev.quota);
+        if (ev.message) {
+          const cls = ev.warningLevel === "red" ? "log-err" : ev.warningLevel === "amber" ? "log-warn" : "";
+          addLog(ev.message, cls);
+        }
+      } else if (ev.type === "pdf_done") {
+        addLog(ev.summary.fileName + " -> " + ev.summary.status + " (" + ev.summary.uploaded + " uploaded, " + ev.summary.diagrams + " diagrams)", ev.summary.status === "SUCCESS" ? "log-ok" : "log-err");
+        refreshState();
+      } else if (ev.type === "job_finished") {
+        setRunningUI(false);
+        document.getElementById("liveStage").textContent = "COMPLETED";
+        document.getElementById("progressFill").style.width = "100%";
+        addLog("Batch finished!", "log-ok");
+        selectedFiles.clear();
+        refreshState();
+      }
+    };
+
+    refreshState();
+  </script>
+</body>
+</html>

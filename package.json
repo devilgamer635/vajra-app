@@ -12,7 +12,8 @@
     "ingest:pyq:dry": "tsx scripts/vajra-pdf-machine/ingest.ts --dry-run",
     "db:clear-pyq": "tsx scripts/vajra-pdf-machine/clear-db.ts",
     "ingest:nta": "tsx scripts/vajra-pdf-machine/ingest.ts --source=\"pyq-vault/JEE MAIN/pending\" --exam=jee-main",
-    "ingest:nta:dry": "tsx scripts/vajra-pdf-machine/ingest.ts --source=\"pyq-vault/JEE MAIN/pending\" --exam=jee-main --dry-run"
+    "ingest:nta:dry": "tsx scripts/vajra-pdf-machine/ingest.ts --source=\"pyq-vault/JEE MAIN/pending\" --exam=jee-main --dry-run",
+    "studio": "tsx scripts/vajra-pdf-machine/studio-server.ts"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
