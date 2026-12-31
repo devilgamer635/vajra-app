@@ -286,3 +286,8 @@ html:not(.dark) .bg-rose-600, html:not(.dark) .bg-rose-600 * {
 .virtus-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
 .virtus-scroll::-webkit-scrollbar-track { background: rgba(2, 6, 23, 0.15); border-radius: 9999px; }
 .virtus-scroll::-webkit-scrollbar-thumb { background: linear-gradient(180deg, rgba(56, 189, 248, 0.45), rgba(99, 102, 241, 0.45)); border-radius: 9999px; }
+
+html[data-size="compact"] { font-size: 14.5px; }
+html[data-size="standard"] { font-size: 16px; }
+html[data-size="comfortable"] { font-size: 17.5px; }
+html[data-motion="reduced"] .vajra-facet-bg { animation: none !important; }

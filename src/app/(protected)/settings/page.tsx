@@ -1,5 +1,6 @@
 
 "use client";
+import { AppearanceSoundCard } from "@/components/settings/AppearanceSoundCard";
 import { VirtusTelemetryPanel } from "@/components/telemetry/VirtusTelemetryPanel";
 // ===== [SECTION: APP / protected / settings / page] =====
 
@@ -652,6 +653,8 @@ export default function SettingsPage() {
         </div>
       ) : (
         <>
+          <AppearanceSoundCard />
+
           {/* SECTION 1: PROFILE & ACADEMIC */}
           <section
             id="profile"
