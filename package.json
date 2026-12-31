@@ -10,7 +10,9 @@
     "sync-logos": "node scripts/sync-logos.mjs",
     "ingest:pyq": "tsx scripts/vajra-pdf-machine/ingest.ts",
     "ingest:pyq:dry": "tsx scripts/vajra-pdf-machine/ingest.ts --dry-run",
-    "db:clear-pyq": "tsx scripts/vajra-pdf-machine/clear-db.ts"
+    "db:clear-pyq": "tsx scripts/vajra-pdf-machine/clear-db.ts",
+    "ingest:nta": "tsx scripts/vajra-pdf-machine/ingest.ts --source=data/nta-pdfs --exam=jee-main",
+    "ingest:nta:dry": "tsx scripts/vajra-pdf-machine/ingest.ts --source=data/nta-pdfs --exam=jee-main --dry-run"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

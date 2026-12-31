@@ -104,6 +104,22 @@ function normalizeYearWindow(raw?: string): YearWindowKey {
 
 const PAGE_SIZE = 20;
 
+
+function formatCleanPaperBadge(year: number, examDate?: string | null, shift?: string | null): string {
+  const shiftMatch = (shift || "").match(/Shift\s*([12]|I{1,2})/i);
+  const shiftLabel = shiftMatch
+    ? "Shift " + (shiftMatch[1].toUpperCase() === "II" ? "2" : shiftMatch[1].toUpperCase() === "I" ? "1" : shiftMatch[1])
+    : "";
+  if (examDate && /^\d{4}-\d{2}-\d{2}$/.test(examDate)) {
+    const [y, m, d] = examDate.split("-");
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const mon = months[Number(m) - 1] || "";
+    if (mon) return [Number(d) + " " + mon + " " + y, shiftLabel].filter(Boolean).join(" ");
+  }
+  if (shift) return shift.includes(String(year)) ? shift : shift + " " + year;
+  return String(year);
+}
+
 export function ChapterWorkspace({
   exam,
   subject,
@@ -1110,9 +1126,7 @@ export function ChapterWorkspace({
                     Q {currentIndex + 1}
                   </span>
                   <span className="rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-sky-300">
-                    {exam.short_name} {currentQ.year}
-                    {currentQ.exam_date ? ` · ${currentQ.exam_date}` : ""}
-                    {currentQ.shift ? ` · ${currentQ.shift}` : ""}
+                    {formatCleanPaperBadge(currentQ.year, currentQ.exam_date, currentQ.shift)}
                   </span>
                 </div>
 

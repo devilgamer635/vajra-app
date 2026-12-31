@@ -9,11 +9,21 @@ export interface EmbeddedImagePlacement {
   maxY: number;
   pdfW: number;
   pdfH: number;
+  pdfXCenter: number;
   pdfYCenter: number;
 }
 
 export type PagePlacementsMap = Map<number, EmbeddedImagePlacement[]>;
+export type QuestionImagesMap = Map<number, EmbeddedImagePlacement[]>;
 export type DiagramBufferMap = Map<number, Buffer>;
+
+export interface PdfDiagramAnalysis {
+  placementsByPage: PagePlacementsMap;
+  imagesByQuestionNo: QuestionImagesMap;
+  isImageCardPdf: boolean;
+  avgCharsPerPage: number;
+  totalNonFooterImages: number;
+}
 
 type Matrix6 = [number, number, number, number, number, number];
 
@@ -35,7 +45,7 @@ function getPdfObjSafe(page: any, name: string, timeoutMs = 1500): Promise<any> 
     try {
       return Promise.resolve(store.get(name));
     } catch {
-      // fall through to async callback
+      // fall through
     }
   }
   return new Promise((resolve) => {
@@ -55,19 +65,106 @@ function getPdfObjSafe(page: any, name: string, timeoutMs = 1500): Promise<any> 
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function detectPageImagePlacements(pdfDoc: any, pdfjsLib: any): Promise<PagePlacementsMap> {
-  const OPS = pdfjsLib.OPS;
-  const result: PagePlacementsMap = new Map();
+  const analysis = await analyzePdfDiagrams(pdfDoc, pdfjsLib);
+  return analysis.placementsByPage;
+}
 
-  for (let p = 2; p <= pdfDoc.numPages; p++) {
+interface QuestionAnchor {
+  qNo: number;
+  pageNum: number;
+  col: "left" | "right";
+  x: number;
+  y: number;
+}
+
+// Maps every non-footer diagram XObject to its exact question number across BOTH 1-column and 2-column PDFs
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function analyzePdfDiagrams(pdfDoc: any, pdfjsLib: any): Promise<PdfDiagramAnalysis> {
+  const OPS = pdfjsLib.OPS;
+  const placementsByPage: PagePlacementsMap = new Map();
+  const imagesByQuestionNo: QuestionImagesMap = new Map();
+
+  let totalChars = 0;
+  let totalNonFooterImages = 0;
+  let prevPageLastQNo = 0;
+  let prevMaxQNo = 0;
+
+  for (let p = 1; p <= pdfDoc.numPages; p++) {
     const page = await pdfDoc.getPage(p);
     const vp = page.getViewport({ scale: 1.0 });
     const pageW = vp.width;
     const pageH = vp.height;
+    const midX = pageW * 0.48;
 
+    const tc = await page.getTextContent();
+    let pageCharLen = 0;
+    const rawAnchors: QuestionAnchor[] = [];
+
+    for (const rawItem of tc.items) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const it = rawItem as any;
+      if (typeof it.str !== "string") continue;
+      pageCharLen += it.str.length;
+      if (p === 1) continue;
+
+      const x = Number(it.transform?.[4] ?? 0);
+      const y = Number(it.transform?.[5] ?? 0);
+      if (y < 46) continue; // ignore page footer
+
+      const trimmed = it.str.trim();
+      // Match question anchors at left margin or right-column margin: "34.", "34. The...", "59. (continued)"
+      const m = trimmed.match(/^(\d{1,3})\.(?:\s|$)/);
+      if (m) {
+        const qNo = Number(m[1]);
+        const nearLeftMargin = x <= pageW * 0.14;
+        const nearRightColMargin = x >= pageW * 0.46 && x <= pageW * 0.62;
+        if ((nearLeftMargin || nearRightColMargin) && qNo >= 1 && qNo <= 250) {
+          rawAnchors.push({
+            qNo,
+            pageNum: p,
+            col: x < midX ? "left" : "right",
+            x,
+            y,
+          });
+        }
+      }
+    }
+
+    totalChars += pageCharLen;
+    if (p === 1) continue;
+
+    // Filter plausible question anchors (avoid stray numbered list items like "1. Sn/HCl" inside a question)
+    const leftAnchors = rawAnchors
+      .filter((a) => a.col === "left")
+      .sort((a, b) => b.y - a.y);
+    const rightAnchors = rawAnchors
+      .filter((a) => a.col === "right")
+      .sort((a, b) => b.y - a.y);
+
+    const isTwoColumn = rightAnchors.length > 0;
+    const orderedPageAnchors: QuestionAnchor[] = isTwoColumn
+      ? [...leftAnchors, ...rightAnchors]
+      : [...leftAnchors];
+
+    const validAnchors: QuestionAnchor[] = [];
+    let runningQ = prevMaxQNo;
+    for (const a of orderedPageAnchors) {
+      // Accept sequential progression or "59. (continued)" repeating the previous question
+      if (a.qNo === runningQ || (a.qNo > runningQ && a.qNo <= runningQ + 6) || (runningQ === 0 && a.qNo <= 5)) {
+        validAnchors.push(a);
+        if (a.qNo > runningQ) runningQ = a.qNo;
+      }
+    }
+    if (runningQ > prevMaxQNo) prevMaxQNo = runningQ;
+
+    const validLeft = validAnchors.filter((a) => a.col === "left").sort((a, b) => b.y - a.y);
+    const validRight = validAnchors.filter((a) => a.col === "right").sort((a, b) => b.y - a.y);
+
+    // Extract non-footer XObject image placements
     const opList = await page.getOperatorList();
     let ctm: Matrix6 = [1, 0, 0, 1, 0, 0];
     const stack: Matrix6[] = [];
-    const list: EmbeddedImagePlacement[] = [];
+    const pageImages: EmbeddedImagePlacement[] = [];
 
     for (let i = 0; i < opList.fnArray.length; i++) {
       const fn = opList.fnArray[i];
@@ -81,7 +178,7 @@ export async function detectPageImagePlacements(pdfDoc: any, pdfjsLib: any): Pro
         ctm = multiplyMatrix(ctm, args as Matrix6);
       } else if (fn === OPS.paintImageXObject || fn === OPS.paintJpegXObject) {
         const objName = String(args?.[0] || "");
-        if (!objName || objName.startsWith("g_")) continue; // skip shared footer logos
+        if (!objName || objName.startsWith("g_")) continue;
 
         const corners = [
           [ctm[4], ctm[5]],
@@ -96,10 +193,10 @@ export async function detectPageImagePlacements(pdfDoc: any, pdfjsLib: any): Pro
         const pdfW = maxX - minX;
         const pdfH = maxY - minY;
 
-        if (maxY < 60 || pdfW < 45 || pdfH < 30) continue;
+        if (maxY < 58 || pdfW < 42 || pdfH < 28) continue;
         if (pdfW > pageW * 0.96 && pdfH > pageH * 0.92) continue;
 
-        list.push({
+        pageImages.push({
           pageNum: p,
           objName,
           minX,
@@ -108,71 +205,111 @@ export async function detectPageImagePlacements(pdfDoc: any, pdfjsLib: any): Pro
           maxY,
           pdfW,
           pdfH,
+          pdfXCenter: (minX + maxX) / 2,
           pdfYCenter: (minY + maxY) / 2,
         });
       }
     }
 
-    if (list.length > 0) {
-      result.set(p, list);
+    if (pageImages.length > 0) {
+      placementsByPage.set(p, pageImages);
+      totalNonFooterImages += pageImages.length;
+
+      for (const img of pageImages) {
+        const col: "left" | "right" = isTwoColumn && img.pdfXCenter >= midX ? "right" : "left";
+        const colAnchors = col === "left" ? validLeft : validRight;
+
+        // Closest question anchor ABOVE (or aligned with top of) this image in the SAME column
+        let ownerQNo = 0;
+        let bestAboveY = Infinity;
+        for (const a of colAnchors) {
+          if (a.y >= img.maxY - 22 && a.y < bestAboveY) {
+            bestAboveY = a.y;
+            ownerQNo = a.qNo;
+          }
+        }
+
+        // If image sits above the first anchor of its column, it belongs to the preceding column's last question
+        if (!ownerQNo) {
+          if (col === "right" && validLeft.length > 0) {
+            ownerQNo = validLeft[validLeft.length - 1].qNo;
+          } else if (prevPageLastQNo > 0) {
+            ownerQNo = prevPageLastQNo;
+          } else if (colAnchors.length > 0) {
+            ownerQNo = colAnchors[0].qNo;
+          }
+        }
+
+        if (ownerQNo > 0) {
+          const existing = imagesByQuestionNo.get(ownerQNo) || [];
+          existing.push(img);
+          imagesByQuestionNo.set(ownerQNo, existing);
+        }
+      }
+    }
+
+    if (validRight.length > 0) {
+      prevPageLastQNo = validRight[validRight.length - 1].qNo;
+    } else if (validLeft.length > 0) {
+      prevPageLastQNo = validLeft[validLeft.length - 1].qNo;
     }
   }
 
-  return result;
+  const avgCharsPerPage = Math.round(totalChars / Math.max(1, pdfDoc.numPages));
+  const isImageCardPdf = avgCharsPerPage < 320 && totalNonFooterImages >= 40;
+
+  return {
+    placementsByPage,
+    imagesByQuestionNo,
+    isImageCardPdf,
+    avgCharsPerPage,
+    totalNonFooterImages,
+  };
 }
 
-// Removes repeated "Correct Answer" thumbnail (lowest duplicate objName on the same question)
 export function filterSpoilerDuplicates(images: EmbeddedImagePlacement[]): EmbeddedImagePlacement[] {
   if (images.length <= 1) return images;
-  // Sort top-to-bottom (higher PDF y first), then left-to-right
   const sorted = [...images].sort((a, b) => b.maxY - a.maxY || a.minX - b.minX);
   const seen = new Set<string>();
   const kept: EmbeddedImagePlacement[] = [];
   for (const img of sorted) {
-    if (seen.has(img.objName)) {
-      // Second copy lower on the page is the "Correct Answer: (X) [img]" thumbnail -> skip so no spoiler!
-      continue;
-    }
-    seen.add(img.objName);
+    const key = img.pageNum + ":" + img.objName;
+    if (seen.has(key)) continue;
+    seen.add(key);
     kept.push(img);
   }
   return kept;
 }
 
-// Extracts raw XObjects directly from pdfjs-dist into crisp lossless PNGs using Sharp (ZERO node-canvas)
 export async function extractQuestionDiagramsDirect(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   pdfDoc: any,
-  imagesByQNo: Map<number, EmbeddedImagePlacement[]>
+  imagesByQNo: QuestionImagesMap
 ): Promise<DiagramBufferMap> {
   const out: DiagramBufferMap = new Map();
   if (imagesByQNo.size === 0) return out;
 
-  // Group by pageNum to avoid loading the same page multiple times
   const pageCache = new Map<number, unknown>();
 
   for (const [qNo, rawPlacements] of imagesByQNo.entries()) {
     const placements = filterSpoilerDuplicates(rawPlacements);
     if (placements.length === 0) continue;
 
-    const pageNum = placements[0].pageNum;
+    // Group placements by page (handles questions like Q59 that continue onto the next page)
+    const primaryPage = placements[placements.length - 1].pageNum;
+    const samePagePlacements = placements.filter((p) => p.pageNum === primaryPage);
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let page: any = pageCache.get(pageNum);
+    let page: any = pageCache.get(primaryPage);
     if (!page) {
-      page = await pdfDoc.getPage(pageNum);
-      await page.getOperatorList(); // ensures page.objs is populated
-      pageCache.set(pageNum, page);
+      page = await pdfDoc.getPage(primaryPage);
+      await page.getOperatorList();
+      pageCache.set(primaryPage, page);
     }
 
-    // Decode each XObject to a PNG buffer with dimensions
-    const decoded: Array<{
-      placement: EmbeddedImagePlacement;
-      png: Buffer;
-      w: number;
-      h: number;
-    }> = [];
+    const decoded: { placement: EmbeddedImagePlacement; png: Buffer; w: number; h: number }[] = [];
 
-    for (const pl of placements) {
+    for (const pl of samePagePlacements) {
       const img = await getPdfObjSafe(page, pl.objName);
       if (!img || !img.data || !img.width || !img.height) continue;
       const channels = img.kind === 1 ? 1 : img.kind === 2 ? 3 : 4;
@@ -188,7 +325,6 @@ export async function extractQuestionDiagramsDirect(
 
     if (decoded.length === 0) continue;
 
-    // Single diagram -> add clean white padding and return directly
     if (decoded.length === 1) {
       const padded = await sharp(decoded[0].png)
         .extend({ top: 14, bottom: 14, left: 14, right: 14, background: { r: 255, g: 255, b: 255, alpha: 1 } })
@@ -198,8 +334,7 @@ export async function extractQuestionDiagramsDirect(
       continue;
     }
 
-    // Multi-diagram question (e.g. 4 option structures in 2x2 grid, or 1 top scheme + 4 option structures)
-    // Scale proportionally to PDF layout coordinates so relative layout matches the paper cleanly
+    // Multi-diagram question (4 options or 1 scheme + 4 options): composite cleanly on white canvas with (A)-(D) badges
     const scale = 3.0;
     const minX = Math.min(...decoded.map((d) => d.placement.minX));
     const maxX = Math.max(...decoded.map((d) => d.placement.maxX));
@@ -207,20 +342,23 @@ export async function extractQuestionDiagramsDirect(
     const maxY = Math.max(...decoded.map((d) => d.placement.maxY));
 
     const pad = 28;
-    const canvasW = Math.min(2000, Math.max(300, Math.ceil((maxX - minX) * scale) + pad * 2));
-    const canvasH = Math.min(2200, Math.max(200, Math.ceil((maxY - minY) * scale) + pad * 2));
+    const canvasW = Math.min(2000, Math.max(320, Math.ceil((maxX - minX) * scale) + pad * 2));
+    const canvasH = Math.min(2400, Math.max(220, Math.ceil((maxY - minY) * scale) + pad * 2));
 
-    // Identify 4 option images (either all 4, or the bottom 4 after a top reaction diagram)
     const optionBadges = new Map<number, string>();
-    const optCount = decoded.length === 4 ? 4 : decoded.length === 5 ? 4 : 0;
-    if (optCount === 4) {
+    if (decoded.length === 4 || decoded.length === 5) {
       const startIdx = decoded.length - 4;
       const optSlice = decoded.slice(startIdx).map((d, i) => ({ d, idx: startIdx + i }));
-      // Group into top row (2) and bottom row (2), sort left-to-right within each row -> (A), (B), (C), (D)
       optSlice.sort((a, b) => b.d.placement.pdfYCenter - a.d.placement.pdfYCenter);
-      const topRow = optSlice.slice(0, 2).sort((a, b) => a.d.placement.minX - b.d.placement.minX);
-      const botRow = optSlice.slice(2, 4).sort((a, b) => a.d.placement.minX - b.d.placement.minX);
-      const ordered = [...topRow, ...botRow];
+      // Detect whether 4 options are stacked vertically (1 col) or arranged in a 2x2 grid
+      const ySpread = Math.abs(optSlice[0].d.placement.pdfYCenter - optSlice[1].d.placement.pdfYCenter);
+      const ordered =
+        ySpread > 35
+          ? optSlice
+          : [
+              ...optSlice.slice(0, 2).sort((a, b) => a.d.placement.minX - b.d.placement.minX),
+              ...optSlice.slice(2, 4).sort((a, b) => a.d.placement.minX - b.d.placement.minX),
+            ];
       const labels = ["(A)", "(B)", "(C)", "(D)"];
       ordered.forEach((item, i) => optionBadges.set(item.idx, labels[i]));
     }

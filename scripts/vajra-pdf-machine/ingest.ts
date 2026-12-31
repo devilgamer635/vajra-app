@@ -3,12 +3,13 @@ import path from "path";
 import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { parseSolvedPdf } from "./parser";
-import { parseSolvedPdfWithGemini } from "./gemini-extractor";
+import { parseSolvedPdfWithGemini, parseFilenameMetadata } from "./gemini-extractor";
 import {
   extractQuestionDiagramsDirect,
   filterSpoilerDuplicates,
   type DiagramBufferMap,
   type EmbeddedImagePlacement,
+  type QuestionImagesMap,
 } from "./diagrams";
 import { classifyChapterSlug, type SubjectSlug } from "./classifier";
 
@@ -19,16 +20,27 @@ const PROCESSED_DIR = path.join(INBOX_DIR, "_processed");
 const REPORT_FILE = path.join(INBOX_DIR, "_last-dry-run-report.json");
 const DIAGRAM_BUCKET = "pyq-diagrams";
 
-const args = new Set(process.argv.slice(2));
-const DRY_RUN = args.has("--dry-run");
-const KEEP_FILES = args.has("--keep");
-const FORCE_UPLOAD = args.has("--force");
-const OFFLINE_ONLY = args.has("--offline");
+const rawArgs = process.argv.slice(2);
+const flags = new Set(rawArgs);
+const getArg = (prefix: string) => rawArgs.find((a) => a.startsWith(prefix))?.slice(prefix.length) || "";
+
+const DRY_RUN = flags.has("--dry-run");
+const KEEP_FILES = flags.has("--keep");
+const FORCE_UPLOAD = flags.has("--force");
+const OFFLINE_ONLY = flags.has("--offline");
+
+const SOURCE_ARG = getArg("--source="); // e.g. data/nta-pdfs
+const EXAM_ARG = (getArg("--exam=") || "jee-main").toLowerCase();
+const FILE_FILTER = getArg("--file=").toLowerCase();
+const LIMIT = Number(getArg("--limit=") || "0");
+const FROM_YEAR = Number(getArg("--from=") || "0");
+const TO_YEAR = Number(getArg("--to=") || "0");
 
 interface PdfJob {
   examSlug: string;
   pdfPath: string;
   fileName: string;
+  fromSourceDir: boolean;
 }
 
 interface SubjectInfo {
@@ -38,6 +50,13 @@ interface SubjectInfo {
 
 interface ChapterInfo {
   id: string;
+  slug: string;
+  name: string;
+}
+
+interface TopicInfo {
+  id: string;
+  chapter_id: string;
   slug: string;
   name: string;
 }
@@ -52,11 +71,8 @@ function normStem(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 140);
 }
 
-interface TopicInfo {
-  id: string;
-  chapter_id: string;
-  slug: string;
-  name: string;
+function slugify(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 function pickBestTopicId(topics: TopicInfo[], textBlob: string): string | null {
@@ -82,10 +98,6 @@ function pickBestTopicId(topics: TopicInfo[], textBlob: string): string | null {
   return bestId;
 }
 
-function slugify(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
-
 async function main() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -97,28 +109,73 @@ async function main() {
 
   const sb = createClient(url, serviceKey, { auth: { persistSession: false } });
 
-  const jobs: PdfJob[] = [];
-  if (!fs.existsSync(INBOX_DIR)) {
-    console.log("No pyq-inbox/ folder found.");
-    return;
+  // Resumable manifest when ingesting directly from data/nta-pdfs/ (never moves original files!)
+  const sourceDirFull = SOURCE_ARG ? path.resolve(process.cwd(), SOURCE_ARG) : "";
+  const manifestPath = sourceDirFull ? path.join(sourceDirFull, "_ingested.json") : "";
+  const ingestedSet = new Set<string>();
+  if (manifestPath && fs.existsSync(manifestPath) && !FORCE_UPLOAD) {
+    try {
+      const arr = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as string[];
+      for (const f of arr) ingestedSet.add(f.toLowerCase());
+    } catch {
+      // ignore corrupt manifest
+    }
   }
 
-  for (const entry of fs.readdirSync(INBOX_DIR, { withFileTypes: true })) {
-    if (!entry.isDirectory() || entry.name.startsWith("_")) continue;
-    const examSlug = entry.name.toLowerCase();
-    const dirPath = path.join(INBOX_DIR, entry.name);
-    for (const file of fs.readdirSync(dirPath)) {
-      if (file.toLowerCase().endsWith(".pdf")) {
-        jobs.push({ examSlug, pdfPath: path.join(dirPath, file), fileName: file });
+  let jobs: PdfJob[] = [];
+  if (sourceDirFull) {
+    if (!fs.existsSync(sourceDirFull)) {
+      console.error("Source folder not found:", sourceDirFull);
+      process.exit(1);
+    }
+    const files = fs
+      .readdirSync(sourceDirFull)
+      .filter((f) => f.toLowerCase().endsWith(".pdf"))
+      .sort()
+      .reverse(); // Newest years first (2026 -> 2002)
+
+    for (const file of files) {
+      if (FILE_FILTER && file.toLowerCase() !== FILE_FILTER) continue;
+      if (!DRY_RUN && !FORCE_UPLOAD && ingestedSet.has(file.toLowerCase())) continue;
+
+      const meta = parseFilenameMetadata(file, EXAM_ARG);
+      if (FROM_YEAR && meta.year < FROM_YEAR) continue;
+      if (TO_YEAR && meta.year > TO_YEAR) continue;
+
+      jobs.push({
+        examSlug: EXAM_ARG,
+        pdfPath: path.join(sourceDirFull, file),
+        fileName: file,
+        fromSourceDir: true,
+      });
+    }
+  } else {
+    if (!fs.existsSync(INBOX_DIR)) {
+      console.log("No pyq-inbox/ folder found.");
+      return;
+    }
+    for (const entry of fs.readdirSync(INBOX_DIR, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name.startsWith("_")) continue;
+      const examSlug = entry.name.toLowerCase();
+      const dirPath = path.join(INBOX_DIR, entry.name);
+      for (const file of fs.readdirSync(dirPath)) {
+        if (!file.toLowerCase().endsWith(".pdf")) continue;
+        if (FILE_FILTER && file.toLowerCase() !== FILE_FILTER) continue;
+        jobs.push({ examSlug, pdfPath: path.join(dirPath, file), fileName: file, fromSourceDir: false });
       }
     }
   }
 
+  if (LIMIT > 0 && jobs.length > LIMIT) {
+    jobs = jobs.slice(0, LIMIT);
+  }
+
   if (jobs.length === 0) {
     console.log("=========================================================");
-    console.log("VAJRA PDF MACHINE: Inbox is empty.");
-    console.log("Drop PDFs named <yyyy>-<dd>-<mon>-<shift>.pdf (e.g. 2026-21-jan-s1.pdf)");
-    console.log("into pyq-inbox/jee-main/ and run: npm run ingest:pyq:dry");
+    console.log("VAJRA PDF MACHINE: No pending PDFs matched your filter.");
+    console.log("Examples:");
+    console.log("  npm run ingest:nta:dry -- --file=2026-jan-21-s1.pdf");
+    console.log("  npm run ingest:nta -- --from=2024 --to=2026 --limit=10");
     console.log("=========================================================");
     return;
   }
@@ -155,6 +212,8 @@ async function main() {
   );
 
   const dryRunReport: InsertRow[] = [];
+  const failedJobs: { file: string; reason: string }[] = [];
+  let totalUploadedAll = 0;
 
   for (const job of jobs) {
     console.log("\n---------------------------------------------------------");
@@ -166,16 +225,23 @@ async function main() {
       continue;
     }
 
-    const parsed = OFFLINE_ONLY
-      ? await parseSolvedPdf(job.pdfPath, job.examSlug)
-      : await parseSolvedPdfWithGemini(job.pdfPath, job.examSlug);
+    let parsed;
+    try {
+      parsed = OFFLINE_ONLY
+        ? await parseSolvedPdf(job.pdfPath, job.examSlug)
+        : await parseSolvedPdfWithGemini(job.pdfPath, job.examSlug);
+    } catch (pdfErr) {
+      const msg = (pdfErr as Error)?.message || String(pdfErr);
+      console.error("  FAILED PDF (will resume on next run):", job.fileName, "->", msg);
+      failedJobs.push({ file: job.fileName, reason: msg });
+      continue;
+    }
+
     console.log(
       "  Metadata: " +
         parsed.examName +
         " | Year: " +
         parsed.year +
-        " | Month: " +
-        parsed.monthName +
         " | Date: " +
         (parsed.examDate || "N/A") +
         " | Shift: " +
@@ -186,9 +252,9 @@ async function main() {
         parsed.questions.length +
         " Qs | Warnings: " +
         parsed.warnings.length +
-        " | KaTeX auto-repaired: " +
+        " | KaTeX repaired: " +
         parsed.totalKatexRepaired +
-        " | KaTeX fallbacks: " +
+        " | Fallbacks: " +
         parsed.totalKatexFallbacks
     );
 
@@ -213,10 +279,7 @@ async function main() {
     }
 
     const subMap = subjectsByExam[dbExam.id];
-    if (!subMap) {
-      console.error("  SKIP: No subjects mapped for " + job.examSlug);
-      continue;
-    }
+    if (!subMap) continue;
 
     const existingStems = new Set<string>();
     if (!FORCE_UPLOAD) {
@@ -225,20 +288,20 @@ async function main() {
         .select("question_latex")
         .eq("exam_id", dbExam.id)
         .eq("year", parsed.year)
-        .limit(3000);
+        .limit(5000);
       for (const r of existingRows || []) {
         if (r.question_latex) existingStems.add(normStem(String(r.question_latex)));
       }
     }
 
-    const imagesByQNo = new Map<number, EmbeddedImagePlacement[]>();
+    const imagesByQNo: QuestionImagesMap = new Map();
     for (const q of diagramQs) {
       imagesByQNo.set(q.qNo, q.diagramImages);
     }
 
     let diagramBuffers: DiagramBufferMap = new Map();
     if (!DRY_RUN && imagesByQNo.size > 0) {
-      console.log("  Extracting & compositing " + imagesByQNo.size + " crisp PNG diagrams directly via Sharp (no canvas)...");
+      console.log("  Extracting & compositing " + imagesByQNo.size + " crisp PNG diagrams directly via Sharp...");
       diagramBuffers = await extractQuestionDiagramsDirect(parsed.pdfDoc, imagesByQNo);
       console.log("  Diagrams built cleanly: " + diagramBuffers.size + "/" + imagesByQNo.size);
     }
@@ -253,11 +316,8 @@ async function main() {
       const chapKeys = Object.keys(chapMap);
       const availSlugs = new Set<string>(chapKeys);
 
-      const chapSlug = classifyChapterSlug(
-        q.subject as SubjectSlug,
-        q.question_latex + " " + q.solution_latex + " " + q.hint_latex,
-        availSlugs
-      );
+      const fullBlob = q.question_latex + " " + q.solution_latex + " " + q.hint_latex;
+      const chapSlug = classifyChapterSlug(q.subject as SubjectSlug, fullBlob, availSlugs);
       const chapObj = chapMap[chapSlug] || (chapKeys.length > 0 ? chapMap[chapKeys[0]] : undefined);
       if (!chapObj) continue;
 
@@ -293,11 +353,12 @@ async function main() {
         q.subject,
         chapSlug,
         q.difficulty,
-        "offline-pdf-machine",
+        "vajra-pdf-machine",
       ];
       if (parsed.examDate) tags.push(parsed.examDate);
 
       const cleanImgCount = filterSpoilerDuplicates(q.diagramImages).length;
+      const topicId = pickBestTopicId(topicsByChapter[chapObj.id] || [], fullBlob);
 
       if (DRY_RUN) {
         const ansDisplay = q.question_type === "mcq" ? String(q.correct_answer.value) : String(q.correct_answer.numeric);
@@ -313,19 +374,21 @@ async function main() {
             "] Ans=" +
             ansDisplay.padEnd(6) +
             " Ch=" +
-            chapSlug.padEnd(36) +
+            chapSlug.padEnd(34) +
             " " +
             (cleanImgCount > 0 ? "[IMG:" + cleanImgCount + "]" : "       ") +
             " | " +
-            q.question_latex.slice(0, 52)
+            q.question_latex.slice(0, 50)
         );
         dryRunReport.push({
           qNo: q.qNo,
           subject: q.subject,
           chapter: chapSlug,
+          topic_id: topicId,
           difficulty: q.difficulty,
+          is_important: Boolean(q.is_important),
+          is_repeated: Boolean(q.is_repeated),
           year: parsed.year,
-          month: parsed.monthName,
           exam_date: parsed.examDate,
           shift: parsed.shift,
           question_type: q.question_type,
@@ -342,7 +405,7 @@ async function main() {
         exam_id: dbExam.id,
         subject_id: subObj.id,
         chapter_id: chapObj.id,
-        topic_id: pickBestTopicId(topicsByChapter[chapObj.id] || [], q.question_latex + " " + q.solution_latex + " " + q.hint_latex),
+        topic_id: topicId,
         question_type: q.question_type,
         question_latex: q.question_latex,
         options: q.options,
@@ -377,19 +440,43 @@ async function main() {
       }
     }
 
-    console.log("  UPLOADED " + inserted + " questions & " + diagramBuffers.size + " diagrams to VAJRA Supabase! (skipped " + skippedDup + " duplicates)");
+    totalUploadedAll += inserted;
+    console.log(
+      "  UPLOADED " +
+        inserted +
+        " questions & " +
+        diagramBuffers.size +
+        " diagrams to VAJRA Supabase! (skipped " +
+        skippedDup +
+        " duplicates)"
+    );
 
-    if (!KEEP_FILES && inserted > 0) {
+    // Record completion (manifest for data/nta-pdfs, move to _processed for pyq-inbox)
+    if (job.fromSourceDir && manifestPath && (inserted > 0 || skippedDup >= Math.floor(validQs.length * 0.8))) {
+      ingestedSet.add(job.fileName.toLowerCase());
+      fs.writeFileSync(manifestPath, JSON.stringify(Array.from(ingestedSet).sort(), null, 2), "utf8");
+    } else if (!job.fromSourceDir && !KEEP_FILES && inserted > 0) {
       const archiveDir = path.join(PROCESSED_DIR, job.examSlug);
       fs.mkdirSync(archiveDir, { recursive: true });
       fs.renameSync(job.pdfPath, path.join(archiveDir, job.fileName));
       console.log("  Archived PDF -> pyq-inbox/_processed/" + job.examSlug + "/" + job.fileName);
     }
+
+    await new Promise((r) => setTimeout(r, 3000));
   }
 
   if (DRY_RUN && dryRunReport.length > 0) {
     fs.writeFileSync(REPORT_FILE, JSON.stringify(dryRunReport, null, 2), "utf8");
     console.log("\nDetailed dry-run inspection saved to: pyq-inbox/_last-dry-run-report.json");
+  }
+
+  if (!DRY_RUN) {
+    console.log("\n=== BULK SUMMARY ===");
+    console.log("Total new questions uploaded this run:", totalUploadedAll);
+    if (failedJobs.length > 0) {
+      console.log("Failed PDFs (re-run command to resume automatically):");
+      failedJobs.forEach((f) => console.log("  -", f.file, ":", f.reason.slice(0, 140)));
+    }
   }
 
   console.log("\nVAJRA PDF MACHINE FINISHED.");
