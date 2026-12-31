@@ -1395,7 +1395,7 @@ export function ChapterWorkspace({
       {currentQ && (
         <QuestionReportModal
           questionId={currentQ.id}
-          questionLabel={`${chapter.name} ? Q${currentIndex + 1} (${currentQ.year}${currentQ.shift ? " " + currentQ.shift : ""})`}
+          questionLabel={`${chapter.name} • Q${currentIndex + 1} (${currentQ.year}${currentQ.shift ? " " + currentQ.shift : ""})`}
           open={reportModalOpen}
           onClose={() => setReportModalOpen(false)}
         />

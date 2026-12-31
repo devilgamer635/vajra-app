@@ -22,6 +22,8 @@ export interface ParsedQuestion {
   solution_latex: string;
   hint_latex: string;
   difficulty: "easy" | "medium" | "hard";
+  is_important?: boolean;
+  is_repeated?: boolean;
   pageNum: number;
   diagramImages: EmbeddedImagePlacement[];
   katexRepaired: number;

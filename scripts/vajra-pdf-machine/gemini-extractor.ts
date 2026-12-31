@@ -19,7 +19,15 @@ interface RawGeminiQuestion {
   solution_latex: string;
   hint_latex: string;
   difficulty: string;
+  is_important?: boolean;
+  is_repeated?: boolean;
   pdf_page_number: number;
+}
+
+interface BatchSpec {
+  start: number;
+  end: number;
+  subject: SubjectSlug;
 }
 
 const MONTH_INFO: Record<string, { num: string; short: string; full: string }> = {
@@ -79,14 +87,14 @@ function parseFilenameMetadata(filename: string, examFolderSlug: string): {
         year,
         monthName: mInfo.full,
         examDate: year + "-" + mInfo.num + "-" + String(dayNum).padStart(2, "0"),
-        shift: mInfo.short + " " + dayNum + " Shift " + shiftNum,
+        shift: dayNum + " " + mInfo.short + " " + year + " Shift " + shiftNum,
       };
     }
   }
 
   const yearMatch = base.match(/\b(20\d{2})\b/);
   const year = yearMatch ? Number(yearMatch[1]) : new Date().getFullYear();
-  return { examName, year, monthName: "Unknown", examDate: null, shift: "Paper " + year + " Shift 1" };
+  return { examName, year, monthName: "Unknown", examDate: null, shift: String(year) + " Shift 1" };
 }
 
 function getApiKeys(): string[] {
@@ -100,11 +108,21 @@ function getApiKeys(): string[] {
   return list;
 }
 
+let keyCursor = 0;
+function nextApiKey(keys: string[]): string {
+  const k = keys[keyCursor % keys.length];
+  keyCursor++;
+  return k;
+}
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise((r) => setTimeout(r, ms));
+}
+
 async function uploadPdfToGemini(pdfPath: string, apiKey: string): Promise<{ uri: string; name: string }> {
   const bytes = fs.readFileSync(pdfPath);
   const displayName = path.basename(pdfPath);
 
-  // 1. Start resumable upload
   const initRes = await fetch(
     "https://generativelanguage.googleapis.com/upload/v1beta/files?key=" + encodeURIComponent(apiKey),
     {
@@ -125,7 +143,6 @@ async function uploadPdfToGemini(pdfPath: string, apiKey: string): Promise<{ uri
   const uploadUrl = initRes.headers.get("x-goog-upload-url");
   if (!uploadUrl) throw new Error("Gemini File API did not return x-goog-upload-url");
 
-  // 2. Upload PDF bytes
   const upRes = await fetch(uploadUrl, {
     method: "POST",
     headers: {
@@ -138,12 +155,11 @@ async function uploadPdfToGemini(pdfPath: string, apiKey: string): Promise<{ uri
   if (!upRes.ok) {
     throw new Error("Gemini File API upload failed (" + upRes.status + "): " + (await upRes.text()));
   }
-  const upJson = (await upRes.json()) as { file?: { uri?: string; name?: string; state?: string } };
+  const upJson = (await upRes.json()) as { file?: { uri?: string; name?: string } };
   const fileUri = upJson.file?.uri;
   const fileName = upJson.file?.name;
   if (!fileUri || !fileName) throw new Error("Gemini File API missing file.uri or file.name");
 
-  // 3. Poll until ACTIVE
   for (let i = 0; i < 30; i++) {
     const stRes = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/" + fileName + "?key=" + encodeURIComponent(apiKey)
@@ -153,9 +169,8 @@ async function uploadPdfToGemini(pdfPath: string, apiKey: string): Promise<{ uri
       if (stJson.state === "ACTIVE") return { uri: fileUri, name: fileName };
       if (stJson.state === "FAILED") throw new Error("Gemini File processing FAILED");
     }
-    await new Promise((r) => setTimeout(r, 1500));
+    await sleep(1500);
   }
-
   return { uri: fileUri, name: fileName };
 }
 
@@ -168,6 +183,107 @@ async function deleteGeminiFile(fileName: string, apiKey: string): Promise<void>
   } catch {
     // non-fatal cleanup
   }
+}
+
+function normalizeSubject(s: string, fallback: SubjectSlug): SubjectSlug {
+  const low = (s || "").toLowerCase();
+  if (low.startsWith("math")) return "mathematics";
+  if (low.startsWith("phys")) return "physics";
+  if (low.startsWith("chem")) return "chemistry";
+  return fallback;
+}
+
+function normalizeDifficulty(d: string): "easy" | "medium" | "hard" {
+  const low = (d || "").toLowerCase();
+  if (low === "easy" || low === "hard") return low;
+  return "medium";
+}
+
+// Auto-detects total question count (75, 90, 105+, etc.) & exact subject ranges for any 2002-2026 paper
+async function detectPaperStructure(
+  fileUri: string,
+  apiKey: string,
+  model: string
+): Promise<BatchSpec[]> {
+  const prompt =
+    "Inspect this solved engineering entrance exam PDF and return a JSON array of the subject sections in order, " +
+    "with each subject's exact starting question number (start) and ending question number (end). " +
+    'Use subject values strictly from: "mathematics", "physics", "chemistry". ' +
+    "Example for a 75-question paper: " +
+    '[{"subject":"mathematics","start":1,"end":25},{"subject":"physics","start":26,"end":50},{"subject":"chemistry","start":51,"end":75}]. ' +
+    "Example for a 90-question paper: " +
+    '[{"subject":"physics","start":1,"end":30},{"subject":"chemistry","start":31,"end":60},{"subject":"mathematics","start":61,"end":90}].';
+
+  const body = {
+    contents: [
+      {
+        role: "user",
+        parts: [
+          { file_data: { mime_type: "application/pdf", file_uri: fileUri } },
+          { text: prompt },
+        ],
+      },
+    ],
+    generationConfig: {
+      temperature: 0,
+      maxOutputTokens: 1024,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            subject: { type: "STRING" },
+            start: { type: "INTEGER" },
+            end: { type: "INTEGER" },
+          },
+          required: ["subject", "start", "end"],
+        },
+      },
+    },
+  };
+
+  try {
+    const url =
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+      encodeURIComponent(model) +
+      ":generateContent?key=" +
+      encodeURIComponent(apiKey);
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error("status " + res.status);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const json: any = await res.json();
+    const sections = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text || "[]") as Array<{
+      subject: string;
+      start: number;
+      end: number;
+    }>;
+
+    const batches: BatchSpec[] = [];
+    for (const sec of sections) {
+      const sub = normalizeSubject(sec.subject, "mathematics");
+      const s = Number(sec.start);
+      const e = Number(sec.end);
+      if (!Number.isFinite(s) || !Number.isFinite(e) || e < s) continue;
+      // Split any large section (>25 Qs, e.g. 30 Qs) into <=25 Q chunks for maximum JSON accuracy
+      for (let cur = s; cur <= e; cur += 25) {
+        batches.push({ start: cur, end: Math.min(e, cur + 24), subject: sub });
+      }
+    }
+    if (batches.length > 0) return batches;
+  } catch {
+    // fallback to standard 75-Q JEE Main layout
+  }
+
+  return [
+    { start: 1, end: 25, subject: "mathematics" },
+    { start: 26, end: 50, subject: "physics" },
+    { start: 51, end: 75, subject: "chemistry" },
+  ];
 }
 
 async function extractBatchWithGemini(
@@ -188,16 +304,16 @@ async function extractBatchWithGemini(
     ") from the attached solved exam PDF.\n\n" +
     "CRITICAL FORMATTING RULES:\n" +
     "1. Return ONLY a valid JSON array of objects. ALWAYS double-escape LaTeX backslashes in JSON strings (e.g. \\\\text{mL}, \\\\rightleftharpoons, \\\\frac{a}{b}, \\\\begin{pmatrix}) so JSON never turns \\t or \\r into control characters.\n" +
-    "2. Wrap EVERY mathematical expression, variable with exponent/subscript, fraction, integral, vector, matrix, Greek symbol, and chemical formula inside inline KaTeX $ ... $ delimiters (NEVER use $$ or \\[ \\] or raw unicode like ?).\n" +
-    "   - Example: $x^{2} + x + 1 = 0$, $\\int_{-\\pi/6}^{\\pi/6} \\frac{\\pi + 4x^{11}}{1 - \\sin(|x| + \\pi/6)} dx$, $\\begin{pmatrix} \\alpha & 2 \\\\ 1 & 2 \\end{pmatrix}$, $10^{-8}\\text{ C}$, $[\\text{Cu}(\\text{NH}_{3})_{4}]^{2+}$.\n" +
-    "   - NEVER put newlines inside $ ... $.\n" +
-    "3. For MCQ questions: ALWAYS copy the exact printed `Correct Answer: (X)` letter from the PDF ? never re-solve or guess. set question_type=\"mcq\", provide all 4 options [{key:\"A\",text:...},{key:\"B\",...},{key:\"C\",...},{key:\"D\",...}], and set correct_option to \"A\", \"B\", \"C\", or \"D\". If options are purely diagrams/structures, set each option text to \"Refer to diagram (A)\" etc.\n" +
-    "4. For Numerical Value questions: set question_type=\"numerical\", options=[], correct_option=null, and set correct_numeric to the exact final numeric answer from the Conclusion (e.g. 17, 13, 2, 1333).\n" +
+    "2. Wrap EVERY mathematical expression, variable with exponent/subscript, fraction, integral, vector, matrix, Greek symbol, and chemical formula inside inline KaTeX $ ... $ delimiters (NEVER use $$ or \\[ \\] or raw unicode like ?). NEVER put newlines inside $ ... $.\n" +
+    "3. For MCQ questions: ALWAYS copy the exact printed Correct Answer letter (A/B/C/D) from the PDF ? never guess. Provide all 4 options [{key:'A',text:...}, ...]. If options are purely diagrams/structures, set text to 'Refer to diagram (A)' etc.\n" +
+    "4. For Numerical Value questions: set question_type='numerical', options=[], correct_option=null, and set correct_numeric to the exact final numeric answer from the Conclusion.\n" +
     "5. solution_latex: include Concept + Step-by-step Solution cleanly formatted with KaTeX.\n" +
     "6. hint_latex: extract the 'Quick Tip to Solve' text (or write a crisp 1-line hint).\n" +
-    "7. pdf_page_number: the exact 1-based PDF page number where that question's stem starts (e.g. Page 32 of 81 -> 32).\n" +
-    "8. difficulty: \"easy\", \"medium\", or \"hard\".\n" +
-    "9. Do NOT skip any question between " +
+    "7. pdf_page_number: the exact 1-based PDF page number where that question's stem starts.\n" +
+    "8. difficulty: 'easy', 'medium', or 'hard'.\n" +
+    "9. is_important: true if this is a high-yield, must-solve JEE concept or multi-concept benchmark problem (~40% of questions).\n" +
+    "10. is_repeated: true if this question uses a classic recurring JEE Main/Advanced formula pattern asked repeatedly across shifts/years (~30% of questions).\n" +
+    "11. Do NOT skip any question between " +
     startQ +
     " and " +
     endQ +
@@ -242,6 +358,8 @@ async function extractBatchWithGemini(
             solution_latex: { type: "STRING" },
             hint_latex: { type: "STRING" },
             difficulty: { type: "STRING" },
+            is_important: { type: "BOOLEAN" },
+            is_repeated: { type: "BOOLEAN" },
             pdf_page_number: { type: "INTEGER" },
           },
           required: [
@@ -272,7 +390,7 @@ async function extractBatchWithGemini(
   });
 
   if (!res.ok) {
-    throw new Error("Gemini generateContent failed (" + res.status + "): " + (await res.text()).slice(0, 400));
+    throw new Error("Gemini generateContent failed (" + res.status + "): " + (await res.text()).slice(0, 300));
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -280,20 +398,6 @@ async function extractBatchWithGemini(
   const rawText: string = json?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
   const parsed = JSON.parse(rawText);
   return Array.isArray(parsed) ? (parsed as RawGeminiQuestion[]) : [];
-}
-
-function normalizeSubject(s: string, fallback: SubjectSlug): SubjectSlug {
-  const low = (s || "").toLowerCase();
-  if (low.startsWith("math")) return "mathematics";
-  if (low.startsWith("phys")) return "physics";
-  if (low.startsWith("chem")) return "chemistry";
-  return fallback;
-}
-
-function normalizeDifficulty(d: string): "easy" | "medium" | "hard" {
-  const low = (d || "").toLowerCase();
-  if (low === "easy" || low === "hard") return low;
-  return "medium";
 }
 
 export async function parseSolvedPdfWithGemini(
@@ -304,40 +408,49 @@ export async function parseSolvedPdfWithGemini(
   if (keys.length === 0) {
     throw new Error("No GEMINI_API_KEY or GEMINI_API_KEYS found in .env.local");
   }
-  const apiKey = keys[0];
+  const apiKey = nextApiKey(keys);
   const primaryModel = (process.env.GEMINI_PRIMARY_MODEL || "gemini-2.5-flash").trim();
   const fallbackModel = (process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash").trim();
 
-  // 1. Load PDF locally with pdfjs-dist ONLY for exact embedded diagram XObjects
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pdfjsLib: any = await nativeImport("pdfjs-dist/legacy/build/pdf.mjs");
   const data = new Uint8Array(fs.readFileSync(pdfPath));
   const pdfDoc = await pdfjsLib.getDocument({ data, verbosity: 0, isEvalSupported: false }).promise;
   const placementsByPage = await detectPageImagePlacements(pdfDoc, pdfjsLib);
 
-  // 2. Upload PDF once to Gemini File API
-  console.log("  Uploading PDF to Gemini File API for zero-error KaTeX extraction...");
+  console.log("  Uploading PDF to Gemini File API (key pool: " + keys.length + ")...");
   const uploaded = await uploadPdfToGemini(pdfPath, apiKey);
-
-  const batches: Array<{ start: number; end: number; subject: SubjectSlug }> = [
-    { start: 1, end: 25, subject: "mathematics" },
-    { start: 26, end: 50, subject: "physics" },
-    { start: 51, end: 75, subject: "chemistry" },
-  ];
 
   const rawAll: RawGeminiQuestion[] = [];
   const warnings: string[] = [];
 
   try {
+    const batches = await detectPaperStructure(uploaded.uri, apiKey, primaryModel);
+    console.log(
+      "  Auto-detected paper layout: " +
+        batches.map((b) => "Q" + b.start + "-" + b.end + "(" + b.subject.slice(0, 4) + ")").join(", ")
+    );
+
     for (const b of batches) {
       console.log("  Extracting Q" + b.start + "-Q" + b.end + " (" + b.subject + ") via " + primaryModel + "...");
       let batchResult: RawGeminiQuestion[] = [];
-      try {
-        batchResult = await extractBatchWithGemini(uploaded.uri, apiKey, primaryModel, b.start, b.end, b.subject);
-      } catch (err) {
-        console.warn("  Primary model error, retrying with " + fallbackModel + ":", (err as Error).message);
-        batchResult = await extractBatchWithGemini(uploaded.uri, apiKey, fallbackModel, b.start, b.end, b.subject);
+      let lastErr: unknown = null;
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const useModel = attempt === 0 ? primaryModel : fallbackModel;
+        try {
+          batchResult = await extractBatchWithGemini(uploaded.uri, apiKey, useModel, b.start, b.end, b.subject);
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          const waitMs = 3000 * (attempt + 1);
+          console.warn("    Retry " + (attempt + 1) + "/3 after " + waitMs + "ms:", (err as Error).message);
+          await sleep(waitMs);
+        }
       }
+
+      if (lastErr) throw lastErr;
       console.log("    -> Extracted " + batchResult.length + " questions");
       rawAll.push(...batchResult);
     }
@@ -347,7 +460,6 @@ export async function parseSolvedPdfWithGemini(
 
   rawAll.sort((a, b) => a.qNo - b.qNo);
 
-  // 3. Validate every formula locally with KaTeX + attach exact page diagrams
   const questions: ParsedQuestion[] = [];
   let totalKatexRepaired = 0;
   let totalKatexFallbacks = 0;
@@ -403,7 +515,6 @@ export async function parseSolvedPdfWithGemini(
     totalKatexRepaired += qRepaired;
     totalKatexFallbacks += qFallbacks;
 
-    // Match embedded PDF diagrams on this question's page (or page+1 if page number is off by 1)
     let matchedImages: EmbeddedImagePlacement[] = [];
     const pNum = Number(rq.pdf_page_number || 0);
     if (pNum > 1 && placementsByPage.has(pNum) && !claimedDiagramPages.has(pNum)) {
@@ -411,6 +522,7 @@ export async function parseSolvedPdfWithGemini(
       claimedDiagramPages.add(pNum);
     }
 
+    const diff = normalizeDifficulty(rq.difficulty);
     questions.push({
       qNo: rq.qNo,
       subject,
@@ -420,7 +532,9 @@ export async function parseSolvedPdfWithGemini(
       correct_answer: correctAnswer,
       solution_latex: solVal.text,
       hint_latex: hintVal.text,
-      difficulty: normalizeDifficulty(rq.difficulty),
+      difficulty: diff,
+      is_important: typeof rq.is_important === "boolean" ? rq.is_important : diff === "hard" || questionType === "numerical",
+      is_repeated: typeof rq.is_repeated === "boolean" ? rq.is_repeated : false,
       pageNum: pNum || 2,
       diagramImages: matchedImages,
       katexRepaired: qRepaired,

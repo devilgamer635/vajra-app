@@ -52,6 +52,36 @@ function normStem(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().slice(0, 140);
 }
 
+interface TopicInfo {
+  id: string;
+  chapter_id: string;
+  slug: string;
+  name: string;
+}
+
+function pickBestTopicId(topics: TopicInfo[], textBlob: string): string | null {
+  if (!topics || topics.length === 0) return null;
+  const lower = textBlob.toLowerCase();
+  let bestId = topics[0].id;
+  let bestScore = -1;
+
+  for (const t of topics) {
+    const words = (t.name + " " + t.slug.replace(/-/g, " "))
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 3 && !["and", "the", "for", "with", "from", "into", "based"].includes(w));
+    let score = 0;
+    for (const w of new Set(words)) {
+      if (lower.includes(w)) score += w.length >= 6 ? 3 : 2;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestId = t.id;
+    }
+  }
+  return bestId;
+}
+
 function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
@@ -93,10 +123,11 @@ async function main() {
     return;
   }
 
-  const [{ data: exams }, { data: subjects }, { data: chapters }] = await Promise.all([
+  const [{ data: exams }, { data: subjects }, { data: chapters }, { data: topics }] = await Promise.all([
     sb.from("exams").select("id, slug, name"),
     sb.from("subjects").select("id, exam_id, slug, name"),
     sb.from("chapters").select("id, subject_id, slug, name"),
+    sb.from("topics").select("id, chapter_id, slug, name").limit(5000),
   ]);
 
   const examBySlug = new Map((exams || []).map((e) => [e.slug.toLowerCase(), e]));
@@ -104,6 +135,11 @@ async function main() {
   for (const s of subjects || []) {
     if (!subjectsByExam[s.exam_id]) subjectsByExam[s.exam_id] = {};
     subjectsByExam[s.exam_id][s.slug.toLowerCase()] = { id: s.id, slug: s.slug };
+  }
+  const topicsByChapter: Record<string, TopicInfo[]> = {};
+  for (const t of (topics || []) as TopicInfo[]) {
+    if (!topicsByChapter[t.chapter_id]) topicsByChapter[t.chapter_id] = [];
+    topicsByChapter[t.chapter_id].push(t);
   }
   const chaptersBySub: SubjectChaptersLookup = {};
   for (const c of chapters || []) {
@@ -306,6 +342,7 @@ async function main() {
         exam_id: dbExam.id,
         subject_id: subObj.id,
         chapter_id: chapObj.id,
+        topic_id: pickBestTopicId(topicsByChapter[chapObj.id] || [], q.question_latex + " " + q.solution_latex + " " + q.hint_latex),
         question_type: q.question_type,
         question_latex: q.question_latex,
         options: q.options,
@@ -317,8 +354,8 @@ async function main() {
         exam_date: parsed.examDate,
         shift: parsed.shift,
         tags,
-        is_important: q.difficulty === "hard",
-        is_repeated: false,
+        is_important: Boolean(q.is_important ?? (q.difficulty === "hard" || q.question_type === "numerical")),
+        is_repeated: Boolean(q.is_repeated ?? false),
         is_beginner: q.difficulty === "easy",
         question_image_url: imageUrl,
       });
