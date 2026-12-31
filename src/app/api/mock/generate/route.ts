@@ -266,6 +266,8 @@ export async function POST(request: Request) {
     const tryPushDbQuestion = (q: RawDbQuestion, subSlug: string, subName: string): boolean => {
       if (usedIds.has(q.id)) return false;
       if (!isValidMockQuestion(q)) return false;
+      if (fromYear && q.year && q.year < fromYear) return false;
+      if (toYear && q.year && q.year > toYear) return false;
       const stemKey = normalizeCanonicalStem(q.question_latex);
       if (stemKey.length >= 16 && usedStems.has(stemKey)) return false;
 

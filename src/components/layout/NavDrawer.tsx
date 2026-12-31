@@ -92,6 +92,7 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/study-corner/mind-maps", label: "Mind Maps" },
       { href: "/study-corner/mistake-log", label: "Mistake Log" },
       { href: "/study-corner/ncert", label: "NCERT Go-Through" },
+      { href: "/study-corner/bitsat-sprint", label: "BITSAT Eng & LR Sprint" },
     ],
   },
   {

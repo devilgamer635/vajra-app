@@ -1,4 +1,5 @@
 "use client";
+import { NcertActiveRecallDrill } from "@/components/study/NcertActiveRecallDrill";
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -208,7 +209,9 @@ export default function NcertGoThroughPage() {
 
       {/* Filters + Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <NcertActiveRecallDrill />
+
+      <div className="flex flex-wrap items-center gap-2">
           {SUBJECTS.map((s) => (
             <button
               key={s}

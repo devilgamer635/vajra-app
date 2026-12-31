@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { VajraDiamondIcon } from "@/components/ui/VajraDiamondIcon";
 import { ExamCountdown2027Card } from "@/components/home/ExamCountdown2027Card";
+import { AdaptiveFixThreeCard } from "@/components/home/AdaptiveFixThreeCard";
 import {
   emitGemCredit,
   type GemCreditEventDetail,
@@ -350,6 +351,8 @@ export function HomeDashboard({
           Explore
         </h2>
         <ExamCountdown2027Card compact />
+
+      <AdaptiveFixThreeCard />
 
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
           {QUICK_LINKS.map((item) => {
