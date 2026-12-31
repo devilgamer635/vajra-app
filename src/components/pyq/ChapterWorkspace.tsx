@@ -639,7 +639,13 @@ export function ChapterWorkspace({
               </h1>
             </div>
 
-            <button
+            <Link
+  href={`/study-corner/mastery?chapter=${chapter.slug}`}
+  className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2.5 text-xs font-bold text-indigo-300 hover:bg-indigo-500/25 transition"
+>
+  <Sparkles className="h-4 w-4" /> Mastery Hub
+</Link>
+          <button
               type="button"
               disabled={dashboardCounts.all === 0}
               onClick={() => openPractice("all")}

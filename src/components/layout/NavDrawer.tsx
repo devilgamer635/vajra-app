@@ -86,6 +86,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "Study Corner",
     icon: Library,
     children: [
+      { href: "/study-corner/mastery", label: "Mastery Hub (87 Ch)" },
       { href: "/study-corner/flashcards", label: "Flashcards" },
       { href: "/study-corner/notes", label: "Short Notes" },
       { href: "/study-corner/mind-maps", label: "Mind Maps" },

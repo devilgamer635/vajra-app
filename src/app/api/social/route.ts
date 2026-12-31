@@ -1,56 +1,123 @@
-﻿// ===== [SECTION: API / social / route] =====
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { makeUniqueVajraId } from "@/lib/vajra/socialStorage";
 
+const EDIT_MARKER = "\u200B[edited]";
+const EDIT_WINDOW_MS = 2 * 60 * 1000;
+
+interface ProfileRow {
+  id: string;
+  user_code: string | null;
+  full_name: string | null;
+  username: string | null;
+  coaching_institute: string | null;
+  student_class: string | null;
+}
+
+interface GroupMeta {
+  description?: string;
+  iconDataUrl?: string;
+}
+
+function canonicalVajraId(p: { id: string; user_code?: string | null }): string {
+  const code = String(p.user_code || "").trim().toUpperCase();
+  if (/^VJR-[A-Z0-9]{4,10}$/.test(code)) return code;
+  return makeUniqueVajraId(p.id);
+}
+
+function dmChannelId(idA: string, idB: string): string {
+  return "dm_" + [idA, idB].sort().join("_");
+}
+
+async function loadAvatarMap(admin: ReturnType<typeof createAdminClient>) {
+  const map = new Map<string, string>();
+  try {
+    const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+    for (const u of data?.users ?? []) {
+      const av = (u.user_metadata?.vajra_avatar as string) || (u.user_metadata?.avatar_url as string) || "";
+      if (av) map.set(u.id, av);
+    }
+  } catch {}
+  return map;
+}
+
+async function ensureProfileCode(admin: ReturnType<typeof createAdminClient>, profile: ProfileRow | null, userId: string): Promise<string> {
+  if (profile?.user_code && /^VJR-[A-Z0-9]{4,10}$/i.test(profile.user_code.trim())) {
+    return profile.user_code.trim().toUpperCase();
+  }
+  const generated = makeUniqueVajraId(userId);
+  try {
+    await admin.from("profiles").update({ user_code: generated }).eq("id", userId);
+  } catch {}
+  return generated;
+}
+
 export async function GET(req: Request) {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const admin = createAdminClient();
-    const { data: profile } = await admin
-      .from("profiles")
-      .select("id, full_name, username, coaching_institute, student_class")
-      .eq("id", user.id)
-      .single();
-
-    const myVajraId = makeUniqueVajraId(user.id);
-    const myName = profile?.full_name || profile?.username || "Student";
-    const myAvatar = (user.user_metadata?.vajra_avatar as string) || "";
-
     const url = new URL(req.url);
-    const channelId = url.searchParams.get("channelId");
+    const channelId = url.searchParams.get("channelId") || "";
+    const searchParam = (url.searchParams.get("searchUsers") || "").trim().toLowerCase();
 
-    const [incomingRes, outgoingRes, groupsRes, msgsRes] = await Promise.all([
-      admin
-        .from("vajra_friend_requests")
-        .select("*")
-        .eq("receiver_vajra_id", myVajraId)
-        .order("created_at", { ascending: false }),
-      admin
-        .from("vajra_friend_requests")
-        .select("*")
-        .eq("sender_vajra_id", myVajraId)
-        .order("created_at", { ascending: false }),
-      admin
-        .from("vajra_groups")
-        .select("*")
-        .order("created_at", { ascending: true }),
+    const [{ data: allProfilesData }, avatarByUserId] = await Promise.all([
+      admin.from("profiles").select("id, user_code, full_name, username, coaching_institute, student_class").limit(300),
+      loadAvatarMap(admin),
+    ]);
+
+    const allProfiles = (allProfilesData ?? []) as ProfileRow[];
+    const myProfile = allProfiles.find((p) => p.id === user.id) ?? null;
+    const myVajraId = await ensureProfileCode(admin, myProfile, user.id);
+    const myName = myProfile?.full_name || myProfile?.username || "Student";
+    const myAvatar = avatarByUserId.get(user.id) || (user.user_metadata?.vajra_avatar as string) || "";
+
+    const profileByVajraId = new Map<string, ProfileRow & { vajraId: string; avatar: string }>();
+    for (const p of allProfiles) {
+      const vid = canonicalVajraId(p);
+      profileByVajraId.set(vid, { ...p, vajraId: vid, avatar: avatarByUserId.get(p.id) || "" });
+    }
+
+    // Live Student Search endpoint for Add Friend drawer
+    if (url.searchParams.has("searchUsers")) {
+      const matches = Array.from(profileByVajraId.values())
+        .filter((p) => {
+          if (p.vajraId === myVajraId) return false;
+          if (!searchParam) return true;
+          return (
+            p.vajraId.toLowerCase().includes(searchParam) ||
+            (p.full_name || "").toLowerCase().includes(searchParam) ||
+            (p.username || "").toLowerCase().includes(searchParam)
+          );
+        })
+        .slice(0, 20)
+        .map((p) => ({
+          vajraId: p.vajraId,
+          name: p.full_name || p.username || p.vajraId,
+          username: p.username || "",
+          studentClass: p.student_class || "",
+          coaching: p.coaching_institute || "",
+          avatar: p.avatar,
+        }));
+      return NextResponse.json({ users: matches });
+    }
+
+    const legacyHashId = makeUniqueVajraId(user.id);
+    const myIds = Array.from(new Set([myVajraId, legacyHashId]));
+
+    const [incomingRes, outgoingRes, groupsRes, groupMetaRes, clearMetaRes, msgsRes] = await Promise.all([
+      admin.from("vajra_friend_requests").select("*").in("receiver_vajra_id", myIds).order("created_at", { ascending: false }),
+      admin.from("vajra_friend_requests").select("*").in("sender_vajra_id", myIds).order("created_at", { ascending: false }),
+      admin.from("vajra_groups").select("*").order("created_at", { ascending: true }),
+      admin.from("vajra_chat_messages").select("channel_id, text, created_at").like("channel_id", "__meta_group_%").order("created_at", { ascending: true }),
       channelId
-        ? admin
-            .from("vajra_chat_messages")
-            .select("*")
-            .eq("channel_id", channelId)
-            .order("created_at", { ascending: true })
-            .limit(100)
+        ? admin.from("vajra_chat_messages").select("text, created_at").eq("channel_id", `__meta_clear_${myVajraId}_${channelId}`).order("created_at", { ascending: false }).limit(1)
+        : Promise.resolve({ data: [], error: null }),
+      channelId
+        ? admin.from("vajra_chat_messages").select("*").eq("channel_id", channelId).order("created_at", { ascending: true }).limit(200)
         : Promise.resolve({ data: [], error: null }),
     ]);
 
@@ -58,34 +125,92 @@ export async function GET(req: Request) {
     const incoming = incomingRes.data ?? [];
     const outgoing = outgoingRes.data ?? [];
 
-    const pendingIncoming = incoming.filter((r) => r.status === "pending");
-    const pendingOutgoing = outgoing.filter((r) => r.status === "pending");
+    const pendingIncoming = incoming
+      .filter((r) => r.status === "pending")
+      .map((r) => ({ ...r, sender_avatar: profileByVajraId.get(r.sender_vajra_id)?.avatar || "" }));
+    const pendingOutgoing = outgoing
+      .filter((r) => r.status === "pending")
+      .map((r) => ({ ...r, receiver_avatar: profileByVajraId.get(r.receiver_vajra_id)?.avatar || "" }));
 
-    const friendMap = new Map<string, { requestId: string; vajraId: string; name: string }>();
+    const friendMap = new Map<string, { requestId: string; vajraId: string; name: string; username: string; avatar: string; studentClass: string; coaching: string }>();
     for (const r of incoming) {
       if (r.status === "accepted") {
+        const p = profileByVajraId.get(r.sender_vajra_id);
         friendMap.set(r.sender_vajra_id, {
           requestId: r.id,
           vajraId: r.sender_vajra_id,
-          name: r.sender_name || r.sender_vajra_id,
+          name: p?.full_name || r.sender_name || r.sender_vajra_id,
+          username: p?.username || "",
+          avatar: p?.avatar || "",
+          studentClass: p?.student_class || "",
+          coaching: p?.coaching_institute || "",
         });
       }
     }
     for (const r of outgoing) {
       if (r.status === "accepted") {
+        const p = profileByVajraId.get(r.receiver_vajra_id);
         friendMap.set(r.receiver_vajra_id, {
           requestId: r.id,
           vajraId: r.receiver_vajra_id,
-          name: r.receiver_name || r.receiver_vajra_id,
+          name: p?.full_name || r.receiver_name || r.receiver_vajra_id,
+          username: p?.username || "",
+          avatar: p?.avatar || "",
+          studentClass: p?.student_class || "",
+          coaching: p?.coaching_institute || "",
         });
       }
     }
 
-    const allGroups = (groupsRes.data ?? []).filter((g) => {
-      if (g.id === "room-jee-doubts") return true;
-      const members = Array.isArray(g.members) ? g.members : [];
-      return g.created_by_vajra_id === myVajraId || members.includes(myVajraId);
-    });
+    const groupMetaMap = new Map<string, GroupMeta>();
+    for (const row of groupMetaRes.data ?? []) {
+      const gid = String(row.channel_id || "").replace("__meta_group_", "");
+      try {
+        const parsed = JSON.parse(String(row.text || "{}")) as GroupMeta;
+        groupMetaMap.set(gid, parsed);
+      } catch {}
+    }
+
+    const allGroups = (groupsRes.data ?? [])
+      .filter((g) => {
+        if (g.id === "room-jee-doubts") return true;
+        const members: string[] = Array.isArray(g.members) ? g.members : [];
+        return myIds.includes(g.created_by_vajra_id) || members.some((m) => myIds.includes(m));
+      })
+      .map((g) => {
+        const meta = groupMetaMap.get(g.id) || {};
+        return {
+          ...g,
+          description: meta.description || (g.id === "room-jee-doubts" ? "Public study room for tough JEE PCM problems" : "VAJRA Study Group"),
+          icon_data_url: meta.iconDataUrl || "",
+        };
+      });
+
+    // Respect per-user Clear Chat timestamp
+    let clearedAfterMs = 0;
+    const clearRow = clearMetaRes.data?.[0];
+    if (clearRow?.text) {
+      const ts = Number(clearRow.text);
+      if (Number.isFinite(ts)) clearedAfterMs = ts;
+    }
+
+    const messages = (msgsRes.data ?? [])
+      .filter((m) => {
+        if (!clearedAfterMs) return true;
+        return new Date(m.created_at).getTime() > clearedAfterMs;
+      })
+      .map((m) => {
+        const rawText = String(m.text || "");
+        const edited = rawText.endsWith(EDIT_MARKER);
+        const cleanText = edited ? rawText.slice(0, -EDIT_MARKER.length) : rawText;
+        const senderProfile = profileByVajraId.get(m.sender_vajra_id);
+        return {
+          ...m,
+          text: cleanText,
+          edited,
+          sender_avatar: senderProfile?.avatar || "",
+        };
+      });
 
     return NextResponse.json({
       dbReady,
@@ -93,15 +218,16 @@ export async function GET(req: Request) {
         userId: user.id,
         vajraId: myVajraId,
         name: myName,
+        username: myProfile?.username || "",
         avatar: myAvatar,
-        coaching: profile?.coaching_institute || "Other / Self-study",
-        studentClass: profile?.student_class || "12th",
+        coaching: myProfile?.coaching_institute || "Other / Self-study",
+        studentClass: myProfile?.student_class || "12th",
       },
       friends: Array.from(friendMap.values()),
       pendingIncoming,
       pendingOutgoing,
       groups: allGroups,
-      messages: msgsRes.data ?? [],
+      messages,
     });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
@@ -111,60 +237,40 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const admin = createAdminClient();
-    const { data: profile } = await admin
-      .from("profiles")
-      .select("id, full_name, username")
-      .eq("id", user.id)
-      .single();
-
-    const myVajraId = makeUniqueVajraId(user.id);
-    const myName = profile?.full_name || profile?.username || "Student";
+    const { data: allProfilesData } = await admin.from("profiles").select("id, user_code, full_name, username, coaching_institute, student_class").limit(300);
+    const allProfiles = (allProfilesData ?? []) as ProfileRow[];
+    const myProfile = allProfiles.find((p) => p.id === user.id) ?? null;
+    const myVajraId = await ensureProfileCode(admin, myProfile, user.id);
+    const myName = myProfile?.full_name || myProfile?.username || "Student";
     const body = await req.json();
     const action = String(body.action || "");
 
-    // 1. Send real friend request to target VAJRA ID
+    // 1. Send friend request (by unique VJR ID)
     if (action === "send_request") {
       const targetId = String(body.targetVajraId || "").trim().toUpperCase();
       if (!targetId || !targetId.startsWith("VJR-")) {
-        return NextResponse.json({ error: "Enter a valid VAJRA ID (e.g. VJR-470702)." }, { status: 400 });
+        return NextResponse.json({ error: "Enter a valid VAJRA ID (e.g. VJR-555484)." }, { status: 400 });
       }
       if (targetId === myVajraId) {
-        return NextResponse.json({ error: "You cannot send a friend request to your own ID." }, { status: 400 });
+        return NextResponse.json({ error: "You cannot add your own VAJRA ID." }, { status: 400 });
       }
-
-      // Look up target user profile name if present
-      const { data: allProfiles } = await admin.from("profiles").select("id, full_name, username");
-      const matchedProfile = (allProfiles ?? []).find((p) => makeUniqueVajraId(p.id) === targetId);
+      const matchedProfile = allProfiles.find((p) => canonicalVajraId(p) === targetId);
       if (!matchedProfile) {
         return NextResponse.json({ error: "No VAJRA student found with ID " + targetId }, { status: 404 });
       }
       const targetName = matchedProfile.full_name || matchedProfile.username || targetId;
-
-      // Check existing pending or accepted request between the two
       const { data: existing } = await admin
         .from("vajra_friend_requests")
         .select("*")
-        .or(
-          `and(sender_vajra_id.eq.${myVajraId},receiver_vajra_id.eq.${targetId}),and(sender_vajra_id.eq.${targetId},receiver_vajra_id.eq.${myVajraId})`
-        );
-
+        .or(`and(sender_vajra_id.eq.${myVajraId},receiver_vajra_id.eq.${targetId}),and(sender_vajra_id.eq.${targetId},receiver_vajra_id.eq.${myVajraId})`);
       const activeReq = (existing ?? []).find((r) => r.status === "pending" || r.status === "accepted");
       if (activeReq) {
-        return NextResponse.json(
-          { error: activeReq.status === "accepted" ? "You are already friends!" : "Friend request already pending." },
-          { status: 400 }
-        );
+        return NextResponse.json({ error: activeReq.status === "accepted" ? "Already connected as friends!" : "Friend request already pending." }, { status: 400 });
       }
-
       const { error } = await admin.from("vajra_friend_requests").insert({
         sender_vajra_id: myVajraId,
         sender_name: myName,
@@ -172,12 +278,11 @@ export async function POST(req: Request) {
         receiver_name: targetName,
         status: "pending",
       });
-
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       return NextResponse.json({ ok: true, targetName });
     }
 
-    // 2. Accept or Decline incoming friend request
+    // 2. Accept or decline friend request
     if (action === "respond_request") {
       const requestId = String(body.requestId || "");
       const decision = body.decision === "accepted" ? "accepted" : "declined";
@@ -190,46 +295,96 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     }
 
-    // 3. Remove Friend
-    if (action === "remove_friend") {
-      const friendVajraId = String(body.friendVajraId || "");
-      await admin
-        .from("vajra_friend_requests")
-        .delete()
-        .or(
-          `and(sender_vajra_id.eq.${myVajraId},receiver_vajra_id.eq.${friendVajraId}),and(sender_vajra_id.eq.${friendVajraId},receiver_vajra_id.eq.${myVajraId})`
-        );
+    // 3. Remove friend / delete DM chat
+    if (action === "remove_friend" || action === "delete_chat") {
+      const friendVajraId = String(body.friendVajraId || "").trim().toUpperCase();
+      const channelId = String(body.channelId || "");
+      if (friendVajraId) {
+        await admin
+          .from("vajra_friend_requests")
+          .delete()
+          .or(`and(sender_vajra_id.eq.${myVajraId},receiver_vajra_id.eq.${friendVajraId}),and(sender_vajra_id.eq.${friendVajraId},receiver_vajra_id.eq.${myVajraId})`);
+        const dmId = channelId || dmChannelId(myVajraId, friendVajraId);
+        await admin.from("vajra_chat_messages").delete().eq("channel_id", dmId);
+      }
       return NextResponse.json({ ok: true });
     }
 
-    // 4. Create Study Group
+    // 4. Create Group with Icon & Description
     if (action === "create_group") {
       const name = String(body.name || "").trim().slice(0, 60);
+      const description = String(body.description || "").trim().slice(0, 240);
+      const iconDataUrl = typeof body.iconDataUrl === "string" ? body.iconDataUrl.slice(0, 160000) : "";
       if (!name) return NextResponse.json({ error: "Group name required" }, { status: 400 });
       const extraMembers = Array.isArray(body.memberIds)
         ? body.memberIds.map((m: unknown) => String(m).trim().toUpperCase()).filter(Boolean)
         : [];
       const members = Array.from(new Set([myVajraId, ...extraMembers]));
-      const group = {
-        id: "grp_" + Date.now(),
+      const groupId = "grp_" + Date.now();
+      const { error } = await admin.from("vajra_groups").insert({
+        id: groupId,
         name,
         created_by_vajra_id: myVajraId,
         members,
-      };
-      const { error } = await admin.from("vajra_groups").insert(group);
+      });
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-      return NextResponse.json({ ok: true, group });
+      if (description || iconDataUrl) {
+        await admin.from("vajra_chat_messages").insert({
+          id: "meta_" + Date.now(),
+          channel_id: "__meta_group_" + groupId,
+          sender_vajra_id: "SYSTEM_META",
+          sender_name: "System",
+          text: JSON.stringify({ description, iconDataUrl }),
+          image_data_url: null,
+        });
+      }
+      return NextResponse.json({ ok: true, group: { id: groupId, name, description, icon_data_url: iconDataUrl, created_by_vajra_id: myVajraId, members } });
     }
 
-    // 5. Delete Study Group
+    // 5. Update Group Info (name, description, icon, add members)
+    if (action === "update_group") {
+      const groupId = String(body.groupId || "");
+      if (!groupId || groupId === "room-jee-doubts") return NextResponse.json({ error: "Cannot edit system room" }, { status: 400 });
+      const { data: grp } = await admin.from("vajra_groups").select("*").eq("id", groupId).maybeSingle();
+      if (!grp || grp.created_by_vajra_id !== myVajraId) return NextResponse.json({ error: "Only group admin can update info" }, { status: 403 });
+      const nextName = String(body.name || grp.name).trim().slice(0, 60) || grp.name;
+      const addMembers: string[] = Array.isArray(body.addMembers) ? body.addMembers.map((x: unknown) => String(x).trim().toUpperCase()).filter(Boolean) : [];
+      const mergedMembers = Array.from(new Set([...(Array.isArray(grp.members) ? grp.members : []), ...addMembers]));
+      await admin.from("vajra_groups").update({ name: nextName, members: mergedMembers }).eq("id", groupId);
+      const description = String(body.description || "").trim().slice(0, 240);
+      const iconDataUrl = typeof body.iconDataUrl === "string" ? body.iconDataUrl.slice(0, 160000) : "";
+      await admin.from("vajra_chat_messages").delete().eq("channel_id", "__meta_group_" + groupId);
+      await admin.from("vajra_chat_messages").insert({
+        id: "meta_" + Date.now(),
+        channel_id: "__meta_group_" + groupId,
+        sender_vajra_id: "SYSTEM_META",
+        sender_name: "System",
+        text: JSON.stringify({ description, iconDataUrl }),
+        image_data_url: null,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    // 6. Leave or Delete Group
     if (action === "delete_group") {
       const groupId = String(body.groupId || "");
       await admin.from("vajra_groups").delete().eq("id", groupId).eq("created_by_vajra_id", myVajraId);
       await admin.from("vajra_chat_messages").delete().eq("channel_id", groupId);
+      await admin.from("vajra_chat_messages").delete().eq("channel_id", "__meta_group_" + groupId);
       return NextResponse.json({ ok: true });
     }
 
-    // 6. Send Chat Message (Text or Image)
+    if (action === "leave_group") {
+      const groupId = String(body.groupId || "");
+      const { data: grp } = await admin.from("vajra_groups").select("*").eq("id", groupId).maybeSingle();
+      if (grp && Array.isArray(grp.members)) {
+        const updated = grp.members.filter((m: string) => m !== myVajraId);
+        await admin.from("vajra_groups").update({ members: updated }).eq("id", groupId);
+      }
+      return NextResponse.json({ ok: true });
+    }
+
+    // 7. Send Message (Text or Image)
     if (action === "send_message") {
       const channelId = String(body.channelId || "");
       const text = String(body.text || "").trim().slice(0, 2000);
@@ -247,17 +402,73 @@ export async function POST(req: Request) {
       };
       const { data, error } = await admin.from("vajra_chat_messages").insert(msg).select("*").single();
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-      return NextResponse.json({ ok: true, message: data });
+      return NextResponse.json({ ok: true, message: { ...data, edited: false } });
     }
 
-    // 7. Delete Chat Message
-    if (action === "delete_message") {
+    // 8. Edit Message (STRICT 2-MINUTE WINDOW AFTER SENT)
+    if (action === "edit_message") {
       const messageId = String(body.messageId || "");
-      await admin
+      const newText = String(body.text || "").trim().slice(0, 2000);
+      if (!messageId || !newText) return NextResponse.json({ error: "Updated text required" }, { status: 400 });
+      const { data: existing } = await admin
         .from("vajra_chat_messages")
-        .delete()
+        .select("*")
+        .eq("id", messageId)
+        .eq("sender_vajra_id", myVajraId)
+        .maybeSingle();
+      if (!existing) return NextResponse.json({ error: "Message not found" }, { status: 404 });
+      const ageMs = Date.now() - new Date(existing.created_at).getTime();
+      if (ageMs > EDIT_WINDOW_MS) {
+        return NextResponse.json({ error: "Edit window expired (messages can only be edited within 2 minutes of sending)." }, { status: 400 });
+      }
+      const { error } = await admin
+        .from("vajra_chat_messages")
+        .update({ text: newText + EDIT_MARKER })
         .eq("id", messageId)
         .eq("sender_vajra_id", myVajraId);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ ok: true });
+    }
+
+    // 9. Delete Message
+    if (action === "delete_message") {
+      const messageId = String(body.messageId || "");
+      await admin.from("vajra_chat_messages").delete().eq("id", messageId).eq("sender_vajra_id", myVajraId);
+      return NextResponse.json({ ok: true });
+    }
+
+    // 10. Clear Chat (per-user timestamp so your chat clears cleanly)
+    if (action === "clear_chat") {
+      const channelId = String(body.channelId || "");
+      if (!channelId) return NextResponse.json({ error: "Channel required" }, { status: 400 });
+      const clearChannel = `__meta_clear_${myVajraId}_${channelId}`;
+      await admin.from("vajra_chat_messages").delete().eq("channel_id", clearChannel);
+      await admin.from("vajra_chat_messages").insert({
+        id: "clr_" + Date.now(),
+        channel_id: clearChannel,
+        sender_vajra_id: myVajraId,
+        sender_name: "System",
+        text: String(Date.now()),
+        image_data_url: null,
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    // 11. Report User (persisted safely in Supabase for admin review)
+    if (action === "report_user") {
+      const reportedVajraId = String(body.reportedVajraId || "").trim().toUpperCase();
+      const reportedName = String(body.reportedName || "").trim();
+      const reason = String(body.reason || "Inappropriate behavior").trim().slice(0, 120);
+      const details = String(body.details || "").trim().slice(0, 600);
+      if (!reportedVajraId) return NextResponse.json({ error: "User ID required" }, { status: 400 });
+      await admin.from("vajra_chat_messages").insert({
+        id: "rep_" + Date.now(),
+        channel_id: "__admin_user_reports",
+        sender_vajra_id: myVajraId,
+        sender_name: myName,
+        text: JSON.stringify({ reportedVajraId, reportedName, reason, details, reportedAt: new Date().toISOString() }),
+        image_data_url: null,
+      });
       return NextResponse.json({ ok: true });
     }
 
@@ -266,5 +477,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
 }
-// ===== [END SECTION] =====
-

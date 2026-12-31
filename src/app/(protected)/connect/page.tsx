@@ -1,47 +1,70 @@
-// ===== [SECTION: APP / protected / connect / page] =====
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  Send,
-  Users,
-  MessageSquare,
-  Plus,
-  Hash,
-  ImagePlus,
-  Trash2,
-  UserPlus,
-  Copy,
-  Check,
   ArrowLeft,
-  X,
-  Bell,
+  Camera,
+  Check,
+  Copy,
+  Eraser,
+  Flag,
+  Hash,
+  Home,
+  ImagePlus,
+  Info,
+  LogOut,
+  MoreVertical,
+  Pencil,
+  Plus,
   RefreshCw,
   Search,
-  Home,
+  Send,
+  Smile,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
 } from "lucide-react";
 import { copyToClipboard } from "@/lib/vajra/copyToClipboard";
+import { playVajraChime } from "@/lib/vajra/soundEngine";
+
+interface MeInfo {
+  userId: string;
+  vajraId: string;
+  name: string;
+  username: string;
+  avatar: string;
+}
 
 interface SocialFriend {
   requestId: string;
   vajraId: string;
   name: string;
+  username: string;
+  avatar: string;
+  studentClass: string;
+  coaching: string;
 }
 
 interface FriendRequestRow {
   id: string;
   sender_vajra_id: string;
   sender_name: string;
+  sender_avatar?: string;
   receiver_vajra_id: string;
   receiver_name: string;
+  receiver_avatar?: string;
   status: string;
 }
 
 interface SocialGroup {
   id: string;
   name: string;
+  description?: string;
+  icon_data_url?: string;
   created_by_vajra_id: string;
   members: string[];
 }
@@ -51,852 +74,924 @@ interface ChatMsg {
   channel_id: string;
   sender_vajra_id: string;
   sender_name: string;
+  sender_avatar?: string;
   text: string;
+  edited?: boolean;
   image_data_url?: string | null;
   created_at: string;
 }
 
+interface DirectoryUser {
+  vajraId: string;
+  name: string;
+  username: string;
+  studentClass: string;
+  coaching: string;
+  avatar: string;
+}
+
+const QUICK_EMOJIS = ["👍", "🔥", "🎯", "💡", "🙌", "⚡", "📐", "✅", "😂", "🤝"];
+const REPORT_REASONS = [
+  "Spam or unwanted messages",
+  "Harassment or abusive language",
+  "Sharing inappropriate content",
+  "Impersonation / fake account",
+];
+
 function dmChannelId(idA: string, idB: string): string {
   return "dm_" + [idA, idB].sort().join("_");
+}
+
+function formatMsgTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true });
+}
+
+function formatDateDivider(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return "Today";
+  const yest = new Date(now);
+  yest.setDate(now.getDate() - 1);
+  if (d.toDateString() === yest.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function compressImageFile(file: File, maxDim = 900, quality = 0.78): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read image"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result || ""));
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) { resolve(String(reader.result || "")); return; }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function AvatarCircle({ name, avatar, size = "md" }: { name: string; avatar?: string; size?: "sm" | "md" | "lg" }) {
+  const dim = size === "sm" ? "h-8 w-8 text-xs" : size === "lg" ? "h-12 w-12 text-base" : "h-10 w-10 text-sm";
+  if (avatar) {
+    return <img src={avatar} alt={name} className={`${dim} shrink-0 rounded-full object-cover border border-sky-400/35`} />;
+  }
+  return (
+    <div className={`${dim} shrink-0 flex items-center justify-center rounded-full bg-gradient-to-br from-sky-500/25 to-indigo-500/30 border border-sky-400/30 font-bold text-sky-300`}>
+      {(name || "S").trim().charAt(0).toUpperCase()}
+    </div>
+  );
 }
 
 function ConnectWorkspace() {
   const searchParams = useSearchParams();
   const discussTitle = searchParams.get("discuss");
 
-  const [me, setMe] = useState<{ vajraId: string; name: string } | null>(null);
-  const [dbReady, setDbReady] = useState(true);
+  const [me, setMe] = useState<MeInfo | null>(null);
   const [friends, setFriends] = useState<SocialFriend[]>([]);
   const [incoming, setIncoming] = useState<FriendRequestRow[]>([]);
   const [outgoing, setOutgoing] = useState<FriendRequestRow[]>([]);
-  const [groups, setGroups] = useState<SocialGroup[]>([
-    {
-      id: "room-jee-doubts",
-      name: "JEE Doubts & Tough Qs",
-      created_by_vajra_id: "SYSTEM",
-      members: [],
-    },
-  ]);
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeTarget, setActiveTarget] = useState<{
-    type: "friend" | "group";
-    id: string;
-    channelId: string;
-    title: string;
-    subtitle: string;
-  } | null>(null);
-
+  const [groups, setGroups] = useState<SocialGroup[]>([]);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
+
+  const [sidebarQuery, setSidebarQuery] = useState("");
+  const [activeTarget, setActiveTarget] = useState<{ type: "friend" | "group"; id: string; channelId: string } | null>(null);
+
   const [draft, setDraft] = useState("");
   const [imagePreview, setImagePreview] = useState("");
+  const [showEmojiBar, setShowEmojiBar] = useState(false);
+  const [editingMsg, setEditingMsg] = useState<ChatMsg | null>(null);
+  const [editDraft, setEditDraft] = useState("");
+  const [nowTick, setNowTick] = useState(Date.now());
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
+  // Modals & menus
   const [showAddFriend, setShowAddFriend] = useState(false);
-  const [targetIdInput, setTargetIdInput] = useState("");
-  const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [friendSearchInput, setFriendSearchInput] = useState("");
+  const [directoryUsers, setDirectoryUsers] = useState<DirectoryUser[]>([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
 
   const [showNewGroup, setShowNewGroup] = useState(false);
   const [groupNameInput, setGroupNameInput] = useState("");
-  const [selectedGroupMemberIds, setSelectedGroupMemberIds] = useState<string[]>([]);
-  const [groupMembersInput, setGroupMembersInput] = useState("");
+  const [groupDescInput, setGroupDescInput] = useState("");
+  const [groupIconInput, setGroupIconInput] = useState("");
+  const [selectedGroupMembers, setSelectedGroupMembers] = useState<string[]>([]);
+
+  const [showChatMenu, setShowChatMenu] = useState(false);
+  const [showGroupInfo, setShowGroupInfo] = useState(false);
+  const [editGroupName, setEditGroupName] = useState("");
+  const [editGroupDesc, setEditGroupDesc] = useState("");
+  const [editGroupIcon, setEditGroupIcon] = useState("");
+
+  const [reportTarget, setReportTarget] = useState<{ vajraId: string; name: string } | null>(null);
+  const [reportReason, setReportReason] = useState(REPORT_REASONS[0]);
+  const [reportDetails, setReportDetails] = useState("");
+
   const [copiedId, setCopiedId] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const chatImgInputRef = useRef<HTMLInputElement | null>(null);
 
-  const showToast = (ok: boolean, msg: string) => {
-    setFeedback({ ok, msg });
-    setTimeout(() => setFeedback(null), 3000);
-  };
+  const showToast = useCallback((ok: boolean, msg: string) => {
+    setToast({ ok, msg });
+    setTimeout(() => setToast(null), 3200);
+  }, []);
 
-  const loadSocial = useCallback(async (channelId?: string) => {
+  const fetchSocial = useCallback(async (channelId?: string, manual = false) => {
+    if (manual) setRefreshing(true);
     try {
-      const q = channelId ? "?channelId=" + encodeURIComponent(channelId) : "";
-      const res = await fetch("/api/social" + q, { cache: "no-store" });
+      const qs = channelId ? `?channelId=${encodeURIComponent(channelId)}` : "";
+      const res = await fetch(`/api/social${qs}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      setDbReady(Boolean(data.dbReady));
-      if (data.me) setMe({ vajraId: data.me.vajraId, name: data.me.name });
-      if (Array.isArray(data.friends)) setFriends(data.friends);
-      if (Array.isArray(data.pendingIncoming)) setIncoming(data.pendingIncoming);
-      if (Array.isArray(data.pendingOutgoing)) setOutgoing(data.pendingOutgoing);
-      const defaultRoom: SocialGroup = {
-        id: "room-jee-doubts",
-        name: "JEE Doubts & Tough Qs",
-        created_by_vajra_id: "SYSTEM",
-        members: [],
-      };
-      const serverGroups: SocialGroup[] = Array.isArray(data.groups) ? data.groups : [];
-      const hasDefault = serverGroups.some((g) => g.id === "room-jee-doubts");
-      setGroups(hasDefault ? serverGroups : [defaultRoom, ...serverGroups]);
-      if (channelId && Array.isArray(data.messages)) {
-        setMessages(data.messages);
+      setMe(data.me || null);
+      setFriends(Array.isArray(data.friends) ? data.friends : []);
+      setIncoming(Array.isArray(data.pendingIncoming) ? data.pendingIncoming : []);
+      setOutgoing(Array.isArray(data.pendingOutgoing) ? data.pendingOutgoing : []);
+      setGroups(Array.isArray(data.groups) ? data.groups : []);
+      if (channelId) {
+        setMessages(Array.isArray(data.messages) ? data.messages : []);
       }
-    } catch {
-      // ignore transient network errors
+    } finally {
+      if (manual) setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadSocial(activeTarget?.channelId);
-    const intervalMs = activeTarget?.channelId ? 12000 : 30000;
-    const timer = setInterval(() => {
-      if (typeof document !== "undefined" && document.visibilityState === "visible") {
-        void loadSocial(activeTarget?.channelId);
-      }
-    }, intervalMs);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") {
-        void loadSocial(activeTarget?.channelId);
-      }
-    };
-    window.addEventListener("focus", onVisible);
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", onVisible);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, [loadSocial, activeTarget?.channelId]);
+    void fetchSocial(activeTarget?.channelId);
+  }, [fetchSocial, activeTarget?.channelId]);
 
+  // Live polling every 4s for real-time feel + 15s tick for 2-min edit window
   useEffect(() => {
-    if (discussTitle) {
-      setActiveTarget({
-        type: "group",
-        id: "room-jee-doubts",
-        channelId: "room-jee-doubts",
-        title: "JEE Doubts & Tough Qs",
-        subtitle: "Public Study Room · Live",
-      });
-      setDraft("Discussing: " + discussTitle + " — ");
+    const poll = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void fetchSocial(activeTarget?.channelId);
+      }
+    }, 4500);
+    const clock = setInterval(() => setNowTick(Date.now()), 15000);
+    return () => { clearInterval(poll); clearInterval(clock); };
+  }, [fetchSocial, activeTarget?.channelId]);
+
+  // Handle ?discuss= deep link from PYQ Arena
+  useEffect(() => {
+    if (discussTitle && groups.length > 0 && !activeTarget) {
+      const room = groups.find((g) => g.id === "room-jee-doubts") || groups[0];
+      if (room) {
+        setActiveTarget({ type: "group", id: room.id, channelId: room.id });
+        setDraft(`Can someone help me solve this PYQ: ${discussTitle}?`);
+      }
     }
-  }, [discussTitle]);
+  }, [discussTitle, groups, activeTarget]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, activeTarget?.channelId]);
+  }, [messages.length]);
 
-  const handleManualRefresh = async () => {
-    setRefreshing(true);
-    await loadSocial(activeTarget?.channelId);
-    setTimeout(() => setRefreshing(false), 350);
-  };
+  // Live student search when Add Friend modal opens or query changes
+  useEffect(() => {
+    if (!showAddFriend) return;
+    let active = true;
+    setSearchingUsers(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/social?searchUsers=${encodeURIComponent(friendSearchInput.trim())}`, { cache: "no-store" });
+        if (res.ok && active) {
+          const j = await res.json();
+          setDirectoryUsers(Array.isArray(j.users) ? j.users : []);
+        }
+      } finally {
+        if (active) setSearchingUsers(false);
+      }
+    }, 220);
+    return () => { active = false; clearTimeout(timer); };
+  }, [showAddFriend, friendSearchInput]);
 
-  const handleSendFriendRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = targetIdInput.trim().toUpperCase();
-    if (!clean) return;
+  const activeFriend = useMemo(
+    () => (activeTarget?.type === "friend" ? friends.find((f) => f.vajraId === activeTarget.id) || null : null),
+    [activeTarget, friends]
+  );
+  const activeGroup = useMemo(
+    () => (activeTarget?.type === "group" ? groups.find((g) => g.id === activeTarget.id) || null : null),
+    [activeTarget, groups]
+  );
+
+  const filteredFriends = useMemo(() => {
+    const q = sidebarQuery.trim().toLowerCase();
+    if (!q) return friends;
+    return friends.filter((f) => f.name.toLowerCase().includes(q) || f.vajraId.toLowerCase().includes(q) || f.username.toLowerCase().includes(q));
+  }, [friends, sidebarQuery]);
+
+  const filteredGroups = useMemo(() => {
+    const q = sidebarQuery.trim().toLowerCase();
+    if (!q) return groups;
+    return groups.filter((g) => g.name.toLowerCase().includes(q) || (g.description || "").toLowerCase().includes(q));
+  }, [groups, sidebarQuery]);
+
+  const postSocial = async (payload: Record<string, unknown>) => {
     const res = await fetch("/api/social", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "send_request", targetVajraId: clean }),
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
-    if (!res.ok) {
-      showToast(false, data.error || "Could not send request.");
-      return;
+    if (!res.ok) throw new Error(data.error || "Request failed");
+    return data;
+  };
+
+  const handleSendFriendRequest = async (vajraId: string) => {
+    try {
+      const res = await postSocial({ action: "send_request", targetVajraId: vajraId });
+      playVajraChime("correct");
+      showToast(true, `Friend request sent to ${res.targetName || vajraId}!`);
+      void fetchSocial(activeTarget?.channelId);
+    } catch (e) {
+      showToast(false, (e as Error).message);
     }
-    showToast(true, "Friend request sent to " + (data.targetName || clean));
-    setTargetIdInput("");
-    setShowAddFriend(false);
-    void loadSocial(activeTarget?.channelId);
   };
 
-  const handleRespondRequest = async (
-    requestId: string,
-    decision: "accepted" | "declined"
-  ) => {
-    await fetch("/api/social", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "respond_request", requestId, decision }),
-    });
-    showToast(
-      true,
-      decision === "accepted" ? "Friend request accepted!" : "Request declined."
-    );
-    void loadSocial(activeTarget?.channelId);
-  };
-
-  const handleRemoveFriend = async (friendVajraId: string) => {
-    await fetch("/api/social", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "remove_friend", friendVajraId }),
-    });
-    if (activeTarget?.id === friendVajraId) setActiveTarget(null);
-    void loadSocial();
-  };
-
-  const toggleGroupMemberChip = (vajraId: string) => {
-    setSelectedGroupMemberIds((prev) =>
-      prev.includes(vajraId)
-        ? prev.filter((id) => id !== vajraId)
-        : [...prev, vajraId]
-    );
+  const handleRespondRequest = async (requestId: string, decision: "accepted" | "declined") => {
+    try {
+      await postSocial({ action: "respond_request", requestId, decision });
+      playVajraChime(decision === "accepted" ? "correct" : "click");
+      showToast(true, decision === "accepted" ? "Friend added!" : "Request declined");
+      void fetchSocial(activeTarget?.channelId);
+    } catch (e) {
+      showToast(false, (e as Error).message);
+    }
   };
 
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!groupNameInput.trim()) return;
-    const typedIds = groupMembersInput
-      .split(",")
-      .map((s) => s.trim().toUpperCase())
-      .filter(Boolean);
-    const memberIds = Array.from(new Set([...selectedGroupMemberIds, ...typedIds]));
-
-    const res = await fetch("/api/social", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    try {
+      const res = await postSocial({
         action: "create_group",
         name: groupNameInput.trim(),
-        memberIds,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok && data.group) {
-      setGroupNameInput("");
-      setGroupMembersInput("");
-      setSelectedGroupMemberIds([]);
-      setShowNewGroup(false);
-      setActiveTarget({
-        type: "group",
-        id: data.group.id,
-        channelId: data.group.id,
-        title: data.group.name,
-        subtitle: "Study Group · Live",
+        description: groupDescInput.trim(),
+        iconDataUrl: groupIconInput,
+        memberIds: selectedGroupMembers,
       });
-      void loadSocial(data.group.id);
-    } else {
-      showToast(false, data.error || "Could not create group");
+      playVajraChime("correct");
+      setShowNewGroup(false);
+      setGroupNameInput("");
+      setGroupDescInput("");
+      setGroupIconInput("");
+      setSelectedGroupMembers([]);
+      showToast(true, "Study group created!");
+      if (res.group?.id) setActiveTarget({ type: "group", id: res.group.id, channelId: res.group.id });
+      void fetchSocial(res.group?.id);
+    } catch (err) {
+      showToast(false, (err as Error).message);
     }
   };
 
-  const handleDeleteGroup = async (groupId: string) => {
-    await fetch("/api/social", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "delete_group", groupId }),
-    });
-    if (activeTarget?.id === groupId) setActiveTarget(null);
-    void loadSocial();
-  };
-
-  const handleSelectImage = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") setImagePreview(reader.result);
-    };
-    reader.readAsDataURL(file);
+  const handleSaveGroupInfo = async () => {
+    if (!activeGroup) return;
+    try {
+      await postSocial({
+        action: "update_group",
+        groupId: activeGroup.id,
+        name: editGroupName.trim() || activeGroup.name,
+        description: editGroupDesc.trim(),
+        iconDataUrl: editGroupIcon,
+      });
+      playVajraChime("correct");
+      setShowGroupInfo(false);
+      showToast(true, "Group info updated!");
+      void fetchSocial(activeTarget?.channelId);
+    } catch (err) {
+      showToast(false, (err as Error).message);
+    }
   };
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeTarget || (!draft.trim() && !imagePreview)) return;
-    const textToSend = draft.trim();
-    const imgToSend = imagePreview;
-    setDraft("");
-    setImagePreview("");
-
-    const res = await fetch("/api/social", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+    if (!activeTarget) return;
+    if (editingMsg) {
+      if (!editDraft.trim()) return;
+      try {
+        await postSocial({ action: "edit_message", messageId: editingMsg.id, text: editDraft.trim() });
+        setEditingMsg(null);
+        setEditDraft("");
+        playVajraChime("click");
+        showToast(true, "Message edited");
+        void fetchSocial(activeTarget.channelId);
+      } catch (err) {
+        showToast(false, (err as Error).message);
+      }
+      return;
+    }
+    if (!draft.trim() && !imagePreview) return;
+    try {
+      await postSocial({
         action: "send_message",
         channelId: activeTarget.channelId,
-        text: textToSend,
-        imageDataUrl: imgToSend || null,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok && data.message) {
-      setMessages((prev) => [...prev, data.message]);
-    } else {
-      showToast(false, data.error || "Message failed to send");
+        text: draft.trim(),
+        imageDataUrl: imagePreview || null,
+      });
+      setDraft("");
+      setImagePreview("");
+      setShowEmojiBar(false);
+      playVajraChime("click");
+      void fetchSocial(activeTarget.channelId);
+    } catch (err) {
+      showToast(false, (err as Error).message);
     }
   };
 
-  const handleDeleteMessage = async (messageId: string) => {
-    setMessages((prev) => prev.filter((m) => m.id !== messageId));
-    await fetch("/api/social", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "delete_message", messageId }),
-    });
+  const handleDeleteMessage = async (msgId: string) => {
+    try {
+      setMessages((prev) => prev.filter((m) => m.id !== msgId));
+      await postSocial({ action: "delete_message", messageId: msgId });
+      showToast(true, "Message deleted");
+    } catch (err) {
+      showToast(false, (err as Error).message);
+    }
   };
 
-  const copyMyId = async () => {
-    if (!me?.vajraId) return;
-    const ok = await copyToClipboard(me.vajraId);
-    setCopiedId(ok);
-    if (ok) showToast(true, `Copied your ID: ${me.vajraId}`);
-    setTimeout(() => setCopiedId(false), 1800);
+  const handleClearChat = async () => {
+    if (!activeTarget) return;
+    setShowChatMenu(false);
+    try {
+      await postSocial({ action: "clear_chat", channelId: activeTarget.channelId });
+      setMessages([]);
+      showToast(true, "Chat cleared");
+    } catch (err) {
+      showToast(false, (err as Error).message);
+    }
   };
 
-  const filteredFriends = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return friends;
-    return friends.filter(
-      (f) =>
-        f.name.toLowerCase().includes(q) || f.vajraId.toLowerCase().includes(q)
-    );
-  }, [friends, searchQuery]);
+  const handleDeleteOrLeaveChat = async () => {
+    if (!activeTarget) return;
+    setShowChatMenu(false);
+    try {
+      if (activeTarget.type === "friend" && activeFriend) {
+        await postSocial({ action: "delete_chat", friendVajraId: activeFriend.vajraId, channelId: activeTarget.channelId });
+        showToast(true, `Deleted chat with ${activeFriend.name}`);
+      } else if (activeGroup) {
+        if (activeGroup.created_by_vajra_id === me?.vajraId) {
+          await postSocial({ action: "delete_group", groupId: activeGroup.id });
+          showToast(true, "Group deleted");
+        } else {
+          await postSocial({ action: "leave_group", groupId: activeGroup.id });
+          showToast(true, "Left study group");
+        }
+      }
+      setActiveTarget(null);
+      setMessages([]);
+      void fetchSocial();
+    } catch (err) {
+      showToast(false, (err as Error).message);
+    }
+  };
 
-  const filteredGroups = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return groups;
-    return groups.filter((g) => g.name.toLowerCase().includes(q));
-  }, [groups, searchQuery]);
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reportTarget) return;
+    try {
+      await postSocial({
+        action: "report_user",
+        reportedVajraId: reportTarget.vajraId,
+        reportedName: reportTarget.name,
+        reason: reportReason,
+        details: reportDetails.trim(),
+      });
+      setReportTarget(null);
+      setReportDetails("");
+      showToast(true, "User report submitted for moderation review.");
+    } catch (err) {
+      showToast(false, (err as Error).message);
+    }
+  };
+
+  const friendIdsSet = useMemo(() => new Set(friends.map((f) => f.vajraId)), [friends]);
+  const outgoingIdsSet = useMemo(() => new Set(outgoing.map((r) => r.receiver_vajra_id)), [outgoing]);
+
+  const canEditMessage = (m: ChatMsg) => {
+    if (!me || m.sender_vajra_id !== me.vajraId) return false;
+    return nowTick - new Date(m.created_at).getTime() <= 2 * 60 * 1000;
+  };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-2.5">
-      {!dbReady && (
-        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
-          Run{" "}
-          <code className="font-mono text-white">
-            supabase/migrations/005_social_and_mock_fix.sql
-          </code>{" "}
-          in Supabase SQL Editor to activate cross-account friend requests &amp; live chats.
-        </div>
-      )}
-
-      {feedback && (
-        <div
-          className={
-            feedback.ok
-              ? "rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200"
-              : "rounded-xl border border-red-500/40 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-200"
-          }
-        >
-          {feedback.msg}
-        </div>
-      )}
-
-      <div className="h-[calc(100dvh-7.25rem)] min-h-[480px] flex flex-col md:flex-row overflow-hidden rounded-2xl border border-slate-800 bg-[#0D1424] shadow-xl">
-        {/* LEFT DIRECTORY PANE */}
-        <aside
-          className={
-            activeTarget
-              ? "hidden md:flex md:w-[330px] shrink-0 flex-col border-r border-slate-800 bg-[#060608]"
-              : "flex w-full md:w-[330px] shrink-0 flex-col border-r border-slate-800 bg-[#060608]"
-          }
-        >
-          <div className="border-b border-white/[0.08] bg-[#060A15]/90 p-3.5 space-y-2.5">
+    <div className="mx-auto max-w-6xl vajra-page-enter">
+      <div className="grid h-[calc(100dvh-118px)] min-h-[580px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0b1122]/95 shadow-2xl md:grid-cols-[330px_1fr]">
+        {/* LEFT SIDEBAR: Identity, Search, Requests, Friends & Groups */}
+        <aside className={`${activeTarget ? "hidden md:flex" : "flex"} flex-col border-r border-slate-800/90 bg-[#080d1c]`}>
+          <div className="border-b border-slate-800/90 p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Link
-                  href="/home"
-                  title="Back to Dashboard"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-800 bg-zinc-950 text-slate-400 hover:border-sky-400/40 hover:text-white transition"
-                >
-                  <Home className="h-3.5 w-3.5" />
+              <div className="flex items-center gap-2 min-w-0">
+                <Link href="/home" className="rounded-lg border border-slate-800 bg-[#0b1122] p-1.5 text-slate-400 hover:text-white" title="Home">
+                  <Home className="h-4 w-4" />
                 </Link>
-                <h1 className="font-display text-lg font-bold text-white">Connect</h1>
+                <h1 className="font-display text-base font-bold text-white truncate">Connect</h1>
               </div>
-
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={handleManualRefresh}
-                  title="Sync messages & requests"
-                  className="rounded-lg border border-slate-800 bg-zinc-950 p-1.5 text-slate-400 hover:text-white transition"
+                  onClick={() => void fetchSocial(activeTarget?.channelId, true)}
+                  className="rounded-lg border border-slate-800 bg-[#0b1122] p-1.5 text-slate-400 hover:text-sky-300"
+                  title="Sync chats"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 </button>
                 <button
                   type="button"
-                  onClick={copyMyId}
-                  title="Copy your Unique VAJRA ID"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-zinc-950 px-2.5 py-1 text-[11px] font-mono text-cyan-300 hover:border-cyan-400/40 transition"
+                  onClick={() => {
+                    if (!me?.vajraId) return;
+                    void copyToClipboard(me.vajraId);
+                    setCopiedId(true);
+                    setTimeout(() => setCopiedId(false), 1800);
+                    showToast(true, `Copied your ID: ${me.vajraId}`);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-sky-400/30 bg-sky-500/10 px-2 py-1 font-mono text-[11px] font-bold text-sky-300 hover:bg-sky-500/20"
                 >
-                  {copiedId ? <Check className="h-3 w-3 text-emerald-300" /> : <Copy className="h-3 w-3" />}
-                  {me?.vajraId ?? "VJR-..."}
+                  {copiedId ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  <span>{me?.vajraId || "Loading..."}</span>
                 </button>
               </div>
             </div>
 
-            {/* Quick Search */}
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
               <input
                 type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search friends or groups..."
-                className="w-full rounded-xl border border-slate-800 bg-black pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
+                value={sidebarQuery}
+                onChange={(e) => setSidebarQuery(e.target.value)}
+                placeholder="Filter chats or groups..."
+                className="w-full rounded-xl border border-slate-800 bg-[#0b1122] py-2 pl-9 pr-3 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-400"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setShowAddFriend((v) => !v);
-                  setShowNewGroup(false);
-                }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition"
+                onClick={() => { setShowAddFriend(true); setFriendSearchInput(""); }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/20 transition"
               >
-                <UserPlus className="h-3.5 w-3.5" /> Add Friend
+                <UserPlus className="h-3.5 w-3.5" /> Find Friends
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setShowNewGroup((v) => !v);
-                  setShowAddFriend(false);
-                }}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 transition"
+                onClick={() => setShowNewGroup(true)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/10 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/20 transition"
               >
                 <Plus className="h-3.5 w-3.5" /> New Group
               </button>
             </div>
-
-            {showAddFriend && (
-              <form onSubmit={handleSendFriendRequest} className="space-y-2 pt-1">
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={targetIdInput}
-                    onChange={(e) => setTargetIdInput(e.target.value)}
-                    placeholder="Peer VAJRA ID (VJR-XXXXXX)"
-                    className="flex-1 rounded-xl border border-slate-700 bg-black px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
-                  >
-                    Send
-                  </button>
-                </div>
-                <p className="text-[10px] text-slate-400">
-                  Your peer receives a request and unlocks chat once they accept.
-                </p>
-              </form>
-            )}
-
-            {showNewGroup && (
-              <form onSubmit={handleCreateGroup} className="space-y-2 pt-1">
-                <input
-                  type="text"
-                  value={groupNameInput}
-                  onChange={(e) => setGroupNameInput(e.target.value)}
-                  placeholder="Group name (e.g. JEE 2027 Sprint)"
-                  className="w-full rounded-xl border border-slate-700 bg-black px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
-                />
-
-                {friends.length > 0 && (
-                  <div className="space-y-1">
-                    <p className="text-[10px] text-slate-400">Tap friends to include:</p>
-                    <div className="flex flex-wrap gap-1.5 max-h-20 virtus-scroll overflow-y-auto">
-                      {friends.map((f) => {
-                        const picked = selectedGroupMemberIds.includes(f.vajraId);
-                        return (
-                          <button
-                            key={f.vajraId}
-                            type="button"
-                            onClick={() => toggleGroupMemberChip(f.vajraId)}
-                            className={
-                              picked
-                                ? "rounded-lg border border-sky-400 bg-sky-500/20 px-2 py-0.5 text-[10px] font-semibold text-sky-200"
-                                : "rounded-lg border border-slate-800 bg-black px-2 py-0.5 text-[10px] text-slate-400 hover:text-white"
-                            }
-                          >
-                            {picked ? "âœ“ " : "+ "}
-                            {f.name}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={groupMembersInput}
-                    onChange={(e) => setGroupMembersInput(e.target.value)}
-                    placeholder="Or extra IDs (comma-separated)"
-                    className="flex-1 rounded-xl border border-slate-700 bg-black px-3 py-1.5 text-xs text-white focus:border-sky-400 focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="rounded-xl bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-sky-400"
-                  >
-                    Create
-                  </button>
-                </div>
-              </form>
-            )}
           </div>
 
-          <div className="flex-1 virtus-scroll overflow-y-auto divide-y divide-slate-800/60">
-            {/* INCOMING FRIEND REQUESTS */}
+          <div className="flex-1 overflow-y-auto p-3 space-y-4">
+            {/* Incoming Friend Requests */}
             {incoming.length > 0 && (
-              <div className="p-2.5 space-y-2 bg-amber-500/5">
-                <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1">
-                  <Bell className="h-3 w-3" /> Friend Requests ({incoming.length})
-                </p>
+              <div className="space-y-2">
+                <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                  Pending Requests ({incoming.length})
+                </div>
                 {incoming.map((req) => (
-                  <div
-                    key={req.id}
-                    className="rounded-xl border border-amber-500/30 bg-black/90 p-2.5 space-y-2"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold text-white">{req.sender_name}</p>
-                      <p className="text-[10px] font-mono text-slate-400">
-                        {req.sender_vajra_id}
-                      </p>
+                  <div key={req.id} className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <AvatarCircle name={req.sender_name || req.sender_vajra_id} avatar={req.sender_avatar} size="sm" />
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-bold text-white">{req.sender_name || req.sender_vajra_id}</div>
+                        <div className="font-mono text-[10px] text-slate-400">{req.sender_vajra_id}</div>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleRespondRequest(req.id, "accepted")}
-                        className="rounded-lg bg-emerald-500 py-1 text-[11px] font-semibold text-slate-950 hover:bg-emerald-400"
-                      >
-                        Accept
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRespondRequest(req.id, "declined")}
-                        className="rounded-lg border border-slate-700 bg-zinc-950 py-1 text-[11px] font-medium text-slate-300 hover:text-white"
-                      >
-                        Decline
-                      </button>
+                    <div className="flex gap-1 shrink-0">
+                      <button type="button" onClick={() => handleRespondRequest(req.id, "accepted")} className="rounded-lg bg-emerald-500 px-2 py-1 text-[11px] font-bold text-slate-950">Accept</button>
+                      <button type="button" onClick={() => handleRespondRequest(req.id, "declined")} className="rounded-lg bg-slate-800 px-2 py-1 text-[11px] text-slate-300">✕</button>
                     </div>
                   </div>
                 ))}
               </div>
             )}
 
-            {/* OUTGOING PENDING REQUESTS */}
-            {outgoing.length > 0 && (
-              <div className="p-2.5 space-y-1">
-                <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  Sent Requests ({outgoing.length})
-                </p>
-                {outgoing.map((req) => (
-                  <div
-                    key={req.id}
-                    className="flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-slate-400"
-                  >
-                    <span className="truncate">
-                      {req.receiver_name || req.receiver_vajra_id}
-                    </span>
-                    <span className="rounded-full bg-zinc-950 px-2 py-0.5 text-[10px] text-amber-300">
-                      Pending
-                    </span>
-                  </div>
-                ))}
+            {/* Friends List */}
+            <div className="space-y-1.5">
+              <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Direct Chats ({filteredFriends.length})
               </div>
-            )}
-
-            {/* ACCEPTED FRIENDS LIST */}
-            <div className="p-2.5 space-y-1">
-              <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Friends ({filteredFriends.length})
-              </p>
               {filteredFriends.length === 0 ? (
-                <p className="px-2 py-2 text-xs text-slate-500">
-                  {searchQuery
-                    ? "No matching friends."
-                    : "No connected friends yet. Send a request using a peer's VAJRA ID."}
-                </p>
-              ) : (
-                filteredFriends.map((f) => {
-                  const chId = me ? dmChannelId(me.vajraId, f.vajraId) : f.vajraId;
-                  const selected = activeTarget?.channelId === chId;
-                  return (
-                    <div
-                      key={f.vajraId}
-                      className={
-                        selected
-                          ? "flex items-center justify-between rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2.5"
-                          : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-zinc-950 transition"
-                      }
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveTarget({
-                            type: "friend",
-                            id: f.vajraId,
-                            channelId: chId,
-                            title: f.name,
-                            subtitle: "Direct Chat · " + f.vajraId,
-                          });
-                          void loadSocial(chId);
-                        }}
-                        className="flex-1 text-left min-w-0"
-                      >
-                        <p className="truncate text-xs sm:text-sm font-semibold text-white">
-                          {f.name}
-                        </p>
-                        <p className="text-[10px] font-mono text-slate-400">{f.vajraId}</p>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFriend(f.vajraId)}
-                        title="Remove friend"
-                        className="p-1 text-slate-500 hover:text-red-400 transition"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                <p className="px-2 py-2 text-xs text-slate-500">No friends connected yet. Click Find Friends above to search by name, username or VAJRA ID.</p>
+              ) : filteredFriends.map((f) => {
+                const chId = me ? dmChannelId(me.vajraId, f.vajraId) : "";
+                const selected = activeTarget?.channelId === chId;
+                return (
+                  <button
+                    key={f.vajraId}
+                    type="button"
+                    onClick={() => { setActiveTarget({ type: "friend", id: f.vajraId, channelId: chId }); setEditingMsg(null); setShowChatMenu(false); }}
+                    className={`w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition ${selected ? "bg-sky-500/15 border border-sky-400/35" : "hover:bg-slate-800/50 border border-transparent"}`}
+                  >
+                    <AvatarCircle name={f.name} avatar={f.avatar} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-white">{f.name}</div>
+                      <div className="truncate text-[11px] text-slate-400">{f.vajraId}{f.studentClass ? ` · ${f.studentClass}` : ""}</div>
                     </div>
-                  );
-                })
-              )}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* STUDY GROUPS */}
-            <div className="p-2.5 space-y-1">
-              <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Study Rooms ({filteredGroups.length})
-              </p>
+            {/* Study Rooms & Groups */}
+            <div className="space-y-1.5">
+              <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Groups &amp; Study Rooms ({filteredGroups.length})
+              </div>
               {filteredGroups.map((g) => {
                 const selected = activeTarget?.channelId === g.id;
                 return (
-                  <div
+                  <button
                     key={g.id}
-                    className={
-                      selected
-                        ? "flex items-center justify-between rounded-xl bg-sky-500/15 border border-sky-400/35 px-3 py-2.5"
-                        : "flex items-center justify-between rounded-xl px-3 py-2.5 hover:bg-zinc-950 transition"
-                    }
+                    type="button"
+                    onClick={() => { setActiveTarget({ type: "group", id: g.id, channelId: g.id }); setEditingMsg(null); setShowChatMenu(false); }}
+                    className={`w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-left transition ${selected ? "bg-sky-500/15 border border-sky-400/35" : "hover:bg-slate-800/50 border border-transparent"}`}
                   >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTarget({
-                          type: "group",
-                          id: g.id,
-                          channelId: g.id,
-                          title: g.name,
-                          subtitle: "Study Room · Live",
-                        });
-                        void loadSocial(g.id);
-                      }}
-                      className="flex-1 text-left min-w-0 flex items-center gap-2"
-                    >
-                      <Hash className="h-3.5 w-3.5 text-sky-400 shrink-0" />
-                      <span className="truncate text-xs sm:text-sm font-semibold text-white">
-                        {g.name}
-                      </span>
-                    </button>
-                    {g.id !== "room-jee-doubts" &&
-                      g.created_by_vajra_id === me?.vajraId && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteGroup(g.id)}
-                          title="Delete group"
-                          className="p-1 text-slate-500 hover:text-red-400 transition"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                  </div>
+                    {g.icon_data_url ? (
+                      <img src={g.icon_data_url} alt={g.name} className="h-10 w-10 shrink-0 rounded-xl object-cover border border-sky-400/30" />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300">
+                        <Hash className="h-4 w-4" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-white">{g.name}</div>
+                      <div className="truncate text-[11px] text-slate-400">{g.description || `${g.members?.length || 1} members`}</div>
+                    </div>
+                  </button>
                 );
               })}
             </div>
           </div>
         </aside>
 
-        {/* RIGHT CHAT PANE */}
-        <section
-          className={
-            activeTarget
-              ? "flex flex-1 flex-col bg-[#0D1424] min-w-0"
-              : "hidden md:flex flex-1 flex-col items-center justify-center bg-[#0D1424] p-6 text-center"
-          }
-        >
+        {/* RIGHT CHAT VIEWPORT */}
+        <section className={`${activeTarget ? "flex" : "hidden md:flex"} flex-col min-w-0 bg-[#070b17]`}>
           {!activeTarget ? (
-            <div className="max-w-sm space-y-3">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-500/15 border border-sky-400/30 text-sky-400">
-                <Users className="h-6 w-6" />
+            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/30 bg-sky-500/10 text-sky-400">
+                <Users className="h-7 w-7" />
               </div>
-              <h2 className="font-display text-lg font-bold text-white">
-                Select a Friend or Study Room
-              </h2>
-              <p className="text-xs leading-relaxed text-slate-400">
-                Share your Unique VAJRA ID (
-                <span className="font-mono text-slate-300">{me?.vajraId ?? "..."}</span>
-                ) or open <strong className="text-slate-200">JEE Doubts &amp; Tough Qs</strong> on the left to solve problems together in real time.
+              <h2 className="text-lg font-bold text-white">Select a Friend or Study Group</h2>
+              <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-400">
+                Share your unique VAJRA ID (<strong className="font-mono text-sky-300">{me?.vajraId || "..."}</strong>) or tap <strong>Find Friends</strong> to connect and solve JEE doubts together.
               </p>
             </div>
           ) : (
             <>
-              <div className="border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-2 bg-[#060608]">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTarget(null)}
-                    aria-label="Back to conversations"
-                    className="md:hidden rounded-lg border border-slate-800 p-1.5 text-slate-300 hover:text-white"
-                  >
+              {/* Pro Chat Header */}
+              <header className="relative flex items-center justify-between gap-3 border-b border-slate-800/90 bg-[#0b1122] px-4 py-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button type="button" onClick={() => setActiveTarget(null)} className="md:hidden rounded-lg p-1.5 text-slate-400 hover:text-white">
                     <ArrowLeft className="h-4 w-4" />
                   </button>
+                  {activeFriend ? (
+                    <AvatarCircle name={activeFriend.name} avatar={activeFriend.avatar} size="md" />
+                  ) : activeGroup?.icon_data_url ? (
+                    <img src={activeGroup.icon_data_url} alt={activeGroup.name} className="h-10 w-10 rounded-xl object-cover border border-sky-400/30" />
+                  ) : (
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300"><Hash className="h-4 w-4" /></div>
+                  )}
                   <div className="min-w-0">
-                    <p className="truncate font-display text-sm font-bold text-white">
-                      {activeTarget.title}
-                    </p>
-                    <p className="flex items-center gap-1.5 text-[11px] text-emerald-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      {activeTarget.subtitle}
-                    </p>
+                    <div className="truncate text-sm font-bold text-white">{activeFriend?.name || activeGroup?.name}</div>
+                    <div className="truncate text-[11px] text-slate-400">
+                      {activeFriend ? `${activeFriend.vajraId}${activeFriend.coaching ? " · " + activeFriend.coaching : ""}` : (activeGroup?.description || `${activeGroup?.members?.length || 1} members`)}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="flex-1 virtus-scroll overflow-y-auto p-4 space-y-3">
+                <div className="relative flex items-center gap-1">
+                  {activeGroup && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditGroupName(activeGroup.name);
+                        setEditGroupDesc(activeGroup.description || "");
+                        setEditGroupIcon(activeGroup.icon_data_url || "");
+                        setShowGroupInfo(true);
+                      }}
+                      className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-sky-300"
+                      title="Group Info"
+                    >
+                      <Info className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowChatMenu((v) => !v)}
+                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+                    title="Chat options"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+
+                  {showChatMenu && (
+                    <div className="absolute right-0 top-11 z-30 w-48 rounded-xl border border-slate-700 bg-[#0b1122] p-1.5 shadow-2xl text-xs">
+                      <button type="button" onClick={handleClearChat} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-slate-200 hover:bg-slate-800">
+                        <Eraser className="h-3.5 w-3.5 text-amber-400" /> Clear Chat
+                      </button>
+                      {activeFriend && (
+                        <button type="button" onClick={() => { setShowChatMenu(false); setReportTarget({ vajraId: activeFriend.vajraId, name: activeFriend.name }); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-amber-300 hover:bg-slate-800">
+                          <Flag className="h-3.5 w-3.5" /> Report User
+                        </button>
+                      )}
+                      {activeGroup?.id !== "room-jee-doubts" && (
+                        <button type="button" onClick={handleDeleteOrLeaveChat} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-rose-300 hover:bg-rose-500/15">
+                          {activeFriend || activeGroup?.created_by_vajra_id === me?.vajraId ? <Trash2 className="h-3.5 w-3.5" /> : <LogOut className="h-3.5 w-3.5" />}
+                          <span>{activeFriend ? "Delete Chat & Unfriend" : activeGroup?.created_by_vajra_id === me?.vajraId ? "Delete Group" : "Leave Group"}</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </header>
+
+              {/* Messages Feed */}
+              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
                 {messages.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-slate-500 space-y-1.5">
-                    <MessageSquare className="h-6 w-6 opacity-40" />
-                    <p className="text-xs">
-                      Send a message or question photo to start the discussion
-                    </p>
-                  </div>
-                ) : (
-                  messages.map((m) => {
-                    const mine = m.sender_vajra_id === me?.vajraId;
-                    const timeLabel = m.created_at
-                      ? new Date(m.created_at).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
-                      : "";
-                    return (
-                      <div
-                        key={m.id}
-                        className={mine ? "flex justify-end" : "flex justify-start"}
-                      >
-                        <div
-                          className={
-                            mine
-                              ? "max-w-[82%] rounded-2xl rounded-br-sm bg-sky-500 px-3.5 py-2 text-xs sm:text-sm text-slate-950 font-medium space-y-1.5 break-words"
-                              : "max-w-[82%] rounded-2xl rounded-bl-sm border border-slate-800 bg-zinc-950 px-3.5 py-2 text-xs sm:text-sm text-slate-100 space-y-1.5 break-words"
-                          }
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            {!mine && (
-                              <span className="text-[10px] font-semibold text-sky-400">
-                                {m.sender_name}
-                              </span>
-                            )}
-                            {mine && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteMessage(m.id)}
-                                title="Delete message"
-                                className="opacity-65 hover:opacity-100 ml-auto"
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </button>
-                            )}
-                          </div>
-
+                  <div className="flex h-full items-center justify-center text-xs text-slate-500">No messages yet. Say hi or drop a doubt image below!</div>
+                ) : messages.map((m, idx) => {
+                  const mine = m.sender_vajra_id === me?.vajraId;
+                  const curDay = formatDateDivider(m.created_at);
+                  const prevDay = idx > 0 ? formatDateDivider(messages[idx - 1].created_at) : "";
+                  const editable = canEditMessage(m);
+                  return (
+                    <React.Fragment key={m.id}>
+                      {curDay && curDay !== prevDay && (
+                        <div className="my-2 flex justify-center">
+                          <span className="rounded-full border border-slate-800 bg-[#0b1122] px-3 py-0.5 text-[10px] font-semibold text-slate-400">{curDay}</span>
+                        </div>
+                      )}
+                      <div className={`group flex items-end gap-2 ${mine ? "justify-end" : "justify-start"}`}>
+                        {!mine && <AvatarCircle name={m.sender_name} avatar={m.sender_avatar} size="sm" />}
+                        <div className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-sm shadow ${mine ? "rounded-br-sm bg-gradient-to-br from-sky-600 to-indigo-600 text-white" : "rounded-bl-sm border border-slate-800 bg-[#0b1122] text-slate-100"}`}>
+                          {!mine && activeTarget.type === "group" && (
+                            <div className="mb-1 flex items-center justify-between gap-3 text-[11px] font-bold text-sky-300">
+                              <span>{m.sender_name}</span>
+                              <button type="button" onClick={() => setReportTarget({ vajraId: m.sender_vajra_id, name: m.sender_name })} title="Report user" className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-amber-300"><Flag className="h-3 w-3" /></button>
+                            </div>
+                          )}
                           {m.image_data_url && (
                             <img
                               src={m.image_data_url}
                               alt="Shared attachment"
-                              className="max-h-56 rounded-xl object-contain border border-black/15"
+                              onClick={() => setLightboxUrl(m.image_data_url || null)}
+                              className="mb-2 max-h-64 w-auto cursor-zoom-in rounded-xl border border-white/10 object-contain"
                             />
                           )}
-
-                          {m.text && (
-                            <p className="leading-relaxed whitespace-pre-wrap break-words">
-                              {m.text}
-                            </p>
-                          )}
-
-                          <p
-                            className={
-                              mine
-                                ? "text-[9px] text-slate-900/75 text-right"
-                                : "text-[9px] text-slate-500 text-right"
-                            }
-                          >
-                            {timeLabel}
-                          </p>
+                          {m.text && <p className="whitespace-pre-wrap break-words leading-relaxed">{m.text}</p>}
+                          <div className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-sky-100/80" : "text-slate-400"}`}>
+                            {m.edited && <span className="italic">edited</span>}
+                            <span>{formatMsgTime(m.created_at)}</span>
+                            {mine && editable && (
+                              <button type="button" onClick={() => { setEditingMsg(m); setEditDraft(m.text); }} title="Edit (within 2 mins)" className="opacity-75 hover:opacity-100">
+                                <Pencil className="h-3 w-3" />
+                              </button>
+                            )}
+                            {mine && (
+                              <button type="button" onClick={() => handleDeleteMessage(m.id)} title="Delete message" className="opacity-75 hover:text-rose-200">
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    );
-                  })
-                )}
+                    </React.Fragment>
+                  );
+                })}
                 <div ref={bottomRef} />
               </div>
 
-              {imagePreview && (
-                <div className="border-t border-slate-800 bg-black px-4 py-2 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <img
-                      src={imagePreview}
-                      alt="Preview"
-                      className="h-12 w-12 rounded-lg object-cover border border-slate-700"
-                    />
-                    <span className="text-xs text-slate-300">Image attached</span>
+              {/* Composer Area */}
+              <div className="border-t border-slate-800/90 bg-[#0b1122] p-3 space-y-2">
+                {editingMsg && (
+                  <div className="flex items-center justify-between rounded-xl border border-sky-400/35 bg-sky-500/10 px-3 py-1.5 text-xs text-sky-200">
+                    <span className="truncate">Editing message (2-min window): &ldquo;{editingMsg.text.slice(0, 50)}&rdquo;</span>
+                    <button type="button" onClick={() => { setEditingMsg(null); setEditDraft(""); }} className="text-slate-300 hover:text-white"><X className="h-3.5 w-3.5" /></button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setImagePreview("")}
-                    className="text-slate-400 hover:text-white"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
-
-              <form
-                onSubmit={handleSendMessage}
-                className="border-t border-white/[0.08] p-3 flex items-center gap-2 bg-[#060A15]/95 backdrop-blur-xl safe-bottom"
-              >
-                <label
-                  title="Send image"
-                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-800 bg-black text-slate-300 hover:border-sky-400/40 hover:text-sky-300 transition"
-                >
-                  <ImagePlus className="h-4 w-4" />
+                )}
+                {imagePreview && (
+                  <div className="relative inline-block">
+                    <img src={imagePreview} alt="Upload preview" className="h-20 rounded-xl border border-slate-700 object-cover" />
+                    <button type="button" onClick={() => setImagePreview("")} className="absolute -right-2 -top-2 rounded-full bg-rose-500 p-0.5 text-white"><X className="h-3.5 w-3.5" /></button>
+                  </div>
+                )}
+                {showEmojiBar && (
+                  <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-[#070b17] p-2">
+                    {QUICK_EMOJIS.map((em) => (
+                      <button key={em} type="button" onClick={() => editingMsg ? setEditDraft((d) => d + em) : setDraft((d) => d + em)} className="rounded-lg px-2 py-1 text-base hover:bg-slate-800">{em}</button>
+                    ))}
+                  </div>
+                )}
+                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
                   <input
+                    ref={chatImgInputRef}
                     type="file"
                     accept="image/*"
-                    onChange={handleSelectImage}
                     className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try { setImagePreview(await compressImageFile(file)); } catch { showToast(false, "Could not process image"); }
+                      e.target.value = "";
+                    }}
                   />
-                </label>
-
-                <input
-                  type="text"
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Type a message..."
-                  className="flex-1 rounded-xl border border-slate-800 bg-black px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none"
-                />
-
-                <button
-                  type="submit"
-                  aria-label="Send"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500 text-slate-950 hover:bg-sky-400 active:scale-95 transition"
-                >
-                  <Send className="h-4 w-4" />
-                </button>
-              </form>
+                  {!editingMsg && (
+                    <button type="button" onClick={() => chatImgInputRef.current?.click()} title="Attach image" className="rounded-xl border border-slate-800 bg-[#070b17] p-2.5 text-slate-300 hover:border-sky-400/50 hover:text-sky-300">
+                      <ImagePlus className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setShowEmojiBar((v) => !v)} title="Emoji" className="rounded-xl border border-slate-800 bg-[#070b17] p-2.5 text-slate-300 hover:border-sky-400/50 hover:text-amber-300">
+                    <Smile className="h-4 w-4" />
+                  </button>
+                  <input
+                    type="text"
+                    value={editingMsg ? editDraft : draft}
+                    onChange={(e) => editingMsg ? setEditDraft(e.target.value) : setDraft(e.target.value)}
+                    placeholder={editingMsg ? "Update your message..." : "Type a message or doubt..."}
+                    className="flex-1 rounded-xl border border-slate-800 bg-[#070b17] px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none focus:border-sky-400"
+                  />
+                  <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:brightness-110">
+                    <Send className="h-4 w-4" />
+                    <span className="hidden sm:inline">{editingMsg ? "Save" : "Send"}</span>
+                  </button>
+                </form>
+              </div>
             </>
           )}
         </section>
       </div>
+
+      {/* MODAL 1: FIND FRIENDS (Search by Name, Username or VJR ID) */}
+      {showAddFriend && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setShowAddFriend(false)}>
+          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0b1122] p-5 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Find &amp; Add Friends</h3>
+              <button type="button" onClick={() => setShowAddFriend(false)} className="rounded-lg p-1 text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                value={friendSearchInput}
+                onChange={(e) => setFriendSearchInput(e.target.value)}
+                placeholder="Search by name, @username, or VJR-XXXXXX..."
+                className="w-full rounded-xl border border-slate-700 bg-[#070b17] py-2.5 pl-9 pr-3 text-sm text-slate-100 outline-none focus:border-sky-400"
+              />
+            </div>
+            <div className="max-h-72 overflow-y-auto space-y-2">
+              {searchingUsers ? (
+                <p className="py-6 text-center text-xs text-slate-400">Searching VAJRA students...</p>
+              ) : directoryUsers.length === 0 ? (
+                <p className="py-6 text-center text-xs text-slate-400">No matching students found.</p>
+              ) : directoryUsers.map((u) => {
+                const isFriend = friendIdsSet.has(u.vajraId);
+                const isPending = outgoingIdsSet.has(u.vajraId);
+                return (
+                  <div key={u.vajraId} className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#070b17] p-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <AvatarCircle name={u.name} avatar={u.avatar} size="sm" />
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-bold text-white">{u.name}</div>
+                        <div className="truncate font-mono text-[10.5px] text-slate-400">{u.vajraId}{u.username ? ` · @${u.username}` : ""}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isFriend || isPending}
+                      onClick={() => handleSendFriendRequest(u.vajraId)}
+                      className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold ${isFriend ? "bg-emerald-500/15 text-emerald-300" : isPending ? "bg-slate-800 text-slate-400" : "bg-sky-500 text-slate-950"}`}
+                    >
+                      {isFriend ? "Friends" : isPending ? "Sent" : "Add"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: CREATE GROUP (Icon, Name, Description & Friends) */}
+      {showNewGroup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setShowNewGroup(false)}>
+          <form onSubmit={handleCreateGroup} className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0b1122] p-5 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Create Study Group</h3>
+              <button type="button" onClick={() => setShowNewGroup(false)} className="rounded-lg p-1 text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="flex items-center gap-3">
+              <label className="relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-slate-700 bg-[#070b17] text-sky-300 hover:border-sky-400">
+                {groupIconInput ? <img src={groupIconInput} alt="Group icon" className="h-full w-full object-cover" /> : <Camera className="h-5 w-5" />}
+                <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setGroupIconInput(await compressImageFile(f, 256, 0.8)); }} />
+              </label>
+              <div className="flex-1 space-y-2">
+                <input type="text" required value={groupNameInput} onChange={(e) => setGroupNameInput(e.target.value)} placeholder="Group Name (e.g. JEE 2027 Physics)" className="w-full rounded-xl border border-slate-700 bg-[#070b17] px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+              </div>
+            </div>
+            <textarea value={groupDescInput} onChange={(e) => setGroupDescInput(e.target.value)} rows={2} placeholder="Group description (goals, topics, rules)..." className="w-full resize-none rounded-xl border border-slate-700 bg-[#070b17] p-3 text-xs text-slate-100 outline-none focus:border-sky-400" />
+            {friends.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold text-slate-400">Add Friends</div>
+                <div className="max-h-36 overflow-y-auto space-y-1">
+                  {friends.map((f) => {
+                    const checked = selectedGroupMembers.includes(f.vajraId);
+                    return (
+                      <label key={f.vajraId} className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-800 bg-[#070b17] px-3 py-2 text-xs text-slate-200">
+                        <span>{f.name} ({f.vajraId})</span>
+                        <input type="checkbox" checked={checked} onChange={() => setSelectedGroupMembers((prev) => checked ? prev.filter((x) => x !== f.vajraId) : [...prev, f.vajraId])} />
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            <button type="submit" className="w-full rounded-xl bg-sky-500 py-2.5 text-sm font-bold text-slate-950">Create Group</button>
+          </form>
+        </div>
+      )}
+
+      {/* MODAL 3: GROUP INFO & SETTINGS */}
+      {showGroupInfo && activeGroup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setShowGroupInfo(false)}>
+          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0b1122] p-5 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Group Info</h3>
+              <button type="button" onClick={() => setShowGroupInfo(false)} className="rounded-lg p-1 text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="flex items-center gap-3">
+              <label className="relative flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-slate-700 bg-[#070b17] text-sky-300">
+                {editGroupIcon ? <img src={editGroupIcon} alt="Icon" className="h-full w-full object-cover" /> : <Hash className="h-6 w-6" />}
+                {activeGroup.created_by_vajra_id === me?.vajraId && (
+                  <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setEditGroupIcon(await compressImageFile(f, 256, 0.8)); }} />
+                )}
+              </label>
+              <div className="flex-1">
+                <input type="text" disabled={activeGroup.created_by_vajra_id !== me?.vajraId} value={editGroupName} onChange={(e) => setEditGroupName(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-[#070b17] px-3 py-2 text-sm font-bold text-white outline-none disabled:opacity-70" />
+              </div>
+            </div>
+            <textarea disabled={activeGroup.created_by_vajra_id !== me?.vajraId} value={editGroupDesc} onChange={(e) => setEditGroupDesc(e.target.value)} rows={3} className="w-full resize-none rounded-xl border border-slate-700 bg-[#070b17] p-3 text-xs text-slate-200 outline-none disabled:opacity-70" />
+            <div className="text-xs text-slate-400">Members ({activeGroup.members?.length || 1}): <span className="font-mono text-slate-300">{(activeGroup.members || []).join(", ") || "All Students"}</span></div>
+            {activeGroup.created_by_vajra_id === me?.vajraId && (
+              <button type="button" onClick={handleSaveGroupInfo} className="w-full rounded-xl bg-sky-500 py-2.5 text-xs font-bold text-slate-950">Save Group Details</button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: REPORT USER */}
+      {reportTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setReportTarget(null)}>
+          <form onSubmit={handleSubmitReport} className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0b1122] p-5 shadow-2xl space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-rose-300">Report {reportTarget.name}</h3>
+              <button type="button" onClick={() => setReportTarget(null)} className="rounded-lg p-1 text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
+            </div>
+            <select value={reportReason} onChange={(e) => setReportReason(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-[#070b17] px-3 py-2 text-xs text-slate-100">
+              {REPORT_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+            </select>
+            <textarea value={reportDetails} onChange={(e) => setReportDetails(e.target.value)} rows={3} placeholder="Add details (optional)..." className="w-full resize-none rounded-xl border border-slate-700 bg-[#070b17] p-3 text-xs text-slate-100 outline-none" />
+            <button type="submit" className="w-full rounded-xl bg-rose-600 py-2.5 text-xs font-bold text-white">Submit Report</button>
+          </form>
+        </div>
+      )}
+
+      {/* FULLSCREEN IMAGE LIGHTBOX */}
+      {lightboxUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4" onClick={() => setLightboxUrl(null)}>
+          <img src={lightboxUrl} alt="Full preview" className="max-h-[90vh] max-w-[92vw] rounded-xl object-contain" />
+        </div>
+      )}
+
+      {/* TOAST */}
+      {toast && (
+        <div className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-xl border px-4 py-2.5 text-xs font-bold shadow-2xl ${toast.ok ? "border-emerald-400/40 bg-[#0b1122] text-emerald-300" : "border-rose-400/40 bg-[#0b1122] text-rose-300"}`}>
+          {toast.msg}
+        </div>
+      )}
     </div>
   );
 }
 
 export default function ConnectPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-6 text-xs text-slate-400">Loading Connect...</div>
-      }
-    >
+    <Suspense fallback={<div className="p-8 text-xs text-slate-400">Loading VAJRA Connect...</div>}>
       <ConnectWorkspace />
     </Suspense>
   );
 }
-// ===== [END SECTION] =====
-

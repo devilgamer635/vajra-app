@@ -10,6 +10,8 @@ import { GlobalSearch } from "@/components/ui/GlobalSearch";
 import { TopProgressBar } from "@/components/ui/TopProgressBar";
 import { AppTourModal } from "@/components/tour/AppTourModal";
 import { CelebrationOverlay } from "@/components/ui/CelebrationOverlay";
+import { GlobalScratchpadDrawer } from "@/components/mastery/GlobalScratchpadDrawer";
+import { PenTool } from "lucide-react";
 import { triggerCelebration } from "@/lib/study-vault/client";
 import type { Profile } from "@/types/database.types";
 
@@ -22,6 +24,7 @@ export function AppShell({ profile, children }: AppShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [scratchOpen, setScratchOpen] = useState(false);
   const [activeExamLocked, setActiveExamLocked] = useState(false);
 
   const isMockSessionRoute = /^\/mock\/[^/]+$/.test(pathname);
@@ -113,6 +116,20 @@ export function AppShell({ profile, children }: AppShellProps) {
         {children}
       </main>
       <CelebrationOverlay />
+      {!activeExamLocked && pathname !== "/study-corner/mastery" && (
+        <>
+          <button
+            type="button"
+            onClick={() => setScratchOpen(true)}
+            title="Open Rough Scratchpad"
+            className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-[#0b1122]/95 px-3.5 py-2.5 text-xs font-bold text-sky-300 shadow-xl backdrop-blur hover:scale-105 hover:border-sky-400 transition"
+          >
+            <PenTool className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Scratchpad</span>
+          </button>
+          <GlobalScratchpadDrawer open={scratchOpen} onClose={() => setScratchOpen(false)} />
+        </>
+      )}
     </div>
   );
 }
