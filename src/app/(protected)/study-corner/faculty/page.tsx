@@ -1,5 +1,4 @@
 "use client";
-import { loadFollowedTeachers, toggleFollowTeacher } from "@/lib/plan-conquer/client";
 
 
 
@@ -45,6 +44,7 @@ function OnlineFacultyPageInner() {
 
   const [selectedSubject, setSelectedSubject] = useState<ResourceSubject | "All">("All");
   const [chemSubBranch, setChemSubBranch] = useState<string>("All");
+  const [layoutMode, setLayoutMode] = useState<"grid" | "list">("grid");
   const [levelFilter, setLevelFilter] = useState<TargetLevel | "All">("All");
   const [languageFilter, setLanguageFilter] = useState<LanguageMedium | "All">("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -266,7 +266,7 @@ function OnlineFacultyPageInner() {
       <div className="rounded-2xl border border-slate-800 bg-[#0D1424] p-4 space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           <div className="md:col-span-5 relative">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
@@ -315,6 +315,10 @@ function OnlineFacultyPageInner() {
               <option value="Hinglish">Hinglish</option>
               <option value="English">English</option>
             </select>
+            <div className="inline-flex rounded-xl border border-slate-800 bg-black p-0.5 text-[11px] font-semibold">
+              <button type="button" onClick={() => setLayoutMode("grid")} className={layoutMode === "grid" ? "rounded-lg bg-sky-500 px-2.5 py-1.5 text-slate-950" : "rounded-lg px-2.5 py-1.5 text-slate-400 hover:text-white"}>Cards</button>
+              <button type="button" onClick={() => setLayoutMode("list")} className={layoutMode === "list" ? "rounded-lg bg-sky-500 px-2.5 py-1.5 text-slate-950" : "rounded-lg px-2.5 py-1.5 text-slate-400 hover:text-white"}>List</button>
+            </div>
           </div>
         </div>
 
@@ -348,7 +352,7 @@ function OnlineFacultyPageInner() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className={layoutMode === "grid" ? "grid grid-cols-1 lg:grid-cols-2 gap-5" : "flex flex-col gap-3.5"}>
           {filteredFaculty.map((faculty) => {
             const isPinned = savedTrio[faculty.subject] === faculty.id;
             const isCompared = compareIds.includes(faculty.id);
@@ -371,11 +375,6 @@ function OnlineFacultyPageInner() {
                   {/* Card Top: Portrait Avatar + Name + Action Pills */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3.5"><EducatorPortraitBadge name={faculty.name} subject={faculty.subject} size="md" />
-                      <div
-                        className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${faculty.avatarGradient} font-display text-lg font-extrabold text-white shadow-lg ring-1 ring-white/15`}
-                      >
-                        {faculty.initials}
-                      </div>
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <h3 className="font-display text-lg font-bold text-white">
@@ -633,25 +632,8 @@ function OnlineFacultyPageInner() {
 }
 
 export default function PageWrapper() {
-  const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    loadFollowedTeachers().then((rows) => {
-      setFollowedIds(new Set(rows.map((r) => r.teacher_id)));
-    });
-  }, []);
-  const handleFollowToggle = async (t: { id?: string; slug?: string; name: string; subject?: string; coaching?: string }) => {
-    const tid = String(t.id ?? t.slug ?? t.name);
-    const nextRows = await toggleFollowTeacher({
-      teacher_id: tid,
-      teacher_name: t.name,
-      subject: t.subject ?? null,
-      institute: t.coaching ?? null,
-    });
-    setFollowedIds(new Set(nextRows.map((r) => r.teacher_id)));
-  };
-
   return (
-    <Suspense fallback={<div className="p-8 text-xs text-slate-400">Loading...</div>}>
+    <Suspense fallback={<div className="p-8 text-xs text-slate-400">Loading educators...</div>}>
       <OnlineFacultyPageInner />
     </Suspense>
   );

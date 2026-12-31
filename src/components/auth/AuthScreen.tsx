@@ -79,7 +79,7 @@ function GoogleDirectButton({ mode, onError, onBusy }: GoogleButtonProps) {
     <button
       type="button"
       onClick={handleOAuth}
-      className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 transition-all duration-150 hover:border-cyan-400/40 hover:bg-white/[0.08] active:scale-[0.98]"
+      className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-700/80 bg-[#0b1224] px-4 py-3 text-sm font-semibold text-slate-100 hover:bg-[#111b33] transition-all duration-150 hover:border-cyan-400/40 hover:bg-white/[0.08] active:scale-[0.98]"
     >
       <GoogleIcon />
       {mode === "signup" ? "Sign up with Google" : "Continue with Google"}
@@ -360,7 +360,7 @@ export function AuthScreen() {
       <header className="relative z-10 w-full border-b border-white/[0.06] bg-[#050507]/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <VajraLogo size="md" />
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/[0.03] px-3 py-1 text-[11px] font-medium tracking-wide text-slate-600">Built for the Top 1%</span>
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1 text-[11px] font-medium tracking-wide text-slate-600">Built for the Top 1%</span>
         </div>
       </header>
 
@@ -373,7 +373,7 @@ export function AuthScreen() {
         <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/[0.11] bg-[#0B0C10]/90 backdrop-blur-2xl p-6 sm:p-8 shadow-[0_30px_90px_-25px_rgba(255,255,255,0.12)] animate-in fade-in slide-in-from-bottom-2 duration-300">
           <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
           {mode !== "google_onboarding" ? (
-            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-50/90 p-1 border border-white/[0.08]">
+            <div className="mb-6 grid grid-cols-2 gap-1.5 rounded-xl bg-[#070b17] p-1 border border-slate-800">
               <button
                 type="button"
                 onClick={() => switchMode("login")}
@@ -381,7 +381,7 @@ export function AuthScreen() {
                   "rounded-lg py-2 text-xs sm:text-sm font-display font-semibold transition-all duration-200",
                   mode === "login"
                     ? "bg-sky-500/20 text-sky-200 border border-sky-400/30 shadow-sm"
-                    : "text-slate-400 hover:text-slate-900"
+                    : "text-slate-400 hover:text-slate-100"
                 )}
               >
                 Login
@@ -393,7 +393,7 @@ export function AuthScreen() {
                   "rounded-lg py-2 text-xs sm:text-sm font-display font-semibold transition-all duration-200",
                   mode === "signup"
                     ? "bg-sky-500/20 text-sky-200 border border-sky-400/30 shadow-sm"
-                    : "text-slate-400 hover:text-slate-900"
+                    : "text-slate-400 hover:text-slate-100"
                 )}
               >
                 Create Account
@@ -401,7 +401,7 @@ export function AuthScreen() {
             </div>
           ) : (
             <div className="mb-5 text-center">
-              <h1 className="font-display text-lg font-bold text-slate-900">Complete Student Profile</h1>
+              <h1 className="font-display text-lg font-bold text-white">Complete Student Profile</h1>
               <p className="text-xs text-slate-400 mt-1">
                 Set your unique username, batch, and coaching institute to continue.
               </p>
@@ -436,7 +436,7 @@ export function AuthScreen() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter your username"
-                  className="w-full rounded-xl border border-white/[0.1] bg-slate-50/90 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                  className="w-full rounded-xl border border-slate-700/80 bg-[#070b17] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                 />
               </div>
 
@@ -459,7 +459,7 @@ export function AuthScreen() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full rounded-xl border border-white/[0.1] bg-slate-50/90 px-3.5 py-2.5 pr-10 text-sm text-slate-900 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                    className="w-full rounded-xl border border-slate-700/80 bg-[#070b17] px-3.5 py-2.5 pr-10 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                   />
                   <button
                     type="button"
@@ -535,7 +535,7 @@ export function AuthScreen() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="w-full rounded-xl border border-white/[0.1] bg-slate-50/90 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                  className="w-full rounded-xl border border-slate-700/80 bg-[#070b17] px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                 />
               </div>
 
@@ -552,7 +552,7 @@ export function AuthScreen() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value.replace(/\s+/g, ""))}
                     placeholder="Choose a unique username"
-                    className="w-full rounded-xl border border-white/[0.1] bg-slate-50/90 px-3.5 py-2.5 pr-10 text-sm text-slate-900 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                    className="w-full rounded-xl border border-slate-700/80 bg-[#070b17] px-3.5 py-2.5 pr-10 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2">
                     {usernameStatus.state === "checking" && (
@@ -596,7 +596,7 @@ export function AuthScreen() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Minimum 6 characters"
-                      className="w-full rounded-xl border border-white/[0.1] bg-slate-50/90 px-3.5 py-2.5 pr-10 text-sm text-slate-900 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
+                      className="w-full rounded-xl border border-slate-700/80 bg-[#070b17] px-3.5 py-2.5 pr-10 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-400 focus:outline-none transition-colors"
                     />
                     <button
                       type="button"
@@ -635,7 +635,7 @@ export function AuthScreen() {
                   id="signup-class"
                   value={studentClass}
                   onChange={(e) => setStudentClass(e.target.value as StudentClass)}
-                  className="w-full rounded-xl border border-white/[0.1] bg-slate-50/90 px-3.5 py-2.5 text-sm text-slate-900 focus:border-sky-400 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-700/80 bg-[#070b17] px-3.5 py-2.5 text-sm text-slate-100 focus:border-sky-400 focus:outline-none"
                 >
                   <option value="11th">Class 11th</option>
                   <option value="12th">Class 12th</option>
@@ -650,22 +650,22 @@ export function AuthScreen() {
                 <button
                   type="button"
                   onClick={() => setInstituteDropdownOpen((o) => !o)}
-                  className="flex w-full items-center justify-between rounded-xl border border-white/[0.1] bg-slate-50/90 px-3.5 py-2.5 text-left text-sm text-slate-900 hover:border-slate-600 focus:outline-none"
+                  className="flex w-full items-center justify-between rounded-xl border border-slate-700/80 bg-[#070b17] px-3.5 py-2.5 text-left text-sm text-slate-100 hover:border-slate-600 focus:outline-none"
                 >
                   <span className="truncate">{institute}</span>
                   <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
                 </button>
 
                 {instituteDropdownOpen && (
-                  <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-slate-700 bg-slate-50 p-2 shadow-2xl">
-                    <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-white px-2.5 py-1.5 mb-1.5">
+                  <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-slate-700 bg-[#0b1224] p-2 shadow-2xl text-slate-100">
+                    <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-[#070b17] px-2.5 py-1.5 mb-1.5">
                       <Search className="h-3.5 w-3.5 text-sky-400" />
                       <input
                         type="text"
                         value={instituteSearch}
                         onChange={(e) => setInstituteSearch(e.target.value)}
                         placeholder="Search institute..."
-                        className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-500 focus:outline-none"
+                        className="w-full bg-transparent text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none"
                       />
                     </div>
                     <div className="max-h-40 overflow-y-auto space-y-0.5">
