@@ -289,7 +289,7 @@
       <div class="stat-card">
         <div class="stat-label">Current Job Progress</div>
         <div class="stat-val" id="statLiveQs">0 Qs</div>
-        <div class="stat-sub" id="statLiveDiag">0 diagrams ? ETA --</div>
+        <div class="stat-sub" id="statLiveDiag">0 diagrams · ETA --</div>
       </div>
     </div>
 
@@ -305,11 +305,11 @@
           <div class="mode-grid">
             <button id="modeAuto" class="mode-btn active" onclick="setMode('auto')">
               <strong>Auto Mode (1-Pass)</strong>
-              <span>Fast Solve-First ? ~10 calls/PDF</span>
+              <span>Fast Solve-First · ~10 calls/PDF</span>
             </button>
             <button id="modeDeep" class="mode-btn" onclick="setMode('deep')">
               <strong>Deep Mode (3-Pass)</strong>
-              <span>Extract ? Audit ? Reconcile</span>
+              <span>Extract → Audit → Reconcile</span>
             </button>
           </div>
 
@@ -336,7 +336,7 @@
             <button class="chip" onclick="selectTop(1)">Top 1</button>
             <button class="chip" onclick="selectTop(5)">Top 5</button>
             <button class="chip" onclick="selectTop(10)">Top 10</button>
-            <button class="chip" onclick="selectYearRange(2025, 2026)">2025?2026</button>
+            <button class="chip" onclick="selectYearRange(2025, 2026)">2025–2026</button>
             <button class="chip" onclick="selectAllVisible()">Select All Visible</button>
             <button class="chip" onclick="clearSelection()">Clear</button>
           </div>
@@ -422,7 +422,7 @@
       if (!q) return;
       document.getElementById("statQuotaRem").textContent = q.estimatedRemaining + " calls";
       document.getElementById("statQuotaSub").textContent =
-        q.usagePercent + "% used today (" + q.totalCalls + " calls ? " + q.totalKeys + " keys)";
+        q.usagePercent + "% used today (" + q.totalCalls + " calls · " + q.totalKeys + " keys)";
 
       const banner = document.getElementById("alertBanner");
       banner.className = "alert-banner";
@@ -449,7 +449,7 @@
       for (const ex of stateData.exams) {
         const opt = document.createElement("option");
         opt.value = ex.folderName;
-        opt.textContent = ex.folderName + " (" + ex.pending.length + " pending ? " + ex.uploaded.length + " uploaded)";
+        opt.textContent = ex.folderName + " (" + ex.pending.length + " pending · " + ex.uploaded.length + " uploaded)";
         sel.appendChild(opt);
       }
       sel.value = stateData.exams.some((e) => e.folderName === prev) ? prev : stateData.exams[0]?.folderName || "";
@@ -604,7 +604,7 @@
         if (typeof ev.solutionsWritten === "number") document.getElementById("liveSols").textContent = ev.solutionsWritten;
         if (typeof ev.diagramsFound === "number") {
           document.getElementById("liveDiags").textContent = ev.diagramsFound;
-          document.getElementById("statLiveDiag").textContent = ev.diagramsFound + " diagrams ? ETA " + fmtSec(ev.etaSec);
+          document.getElementById("statLiveDiag").textContent = ev.diagramsFound + " diagrams · ETA " + fmtSec(ev.etaSec);
         }
         if (ev.activeKeyIndex) document.getElementById("liveKey").textContent = "#" + ev.activeKeyIndex + "/" + (ev.totalKeys || "?");
         if (typeof ev.percent === "number") document.getElementById("progressFill").style.width = ev.percent + "%";

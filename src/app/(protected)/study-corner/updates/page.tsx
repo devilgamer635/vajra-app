@@ -1,275 +1,109 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  BellRing,
-  Calendar,
-  ExternalLink,
-  Flame,
-  Globe,
-  RefreshCw,
-  Search,
-  Sparkles,
-} from "lucide-react";
+import { ArrowLeft, Bell, Clock, ExternalLink, Flame, History, Radio, RefreshCw, Search } from "lucide-react";
+import type { ExamUpdateItem } from "@/app/api/exam-updates/route";
 
-interface ExamAlertItem {
-  id: string;
-  exam: string;
-  category: string;
-  status: string;
-  priority: "urgent" | "important" | "info";
-  headline: string;
-  insight: string;
-  source: string;
-  url: string;
-  publishedAt: string;
-  updatedAt: string;
-}
-
-const SEEN_STORAGE_KEY = "virtus_seen_exam_alerts_v1";
-
+const EXAM_FILTERS = ["ALL", "JEE Main", "BITSAT", "JEE Advanced", "EAPCET", "Other CETs"];
 const OFFICIAL_PORTALS = [
-  { name: "NTA JEE Main", url: "https://jeemain.nta.nic.in/", desc: "City Slip, Admit Card & Keys" },
-  { name: "BITSAT Admission", url: "https://www.bitsadmission.com/", desc: "Application & Slot Booking" },
-  { name: "JEE Advanced", url: "https://jeeadv.ac.in/", desc: "IIT Brochure & Schedule" },
-  { name: "JoSAA Counseling", url: "https://josaa.nic.in/", desc: "IIT/NIT/IIIT Seat Allotment" },
-  { name: "TG EAPCET", url: "https://eapcet.tsche.ac.in/", desc: "Telangana State Portal" },
-  { name: "MHT CET Cell", url: "https://cetcell.mahacet.org/", desc: "Maharashtra CET Portal" },
+  { name: "NTA JEE Main", sub: "City Slip, Admit Card & Keys", url: "https://jeemain.nta.nic.in/" },
+  { name: "BITSAT Admission", sub: "Application & Slot Booking", url: "https://www.bitsadmission.com/" },
+  { name: "JEE Advanced", sub: "IIT Brochure & Schedule", url: "https://jeeadv.ac.in/" },
+  { name: "JoSAA Counselling", sub: "IIT/NIT/IIIT Seat Allotment", url: "https://josaa.nic.in/" },
+  { name: "TG EAPCET", sub: "Telangana State Portal", url: "https://eapcet.tgche.ac.in/" },
+  { name: "MHT CET Cell", sub: "Maharashtra CET Portal", url: "https://cetcell.mahacet.org/" },
 ];
 
-const EXAM_FILTERS = ["All", "JEE Main", "BITSAT", "JEE Advanced", "EAPCET", "Other CETs"] as const;
-
-function markAlertsAsSeen(ids: string[]) {
-  if (!ids.length) return;
-  try {
-    const raw = localStorage.getItem(SEEN_STORAGE_KEY);
-    const existing: string[] = raw ? JSON.parse(raw) : [];
-    const merged = Array.from(new Set([...ids, ...existing])).slice(0, 120);
-    localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify(merged));
-    window.dispatchEvent(new CustomEvent("VIRTUS:alerts-read"));
-  } catch {}
-}
-
-function timeAgoLabel(iso: string, fallback: string): string {
-  const ts = new Date(iso).getTime();
-  if (!Number.isFinite(ts)) return fallback;
-  const diffHr = Math.floor((Date.now() - ts) / 3600000);
-  if (diffHr < 1) return "Just now";
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDays = Math.floor(diffHr / 24);
-  if (diffDays <= 7) return `${diffDays}d ago`;
-  return fallback;
-}
-
-export default function LatestUpdatesPage() {
-  const [updates, setUpdates] = useState<ExamAlertItem[]>([]);
-  const [source, setSource] = useState<string>("loading");
+export default function ExamUpdatesPage() {
+  const [items, setItems] = useState<ExamUpdateItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [examFilter, setExamFilter] = useState<(typeof EXAM_FILTERS)[number]>("All");
-  const [search, setSearch] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [examFilter, setExamFilter] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [syncedAtIst, setSyncedAtIst] = useState("");
+  const [historyCount, setHistoryCount] = useState(0);
 
-  const fetchUpdates = useCallback(async (force = false) => {
-    setLoading(true);
+  const loadUpdates = useCallback(async (manual = false) => {
+    if (manual) setRefreshing(true);
     try {
-      const res = await fetch(force ? "/api/exam-updates?refresh=1" : "/api/exam-updates", {
-        cache: force ? "no-store" : "default",
-      });
+      const params = new URLSearchParams();
+      if (examFilter !== "ALL") params.set("exam", examFilter);
+      if (searchQuery.trim()) params.set("q", searchQuery.trim());
+      const res = await fetch(`/api/exam-updates?${params.toString()}`, { cache: "no-store" });
+      if (!res.ok) return;
       const data = await res.json();
-      if (Array.isArray(data.updates)) {
-        setUpdates(data.updates);
-        setSource(data.source || "live-rss");
-        markAlertsAsSeen(data.updates.map((u: ExamAlertItem) => u.id));
-      }
-    } catch {
-      // ignore
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+      setItems(Array.isArray(data.items) ? data.items : []);
+      setSyncedAtIst(data.syncedAtIst || "");
+      setHistoryCount(Number(data.historyCount || 0));
+    } finally { setLoading(false); setRefreshing(false); }
+  }, [examFilter, searchQuery]);
 
-  useEffect(() => {
-    void fetchUpdates(false);
-  }, [fetchUpdates]);
-
-  const visibleUpdates = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return updates.filter((u) => {
-      if (examFilter === "JEE Main" && u.exam !== "JEE Main") return false;
-      if (examFilter === "BITSAT" && u.exam !== "BITSAT") return false;
-      if (examFilter === "JEE Advanced" && u.exam !== "JEE Advanced") return false;
-      if (examFilter === "EAPCET" && !u.exam.includes("EAPCET")) return false;
-      if (
-        examFilter === "Other CETs" &&
-        (u.exam === "JEE Main" || u.exam === "BITSAT" || u.exam === "JEE Advanced" || u.exam.includes("EAPCET"))
-      ) {
-        return false;
-      }
-      if (
-        q &&
-        !u.headline.toLowerCase().includes(q) &&
-        !u.exam.toLowerCase().includes(q) &&
-        !u.status.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [updates, examFilter, search]);
+  useEffect(() => { loadUpdates(false); }, [loadUpdates]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 space-y-6 pb-16">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/home"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard</Link>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            {source === "live-rss" ? "Live News Feed" : "Official Exam Portals"}
-          </span>
-          <button
-            type="button"
-            onClick={() => void fetchUpdates(true)}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0b1324] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:border-cyan-400/40 hover:text-white disabled:opacity-50 transition"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh Live
-          </button>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <Link href="/home" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-400 transition hover:text-sky-300"><ArrowLeft className="h-4 w-4" /><span>Back to Dashboard</span></Link>
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300"><Radio className="h-3.5 w-3.5" /><span>Live News + History ({historyCount} archived)</span></span>
+          <button type="button" onClick={() => loadUpdates(true)} disabled={refreshing} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#0d1428] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-sky-400/50 hover:text-sky-300 disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /><span>{refreshing ? "Syncing..." : "Refresh Live"}</span></button>
         </div>
       </div>
-
-      <div className="space-y-1.5">
-        <div className="flex items-center gap-3">
-          <BellRing className="h-7 w-7 text-rose-400" />
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Exam Alerts &amp; Live Bulletins
-          </h1>
-        </div>
-        <p className="text-xs sm:text-sm text-slate-400">
-          Real-time updates for JEE Main City Intimation Slips, Admit Cards, BITSAT Applications, JEE Advanced, EAPCET, MHT CET, VITEEE &amp; Counseling.
-        </p>
+      <div className="mb-6">
+        <div className="flex items-center gap-2.5"><Bell className="h-6 w-6 text-rose-400" /><h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Exam Alerts &amp; Live Bulletins</h1></div>
+        <p className="mt-1.5 text-sm text-slate-400">Real-time exam notifications &amp; persistent history log with exact original date &amp; time (IST).{syncedAtIst ? ` Synced: ${syncedAtIst}.` : ""}</p>
       </div>
-
-      {/* Quick Official Exam Portals */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0b1324] p-4 space-y-2.5">
-        <p className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-          <Globe className="h-3.5 w-3.5" /> Direct Official Portals
-        </p>
-        <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mb-6 rounded-2xl border border-slate-800/90 bg-[#0b1122]/85 p-4">
+        <div className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">Direct Official Portals</div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
           {OFFICIAL_PORTALS.map((p) => (
-            <a
-              key={p.name}
-              href={p.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group rounded-xl border border-white/10 bg-[#070b14] p-2.5 hover:border-cyan-400/45 transition"
-            >
-              <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-xs font-bold text-white group-hover:text-cyan-300">
-                  {p.name}
-                </span>
-                <ExternalLink className="h-3 w-3 shrink-0 text-slate-500 group-hover:text-cyan-300" />
-              </div>
-              <p className="mt-0.5 truncate text-[10px] text-slate-400">{p.desc}</p>
+            <a key={p.name} href={p.url} target="_blank" rel="noopener noreferrer" className="group rounded-xl border border-slate-800 bg-[#070b17] p-3 transition hover:border-sky-500/50 hover:bg-[#0e162e]">
+              <div className="flex items-center justify-between gap-1 text-xs font-bold text-slate-100 group-hover:text-sky-300"><span className="truncate">{p.name}</span><ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-500 group-hover:text-sky-400" /></div>
+              <div className="mt-1 line-clamp-1 text-[11px] text-slate-400">{p.sub}</div>
             </a>
           ))}
         </div>
       </div>
-
-      {/* Filter Bar + Search */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {EXAM_FILTERS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              onClick={() => setExamFilter(f)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                examFilter === f
-                  ? "border-cyan-400 bg-cyan-500/20 text-cyan-200"
-                  : "border-white/10 bg-[#0b1324] text-slate-300 hover:text-white"
-              }`}
-            >
-              {f}
-            </button>
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-2">
+          {EXAM_FILTERS.map((tag) => (
+            <button key={tag} type="button" onClick={() => setExamFilter(tag)} className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${examFilter === tag ? "bg-sky-500 text-slate-950" : "border border-slate-800 bg-[#0b1122] text-slate-300 hover:border-slate-600 hover:text-white"}`}>{tag === "ALL" ? "All" : tag}</button>
           ))}
         </div>
-
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter city slip, admit card..."
-            className="w-full rounded-xl border border-white/10 bg-[#0b1324] pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
-          />
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+          <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Filter city slip, admit card..." className="w-full rounded-xl border border-slate-800 bg-[#0b1122] py-2 pl-9 pr-3.5 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-sky-400" />
         </div>
       </div>
-
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div key={n} className="h-40 animate-pulse rounded-2xl border border-slate-800 bg-[#0b1324]" />
-          ))}
-        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{[1, 2, 3, 4].map((n) => (<div key={n} className="h-36 animate-pulse rounded-2xl border border-slate-800/80 bg-[#0b1122]/70 p-5" />))}</div>
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl border border-slate-800 bg-[#0b1122] p-10 text-center"><History className="mx-auto mb-2 h-8 w-8 text-slate-500" /><p className="text-sm font-semibold text-slate-200">No matching exam updates found</p></div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {visibleUpdates.map((u) => (
-            <a
-              key={u.id}
-              href={u.url || "#"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`group flex flex-col justify-between rounded-2xl border p-5 space-y-3 transition ${
-                u.priority === "urgent"
-                  ? "border-rose-500/35 bg-gradient-to-br from-[#140d1b] to-[#0b1324] hover:border-rose-400/70"
-                  : "border-slate-800/90 bg-[#0b1324] hover:border-cyan-400/45"
-              }`}
-            >
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="rounded-lg border border-sky-400/30 bg-sky-500/15 px-2.5 py-0.5 text-xs font-bold text-sky-300">
-                    {u.exam}
-                  </span>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {items.map((item) => (
+            <article key={item.id} className={`flex flex-col justify-between rounded-2xl border p-5 transition hover:border-sky-500/40 ${item.is_urgent ? "border-rose-500/40 bg-gradient-to-br from-[#160d18] to-[#0b1122]" : "border-slate-800/90 bg-[#0b1122]/90"}`}>
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-bold text-sky-300">{item.exam_tag}</span>
+                    {item.is_archived && <span className="rounded-lg border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-[10px] font-semibold text-slate-300">History</span>}
+                  </div>
                   <div className="flex items-center gap-1.5">
-                    {u.priority === "urgent" && (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-300">
-                        <Flame className="h-3 w-3" /> Urgent
-                      </span>
-                    )}
-                    <span className="rounded-full border border-white/10 bg-[#070b14] px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
-                      {u.status}
-                    </span>
+                    {item.is_urgent && <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-[10px] font-bold text-rose-300"><Flame className="h-3 w-3" /><span>Urgent</span></span>}
+                    <span className="rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">{item.category}</span>
                   </div>
                 </div>
-                <h2 className="text-sm sm:text-base font-bold text-white leading-snug group-hover:text-cyan-200 transition">
-                  {u.headline}
-                </h2>
-                <p className="text-xs text-slate-400 leading-relaxed line-clamp-3">
-                  {u.insight}
-                </p>
+                <h2 className="text-base font-bold leading-snug text-white sm:text-[17px]">{item.title}</h2>
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-400">{item.summary}</p>
               </div>
-
-              <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
-                <span className="truncate font-medium text-slate-300">{u.source}</span>
-                <span className="inline-flex items-center gap-1.5 shrink-0 font-mono text-slate-400">
-                  <Calendar className="h-3 w-3" /> {timeAgoLabel(u.publishedAt, u.updatedAt)}
-                  <ExternalLink className="h-3 w-3 text-cyan-400" />
-                </span>
+              <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-800/80 pt-3 text-xs">
+                <span className="font-semibold text-slate-300">{item.source_name}</span>
+                <a href={item.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-slate-400 transition hover:text-sky-300"><Clock className="h-3.5 w-3.5 text-slate-500" /><span>{item.published_label_ist}</span><ExternalLink className="h-3.5 w-3.5 text-sky-400" /></a>
               </div>
-            </a>
+            </article>
           ))}
-
-          {visibleUpdates.length === 0 && (
-            <div className="sm:col-span-2 rounded-2xl border border-slate-800 bg-[#0b1324] p-8 text-center text-xs text-slate-400">
-              No exam alerts match this filter right now. Try switching to All or clicking Refresh Live.
-            </div>
-          )}
         </div>
       )}
     </div>
