@@ -174,6 +174,7 @@ function ConnectWorkspace() {
   const [imagePreview, setImagePreview] = useState("");
   const [showEmojiBar, setShowEmojiBar] = useState(false);
   const [editingMsg, setEditingMsg] = useState<ChatMsg | null>(null);
+  const [replyToMsg, setReplyToMsg] = useState<ChatMsg | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [nowTick, setNowTick] = useState(Date.now());
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -401,10 +402,11 @@ function ConnectWorkspace() {
       await postSocial({
         action: "send_message",
         channelId: activeTarget.channelId,
-        text: draft.trim(),
+        text: replyToMsg ? `> ${replyToMsg.sender_name}: ${replyToMsg.text.slice(0, 80)}\n${draft.trim()}` : draft.trim(),
         imageDataUrl: imagePreview || null,
       });
       setDraft("");
+      setReplyToMsg(null);
       setImagePreview("");
       setShowEmojiBar(false);
       playVajraChime("click");
@@ -495,6 +497,7 @@ function ConnectWorkspace() {
           <div className="border-b border-slate-800/90 p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
+                <Link href="/study-corner/battles" className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-300 hover:bg-amber-500/20">Battle</Link>
                 <Link href="/home" className="rounded-lg border border-slate-800 bg-[#0b1122] p-1.5 text-slate-400 hover:text-white" title="Home">
                   <Home className="h-4 w-4" />
                 </Link>
@@ -757,6 +760,7 @@ function ConnectWorkspace() {
                           <div className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-sky-100/80" : "text-slate-400"}`}>
                             {m.edited && <span className="italic">edited</span>}
                             <span>{formatMsgTime(m.created_at)}</span>
+                            <button type="button" onClick={() => setReplyToMsg(m)} className="opacity-70 hover:opacity-100 underline">Reply</button>
                             {mine && editable && (
                               <button type="button" onClick={() => { setEditingMsg(m); setEditDraft(m.text); }} title="Edit (within 2 mins)" className="opacity-75 hover:opacity-100">
                                 <Pencil className="h-3 w-3" />
@@ -778,6 +782,12 @@ function ConnectWorkspace() {
 
               {/* Composer Area */}
               <div className="border-t border-slate-800/90 bg-[#0b1122] p-3 space-y-2">
+                {replyToMsg && !editingMsg && (
+                  <div className="flex items-center justify-between rounded-xl border border-indigo-400/35 bg-indigo-500/10 px-3 py-1.5 text-xs text-indigo-200">
+                    <span className="truncate">Replying to <strong>{replyToMsg.sender_name}</strong>: &ldquo;{replyToMsg.text.slice(0, 60)}&rdquo;</span>
+                    <button type="button" onClick={() => setReplyToMsg(null)} className="text-slate-300 hover:text-white"><X className="h-3.5 w-3.5" /></button>
+                  </div>
+                )}
                 {editingMsg && (
                   <div className="flex items-center justify-between rounded-xl border border-sky-400/35 bg-sky-500/10 px-3 py-1.5 text-xs text-sky-200">
                     <span className="truncate">Editing message (2-min window): &ldquo;{editingMsg.text.slice(0, 50)}&rdquo;</span>

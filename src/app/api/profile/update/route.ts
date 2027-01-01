@@ -81,7 +81,25 @@ export async function POST(req: Request) {
     const metaUpdates: Record<string, unknown> = {};
     if (fullName.length >= 2) metaUpdates.full_name = fullName;
     if (typeof body.avatarDataUrl === "string") {
-      metaUpdates.vajra_avatar = body.avatarDataUrl.slice(0, 250000);
+      if (body.avatarDataUrl.startsWith("data:image/")) {
+        const imgMatch = body.avatarDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+        if (imgMatch) {
+          const mime = imgMatch[1];
+          const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
+          const buf = Buffer.from(imgMatch[2], "base64");
+          const storageAdmin = createAdminClient();
+          const filePath = `avatars/${user.id}.${ext}`;
+          const { error: uploadErr } = await storageAdmin.storage
+            .from("study-assets")
+            .upload(filePath, buf, { contentType: mime, upsert: true });
+          if (!uploadErr) {
+            const { data: pub } = storageAdmin.storage.from("study-assets").getPublicUrl(filePath);
+            metaUpdates.vajra_avatar = `${pub.publicUrl}?v=${Date.now()}`;
+          }
+        }
+      } else if (body.avatarDataUrl === "" || /^https?:\/\//i.test(body.avatarDataUrl)) {
+        metaUpdates.vajra_avatar = body.avatarDataUrl.slice(0, 500);
+      }
     }
     if (Object.keys(metaUpdates).length > 0) {
       await supabase.auth.updateUser({ data: metaUpdates }).catch(() => {});

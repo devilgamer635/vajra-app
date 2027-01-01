@@ -93,6 +93,8 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/study-corner/mistake-log", label: "Mistake Log" },
       { href: "/study-corner/ncert", label: "NCERT Go-Through" },
       { href: "/study-corner/bitsat-sprint", label: "BITSAT Eng & LR Sprint" },
+      { href: "/study-corner/battles", label: "1v1 & Group PYQ Battles" },
+      { href: "/study-corner/leagues", label: "Weekly Accuracy League" },
     ],
   },
   {

@@ -152,6 +152,10 @@ export function ChapterWorkspace({
     hasInitialTrigger ? "practice" : "dashboard"
   );
 
+  const [trickDraft, setTrickDraft] = useState("");
+  const [tricksByQ, setTricksByQ] = useState<Record<string, Array<{ id: string; text: string; votes: number }>>>(() => {
+    try { return JSON.parse(localStorage.getItem("vajra_30s_tricks_v1") || "{}"); } catch { return {}; }
+  });
   const [langMode, setLangMode] = useState<"en" | "hi">("en");
   const [hiCache, setHiCache] = useState<Record<string, { q: string; h: string }>>({});
   const [translatingHi, setTranslatingHi] = useState(false);
@@ -1434,6 +1438,23 @@ export function ChapterWorkspace({
                     </span>
                   </p>
                   <KaTeXRenderer text={currentQ.solution_latex} />
+                
+              <div className="mt-4 rounded-2xl border border-slate-800/90 bg-[#090e1c] p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-amber-300">30-Second Peer Tricks ({(tricksByQ[currentQ.id] || []).length})</span>
+                  <span className="text-[11px] text-slate-400">Share fast exam shortcuts</span>
+                </div>
+                <div className="flex gap-2">
+                  <input type="text" value={trickDraft} onChange={(e) => setTrickDraft(e.target.value)} placeholder="Write a crisp 30s shortcut or formula observation..." className="flex-1 rounded-xl border border-slate-800 bg-[#0b1122] px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-400" />
+                  <button type="button" onClick={() => { if (!trickDraft.trim()) return; const list = [{ id: String(Date.now()), text: trickDraft.trim(), votes: 1 }, ...(tricksByQ[currentQ.id] || [])]; const next = { ...tricksByQ, [currentQ.id]: list }; setTricksByQ(next); setTrickDraft(""); try { localStorage.setItem("vajra_30s_tricks_v1", JSON.stringify(next)); } catch {} }} className="rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950">Post Trick</button>
+                </div>
+                {(tricksByQ[currentQ.id] || []).map((tr) => (
+                  <div key={tr.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-[#0b1122] px-3 py-2 text-xs">
+                    <span className="text-slate-200">{tr.text}</span>
+                    <button type="button" onClick={() => { const list = (tricksByQ[currentQ.id] || []).map((x) => x.id === tr.id ? { ...x, votes: x.votes + 1 } : x); const next = { ...tricksByQ, [currentQ.id]: list }; setTricksByQ(next); try { localStorage.setItem("vajra_30s_tricks_v1", JSON.stringify(next)); } catch {} }} className="shrink-0 rounded-lg bg-slate-800 px-2 py-1 font-mono text-[11px] text-amber-300">^ {tr.votes}</button>
+                  </div>
+                ))}
+              </div>
                 </div>
               )}
             </div>
