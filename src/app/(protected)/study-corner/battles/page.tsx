@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckCircle2, Flame, Swords, Trophy, Users } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Swords, Trophy, Users } from "lucide-react";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
 import { playVajraChime } from "@/lib/vajra/soundEngine";
 

@@ -1,7 +1,7 @@
 // ===== [SECTION: AUTH / AuthScreen] =====
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Eye,
@@ -12,7 +12,6 @@ import {
   Search,
   ChevronDown,
   ArrowRight,
-  Sparkles,
 } from "lucide-react";
 import { VajraLogo } from "@/components/ui/VajraLogo";
 import { COACHING_INSTITUTES } from "@/config/institutes.config";
@@ -36,17 +35,6 @@ function getPasswordStrength(pw: string): { score: number; label: string; color:
   return { score: 4, label: "Very Strong", color: "bg-emerald-400" };
 }
 
-async function generateNoncePair(): Promise<{ rawNonce: string; hashedNonce: string }> {
-  const bytes = new Uint8Array(24);
-  crypto.getRandomValues(bytes);
-  const rawNonce = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  const encoder = new TextEncoder();
-  const hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(rawNonce));
-  const hashedNonce = Array.from(new Uint8Array(hashBuffer), (b) =>
-    b.toString(16).padStart(2, "0")
-  ).join("");
-  return { rawNonce, hashedNonce };
-}
 
 interface GoogleButtonProps {
   mode: "login" | "signup";

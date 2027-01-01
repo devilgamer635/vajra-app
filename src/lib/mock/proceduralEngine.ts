@@ -697,6 +697,7 @@ const MATHS_FACTORIES: DraftFactory[] = [
     const b1 = randInt(-4, 5) || 3;
     const b2 = randInt(-4, 5) || 2;
     const b3 = randInt(-3, 4) || -2;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const dot = a1 * b1 + a2 * b2 + a3 * b3;
     const fmtVec = (x: number, y: number, z: number) =>
       `${x}\\hat{i} ${y >= 0 ? "+" : "-"} ${Math.abs(y)}\\hat{j} ${z >= 0 ? "+" : "-"} ${Math.abs(z)}\\hat{k}`;
@@ -716,6 +717,7 @@ const MATHS_FACTORIES: DraftFactory[] = [
     const a1 = randInt(1, 5);
     const b2 = randInt(1, 5);
     const a3 = randInt(1, 4);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const c = a1 * lam + a3 * a3;
     // vec a = a1 i + (-b2) j + a3 k, vec b = lam i + x j + a3 k -> perpendicular if a1*lam - b2*x + a3^2 = 0
     // Choose x first so c is exact integer:
@@ -776,6 +778,7 @@ const MATHS_FACTORIES: DraftFactory[] = [
     const targetDot = projAns * magB;
     const p2 = randInt(1, 4);
     const p3 = randInt(1, 3);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const rem = targetDot - p2 * b2 - p3 * b3;
     // Adjust using b1 = 1 or scale cleanly: use [1,2,2,3] or [1,4,8,9] so b1=1 always gives integer p1!
     const [ub1, ub2, ub3, umag] = pick([[1, 2, 2, 3], [1, 4, 8, 9]]);
@@ -871,6 +874,7 @@ const MATHS_FACTORIES: DraftFactory[] = [
     // Coplanarity of vectors: [a, b, c] = 0
     const p = randInt(2, 6);
     const q = randInt(2, 5);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const lamAns = p + q;
     // u = i + j + k, v = p i + q j + lam k? Better: det [[1, 1, 1], [1, 2, 3], [p, q, lam]] = 0
     // Expand: 1*(2*lam - 3*q) - 1*(lam - 3*p) + 1*(q - 2*p) = lam + p - 2*q = 0 => lam = 2*q - p

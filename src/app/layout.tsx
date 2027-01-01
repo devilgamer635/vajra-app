@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-page-custom-font */
 // ===== [SECTION: APP / root_layout] =====
 import type { Metadata, Viewport } from "next";
 import "katex/dist/katex.min.css";
