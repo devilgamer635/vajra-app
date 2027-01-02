@@ -159,6 +159,26 @@ export async function POST(req: NextRequest) {
     if (action === "complete") {
       const durationMin = Math.max(15, Math.min(90, Math.round(Number(body.durationMin || 25))));
       const squadCount = Math.max(1, Math.round(Number(body.squadCount || 1)));
+      // Sync Co-Study focus minutes into user_stats so Home Dashboard Focused counter stays accurate
+      try {
+        const { data: curSt } = await admin
+          .from("user_stats")
+          .select("time_spent_minutes")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (curSt) {
+          await admin
+            .from("user_stats")
+            .update({ time_spent_minutes: Number(curSt.time_spent_minutes ?? 0) + durationMin })
+            .eq("user_id", user.id);
+        } else {
+          await admin.from("user_stats").insert({
+            user_id: user.id,
+            time_spent_minutes: durationMin,
+          });
+        }
+      } catch {}
+
       const baseGems = durationMin >= 50 ? 25 : durationMin >= 25 ? 15 : 10;
       const squadBonus = squadCount >= 2 ? 5 : 0;
       const slotBucket = Math.floor(Date.now() / (15 * 60 * 1000));

@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { creditVajraGems } from "@/lib/gems/engine";
 import { GEMS_CONFIG } from "@/config/gems.config";
 import { packStoreMetadata, parseStoreMetadata } from "@/config/store.config";
-import { HomeDashboard, type RecentMockItem } from "@/components/home/HomeDashboard";
+import { HomeDashboard, type HomeLiveMeta, type RecentMockItem } from "@/components/home/HomeDashboard";
 import type { GemCreditEventDetail } from "@/components/layout/GemBurstOverlay";
 import type { Profile, UserStats } from "@/types/database.types";
 
@@ -138,6 +138,68 @@ export default async function HomePage() {
     questionCount: Number(m.question_count) || 0,
   }));
 
+  // Fetch live cross-app meta: cosmetics, global rank & today's Daily 5 status
+  const istDate = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
+  const [{ data: authUserRes }, { data: allProfiles }, { data: allStats }, { data: daily5Row }] =
+    await Promise.all([
+      admin.auth.admin.getUserById(user.id),
+      admin.from("profiles").select("id, vajra_gems_balance, lifetime_gems, daily_streak").limit(500),
+      admin.from("user_stats").select("user_id, chapters_mastered, tests_given, total_attempted, total_correct").limit(500),
+      admin
+        .from("vajra_chat_messages")
+        .select("text")
+        .eq("channel_id", `__meta_daily5_${istDate}`)
+        .eq("sender_vajra_id", user.id)
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+  const userMeta = (authUserRes?.user?.user_metadata || user.user_metadata || {}) as Record<string, unknown>;
+  const storeState = parseStoreMetadata(userMeta.vajra_store);
+  const avatarUrl =
+    (typeof userMeta.vajra_avatar === "string" && userMeta.vajra_avatar) ||
+    (typeof userMeta.avatar_url === "string" && userMeta.avatar_url) ||
+    "";
+
+  const stMap = new Map<string, { cm: number; tg: number; ta: number; tc: number }>();
+  for (const s of allStats ?? []) {
+    stMap.set(s.user_id, {
+      cm: Number(s.chapters_mastered ?? 0),
+      tg: Number(s.tests_given ?? 0),
+      ta: Number(s.total_attempted ?? 0),
+      tc: Number(s.total_correct ?? 0),
+    });
+  }
+  const ranked = (allProfiles ?? [])
+    .map((p) => {
+      const st = stMap.get(p.id) || { cm: 0, tg: 0, ta: 0, tc: 0 };
+      const lg = Math.max(Number(p.vajra_gems_balance ?? 0), Number(p.lifetime_gems ?? 0));
+      const acc = st.ta > 0 ? Math.round((st.tc / st.ta) * 100) : 0;
+      const pts = lg * 2 + st.tc * 12 + Number(p.daily_streak ?? 0) * 30 + st.cm * 45 + st.tg * 40 + (st.ta >= 5 ? acc * 2 : 0);
+      return { id: p.id, pts };
+    })
+    .sort((a, b) => b.pts - a.pts);
+
+  const rankIdx = ranked.findIndex((x) => x.id === user.id);
+  let daily5Score: number | null = null;
+  if (daily5Row?.text) {
+    try {
+      const parsed = JSON.parse(String(daily5Row.text)) as { score?: number };
+      if (typeof parsed.score === "number") daily5Score = parsed.score;
+    } catch {}
+  }
+
+  const liveMeta: HomeLiveMeta = {
+    avatarUrl,
+    equippedFrame: storeState.equippedFrame,
+    equippedTitle: storeState.equippedTitle,
+    streakFreezes: storeState.streakFreezes,
+    globalRank: rankIdx >= 0 ? rankIdx + 1 : ranked.length + 1,
+    totalScholars: Math.max(1, ranked.length),
+    daily5Done: Boolean(daily5Row),
+    daily5Score,
+  };
+
   return (
     <HomeDashboard
       profile={profile}
@@ -145,6 +207,7 @@ export default async function HomePage() {
       todaySolvedCount={todaySolvedCount ?? 0}
       recentMocks={recentMocks}
       initialGemAward={initialGemAward}
+      liveMeta={liveMeta}
     />
   );
 }

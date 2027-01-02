@@ -344,6 +344,33 @@ export async function POST(req: NextRequest) {
       });
     } catch {}
 
+    // Sync Daily 5 attempts into user_stats so Home Dashboard PYQs Solved & Accuracy update live
+    try {
+      const attemptedNow = correct + wrong;
+      if (attemptedNow > 0) {
+        const { data: curSt } = await admin
+          .from("user_stats")
+          .select("total_attempted, total_correct")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (curSt) {
+          await admin
+            .from("user_stats")
+            .update({
+              total_attempted: Number(curSt.total_attempted ?? 0) + attemptedNow,
+              total_correct: Number(curSt.total_correct ?? 0) + correct,
+            })
+            .eq("user_id", user.id);
+        } else {
+          await admin.from("user_stats").insert({
+            user_id: user.id,
+            total_attempted: attemptedNow,
+            total_correct: correct,
+          });
+        }
+      }
+    } catch {}
+
     const baseReward = 25 + (correct === total && total > 0 ? 10 : 0);
     let gemRes = null;
     try {
