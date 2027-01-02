@@ -43,8 +43,6 @@ const KATEX_MACROS: Record<string, string> = {
   "\\Z": "\\mathbb{Z}",
 };
 
-// Repairs common JSON escape corruptions (\r -> carriage return in \right, \rho, \rightarrow)
-// and invalid \text{ ^\circ C } patterns before passing to KaTeX
 function sanitizeLatexExpr(expr: string): string {
   return expr
     .replace(/\r(?=ight|ho|ightarrow|angle)/g, "\\r")
@@ -102,11 +100,7 @@ function cleanPlainTextSegment(rawText: string): string {
     .replace(/\bL{3,}(?=\s|[.,;:!?)%$\u03bc\u03a9\u00b0]|(?:m\/s|cm|mm|km|kg|Hz|eV|MeV)\b|$)/g, "______");
 }
 
-function renderLatexSegment(
-  expr: string,
-  displayMode: boolean,
-  key: string | number
-) {
+function renderLatexSegment(expr: string, displayMode: boolean, key: string | number) {
   const cleaned = sanitizeLatexExpr(expr);
   if (!cleaned) return null;
 
@@ -130,7 +124,6 @@ function renderLatexSegment(
       );
     }
 
-    // Standard inline span so fractions like h/2pi expand naturally without tiny scrollbars
     return (
       <span
         key={key}
@@ -158,7 +151,7 @@ function renderMathOnly(raw: string, prefix: string): ReactNode[] {
   return parts.map((part, idx) => {
     if (!part) return null;
 
-    if (part.startsWith("$") && part.endsWith("$") && part.length > 4) {
+    if (part.startsWith("$$") && part.endsWith("$$") && part.length > 4) {
       return renderLatexSegment(part.slice(2, -2), true, `${prefix}-${idx}`);
     }
     if (part.startsWith("\\[") && part.endsWith("\\]") && part.length > 4) {
@@ -181,8 +174,7 @@ function renderMathOnly(raw: string, prefix: string): ReactNode[] {
   });
 }
 
-function renderMarkdownAndMath(raw: string, prefix: string): ReactNode[] {
-  // Split **bold**, `code`, and *italic* segments first so **math** renders bold without raw asterisks
+function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
   const mdRegex = /(\*\*[^\n*][\s\S]*?\*\*|`[^`\n]+`)/g;
   const segs = raw.split(mdRegex);
 
@@ -213,10 +205,6 @@ function renderMarkdownAndMath(raw: string, prefix: string): ReactNode[] {
   });
 }
 
-function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
-  return renderMarkdownAndMath(raw, prefix);
-}
-
 function splitTableRow(row: string): string[] {
   const trimmed = row.replace(/^\|/, "").replace(/\|$/, "");
   const cells: string[] = [];
@@ -244,7 +232,6 @@ type Block =
   | { type: "table"; headers: string[]; rows: string[][] };
 
 function parseBlocks(raw: string): Block[] {
-  // Only turn literal "\n" into newline when NOT followed by letters like \nabla, \nu, \neq
   const normalized = raw.replace(/\\n(?![a-zA-Z])/g, "\n");
   const lines = normalized.split(/\r?\n/);
   const blocks: Block[] = [];
@@ -297,7 +284,7 @@ export function KaTeXRenderer({ text, className = "" }: KaTeXRendererProps) {
 
   return (
     <KaTeXErrorBoundary fallbackText={text}>
-      <div className={`min-w-0 max-w-full space-y-2.5 leading-relaxed break-words ${className}`}>
+      <div className={`min-w-0 max-w-full space-y-2 leading-relaxed break-words ${className}`}>
         {blocks.map((block, bIdx) => {
           if (block.type === "table") {
             return (
@@ -335,7 +322,7 @@ export function KaTeXRenderer({ text, className = "" }: KaTeXRendererProps) {
           }
 
           return (
-            <div key={bIdx} className="min-w-0 break-words">
+            <div key={bIdx} className="min-w-0">
               {renderInlineNodes(block.value, `txt-${bIdx}`)}
             </div>
           );

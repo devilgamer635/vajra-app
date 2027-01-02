@@ -100,6 +100,7 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/daily-5", label: "VAJRA Daily 5" },
       { href: "/store", label: "VAJRA Gem Store" },
       { href: "/leaderboard", label: "Global Leaderboard" },
+      { href: "/share-card", label: "Share Weekly Card" },
       { href: "/study-corner/leagues", label: "Weekly Accuracy League" },
     ],
   },
