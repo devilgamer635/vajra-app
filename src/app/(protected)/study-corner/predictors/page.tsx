@@ -26,7 +26,7 @@ import {
 type ExamCurveKey = "jee-main" | "jee-advanced" | "bitsat" | "moderate" | "speed";
 type ShiftDifficulty = "tough" | "moderate" | "easy";
 type CategoryKey = "GEN" | "EWS" | "OBC" | "SC" | "ST";
-type BaselineYear = "2024" | "2025" | "2026";
+type BaselineYear = "2024" | "2025" | "2026" | "2027";
 type ModelId = "ensemble" | "empirical" | "logistic" | "normal" | "power";
 type TierFilter = "all" | "safe" | "target" | "reach";
 
@@ -136,15 +136,16 @@ const CATEGORY_CLOSING_MULT: Record<CategoryKey, number> = {
 
 // Shift difficulty & year drift in % of max marks (tapered smoothly to 0 at 0% and 100%)
 const SHIFT_CUTOFF_OFFSET: Record<ShiftDifficulty, number> = {
-  tough: -4.2,
+  tough: -5.8,
   moderate: 0,
-  easy: 4.2,
+  easy: 5.8,
 };
 
 const YEAR_CUTOFF_DRIFT: Record<BaselineYear, number> = {
-  "2024": -0.8,
-  "2025": 0,
-  "2026": 0.6,
+  "2024": -1.4,
+  "2025": -0.5,
+  "2026": 0.4,
+  "2027": 1.1,
 };
 
 const PREDICTOR_EXAMS: ExamPredictorSpec[] = [
@@ -152,8 +153,8 @@ const PREDICTOR_EXAMS: ExamPredictorSpec[] = [
     slug: "jee-main",
     name: "JEE Main",
     maxMarks: 300,
-    defaultMarks: 175,
-    totalCandidates: 1538468,
+    defaultMarks: 188,
+    totalCandidates: 1585000,
     curveKey: "jee-main",
     hasNegativeMarking: true,
     supportsCategory: true,
@@ -166,7 +167,7 @@ const PREDICTOR_EXAMS: ExamPredictorSpec[] = [
     name: "JEE Advanced",
     maxMarks: 360,
     defaultMarks: 145,
-    totalCandidates: 185000,
+    totalCandidates: 192000,
     curveKey: "jee-advanced",
     hasNegativeMarking: true,
     supportsCategory: true,
@@ -178,8 +179,8 @@ const PREDICTOR_EXAMS: ExamPredictorSpec[] = [
     slug: "bitsat",
     name: "BITSAT",
     maxMarks: 390,
-    defaultMarks: 265,
-    totalCandidates: 300000,
+    defaultMarks: 280,
+    totalCandidates: 325000,
     curveKey: "bitsat",
     hasNegativeMarking: true,
     supportsCategory: false,
@@ -237,7 +238,7 @@ const PREDICTOR_EXAMS: ExamPredictorSpec[] = [
     supportsCategory: false,
     supportsHomeState: false,
     supportsFemalePool: false,
-    counselingNote: "VIT Merit Rank & Fee Categories (Cat 1?5)",
+    counselingNote: "VIT Merit Rank & Fee Categories (Cat 1\u20135)",
   },
   {
     slug: "srmjeee",
@@ -369,84 +370,97 @@ const PREDICTOR_EXAMS: ExamPredictorSpec[] = [
     supportsFemalePool: false,
     counselingNote: "KIIT University Merit Counseling",
   },
+  {
+    slug: "gitam-gat",
+    name: "GITAM GAT",
+    maxMarks: 200,
+    defaultMarks: 132,
+    totalCandidates: 75000,
+    curveKey: "speed",
+    hasNegativeMarking: false,
+    supportsCategory: false,
+    supportsHomeState: false,
+    supportsFemalePool: false,
+    counselingNote: "GITAM Merit Rank & Scholarship Slabs (100% / 75% / 50% / 25% Tuition Waiver across Vizag, Hyderabad & Bengaluru)",
+  },
 ];
 
 // Calibrated historical score-% -> percentile knots (exact 100% -> 100.000%ile)
 const ANCHOR_CURVES: Record<ExamCurveKey, Array<[number, number]>> = {
   "jee-main": [
-    [0, 12.0],
-    [10, 54.0],
-    [16.7, 75.5],
-    [23.3, 85.5],
-    [30.0, 91.2],
-    [36.7, 94.5],
-    [43.3, 96.6],
-    [50.0, 97.85],
-    [58.33, 98.80],
-    [63.33, 99.18],
-    [66.67, 99.40],
-    [73.33, 99.70],
-    [80.0, 99.87],
-    [86.67, 99.95],
-    [93.33, 99.988],
-    [96.67, 99.997],
-    [98.33, 99.999],
+    [0, 10.5],
+    [10.0, 48.0],
+    [16.67, 68.5],
+    [23.33, 81.2],
+    [30.0, 88.8],
+    [36.0, 93.15],
+    [43.33, 96.05],
+    [50.0, 97.55],
+    [56.67, 98.48],
+    [62.67, 99.02],
+    [66.67, 99.32],
+    [73.33, 99.65],
+    [80.0, 99.85],
+    [86.67, 99.945],
+    [93.33, 99.986],
+    [96.67, 99.996],
+    [98.67, 99.999],
     [100.0, 100.0],
   ],
   "jee-advanced": [
-    [0, 2.0],
-    [12, 42.0],
-    [20, 72.0],
-    [28, 86.5],
-    [35, 93.2],
-    [40.3, 96.1],
-    [50, 98.5],
-    [60, 99.45],
-    [70, 99.84],
-    [80, 99.96],
-    [90, 99.994],
-    [96, 99.999],
-    [100, 100.0],
+    [0, 1.5],
+    [12.0, 38.0],
+    [20.0, 66.0],
+    [28.0, 83.5],
+    [33.3, 90.2],
+    [40.0, 95.2],
+    [46.0, 97.4],
+    [55.0, 98.95],
+    [65.0, 99.62],
+    [75.0, 99.88],
+    [85.0, 99.975],
+    [93.0, 99.996],
+    [100.0, 100.0],
   ],
   bitsat: [
     [0, 1.0],
-    [25, 38.0],
-    [40, 68.0],
-    [52, 84.0],
-    [62, 92.5],
-    [70, 96.4],
-    [77, 98.4],
-    [83, 99.35],
-    [89, 99.82],
-    [94, 99.96],
-    [98, 99.996],
-    [100, 100.0],
+    [25.0, 32.0],
+    [40.0, 61.0],
+    [52.0, 79.0],
+    [62.0, 89.2],
+    [68.0, 93.8],
+    [75.0, 97.2],
+    [81.0, 98.95],
+    [86.0, 99.62],
+    [91.0, 99.89],
+    [96.0, 99.985],
+    [100.0, 100.0],
   ],
   moderate: [
-    [0, 5.0],
-    [15, 48.0],
-    [28, 76.0],
-    [40, 89.5],
-    [52, 95.8],
-    [62, 98.3],
-    [72, 99.4],
-    [82, 99.84],
-    [90, 99.96],
-    [96, 99.995],
-    [100, 100.0],
+    [0, 4.0],
+    [15.0, 44.0],
+    [28.0, 72.5],
+    [40.0, 87.5],
+    [52.0, 94.8],
+    [62.0, 97.9],
+    [72.0, 99.25],
+    [82.0, 99.80],
+    [90.0, 99.95],
+    [96.0, 99.994],
+    [100.0, 100.0],
   ],
   speed: [
     [0, 1.0],
-    [25, 38.0],
-    [40, 66.0],
-    [52, 82.0],
-    [62, 91.5],
-    [70, 96.0],
-    [78, 98.4],
-    [86, 99.45],
-    [92, 99.85],
-    [97, 99.98],
-    [100, 100.0],
+    [25.0, 34.0],
+    [40.0, 62.0],
+    [52.0, 79.5],
+    [62.0, 89.8],
+    [70.0, 95.1],
+    [78.0, 98.0],
+    [86.0, 99.32],
+    [92.0, 99.82],
+    [97.0, 99.975],
+    [100.0, 100.0],
   ],
 };
 
@@ -455,11 +469,11 @@ const CURVE_PARAMS: Record<
   ExamCurveKey,
   { muLog: number; scaleLog: number; muNorm: number; sigmaNorm: number; gamma: number }
 > = {
-  "jee-main": { muLog: 16.0, scaleLog: 9.5, muNorm: 12.0, sigmaNorm: 20.5, gamma: 5.05 },
-  "jee-advanced": { muLog: 12.5, scaleLog: 8.6, muNorm: 10.5, sigmaNorm: 17.0, gamma: 6.1 },
-  bitsat: { muLog: 31.0, scaleLog: 11.2, muNorm: 30.0, sigmaNorm: 20.5, gamma: 3.15 },
-  moderate: { muLog: 20.0, scaleLog: 10.5, muNorm: 18.0, sigmaNorm: 21.0, gamma: 4.15 },
-  speed: { muLog: 32.0, scaleLog: 11.6, muNorm: 31.0, sigmaNorm: 21.0, gamma: 3.0 },
+  "jee-main": { muLog: 18.2, scaleLog: 9.8, muNorm: 14.5, sigmaNorm: 21.0, gamma: 4.75 },
+  "jee-advanced": { muLog: 14.0, scaleLog: 8.8, muNorm: 12.0, sigmaNorm: 17.8, gamma: 5.75 },
+  bitsat: { muLog: 33.5, scaleLog: 11.4, muNorm: 32.5, sigmaNorm: 20.8, gamma: 2.95 },
+  moderate: { muLog: 21.5, scaleLog: 10.6, muNorm: 19.5, sigmaNorm: 21.2, gamma: 4.0 },
+  speed: { muLog: 33.8, scaleLog: 11.8, muNorm: 32.5, sigmaNorm: 21.2, gamma: 2.9 },
 };
 
 const COLLEGE_DATABASE: CollegeCutoff[] = [
@@ -495,12 +509,12 @@ const COLLEGE_DATABASE: CollegeCutoff[] = [
   { id: "iitr-civil", examSlug: "jee-advanced", college: "IIT Roorkee", branch: "Civil Engineering", cutoffPct: 37.5, location: "Roorkee, UK", state: "Uttarakhand", supportsFemalePool: true },
 
   // BITSAT
-  { id: "bits-pilani-cse", examSlug: "bitsat", college: "BITS Pilani", branch: "B.E. Computer Science", cutoffPct: 84.0, location: "Pilani, RJ", state: "Rajasthan" },
-  { id: "bits-pilani-ece", examSlug: "bitsat", college: "BITS Pilani", branch: "B.E. Electronics & Comm.", cutoffPct: 76.5, location: "Pilani, RJ", state: "Rajasthan" },
-  { id: "bits-goa-cse", examSlug: "bitsat", college: "BITS Goa", branch: "B.E. Computer Science", cutoffPct: 76.0, location: "Goa", state: "Goa" },
-  { id: "bits-hyd-cse", examSlug: "bitsat", college: "BITS Hyderabad", branch: "B.E. Computer Science", cutoffPct: 74.0, location: "Hyderabad, TS", state: "Telangana" },
+  { id: "bits-pilani-cse", examSlug: "bitsat", college: "BITS Pilani", branch: "B.E. Computer Science", cutoffPct: 85.2, location: "Pilani, RJ", state: "Rajasthan" },
+  { id: "bits-pilani-ece", examSlug: "bitsat", college: "BITS Pilani", branch: "B.E. Electronics & Comm.", cutoffPct: 80.5, location: "Pilani, RJ", state: "Rajasthan" },
+  { id: "bits-goa-cse", examSlug: "bitsat", college: "BITS Goa", branch: "B.E. Computer Science", cutoffPct: 77.2, location: "Goa", state: "Goa" },
+  { id: "bits-hyd-cse", examSlug: "bitsat", college: "BITS Hyderabad", branch: "B.E. Computer Science", cutoffPct: 75.8, location: "Hyderabad, TS", state: "Telangana" },
   { id: "bits-goa-ece", examSlug: "bitsat", college: "BITS Goa", branch: "B.E. Electronics & Comm.", cutoffPct: 70.5, location: "Goa", state: "Goa" },
-  { id: "bits-hyd-msc", examSlug: "bitsat", college: "BITS Hyderabad", branch: "M.Sc. Economics Dual", cutoffPct: 62.0, location: "Hyderabad, TS", state: "Telangana" },
+  { id: "bits-hyd-msc", examSlug: "bitsat", college: "BITS Hyderabad", branch: "M.Sc. Economics Dual", cutoffPct: 67.2, location: "Hyderabad, TS", state: "Telangana" },
 
   // TG EAPCET
   { id: "jntuh-cse", examSlug: "tg-eapcet", college: "JNTUH College of Engg", branch: "Computer Science (CSE)", cutoffPct: 70.0, location: "Hyderabad", state: "Telangana", supportsHomeState: true, supportsFemalePool: true },
@@ -525,7 +539,7 @@ const COLLEGE_DATABASE: CollegeCutoff[] = [
   { id: "walchand-ece", examSlug: "mht-cet", college: "Walchand Sangli", branch: "Electronics & Comm.", cutoffPct: 64.0, location: "Sangli, MH", state: "Maharashtra", supportsHomeState: true, supportsFemalePool: true },
 
   // VITEEE / SRMJEEE / AEEE / MET / COMEDK / KCET / WBJEE / UGEE / KEAM / GUJCET / KIITEE
-  { id: "vit-v-cse", examSlug: "viteee", college: "VIT Vellore", branch: "CSE (Cat 1?2 Target)", cutoffPct: 76.0, location: "Vellore, TN", state: "Tamil Nadu" },
+  { id: "vit-v-cse", examSlug: "viteee", college: "VIT Vellore", branch: "CSE (Cat 1\u20132 Target)", cutoffPct: 76.0, location: "Vellore, TN", state: "Tamil Nadu" },
   { id: "vit-v-ece", examSlug: "viteee", college: "VIT Vellore", branch: "ECE / AI Track", cutoffPct: 66.0, location: "Vellore, TN", state: "Tamil Nadu" },
   { id: "vit-c-cse", examSlug: "viteee", college: "VIT Chennai", branch: "Computer Science (CSE)", cutoffPct: 64.0, location: "Chennai, TN", state: "Tamil Nadu" },
   { id: "srm-ktr-cse", examSlug: "srmjeee", college: "SRM Kattankulathur", branch: "CSE (Core)", cutoffPct: 72.0, location: "Chennai, TN", state: "Tamil Nadu" },
@@ -547,6 +561,10 @@ const COLLEGE_DATABASE: CollegeCutoff[] = [
   { id: "daiict-ict", examSlug: "gujcet", college: "DA-IICT Gandhinagar", branch: "ICT / MnC", cutoffPct: 82.0, location: "Gandhinagar, GJ", state: "Gujarat", supportsHomeState: true, supportsFemalePool: true },
   { id: "nirma-cse", examSlug: "gujcet", college: "Nirma University", branch: "Computer Science (CSE)", cutoffPct: 74.0, location: "Ahmedabad, GJ", state: "Gujarat", supportsHomeState: true, supportsFemalePool: true },
   { id: "kiit-cse", examSlug: "kiitee", college: "KIIT Bhubaneswar", branch: "Computer Science (CSE)", cutoffPct: 68.0, location: "Bhubaneswar, OD", state: "Odisha" },
+  { id: "gitam-vzg-cse", examSlug: "gitam-gat", college: "GITAM Visakhapatnam", branch: "CSE (Core / AI & ML)", cutoffPct: 68.0, location: "Visakhapatnam, AP", state: "Andhra Pradesh" },
+  { id: "gitam-hyd-cse", examSlug: "gitam-gat", college: "GITAM Hyderabad", branch: "Computer Science (CSE)", cutoffPct: 65.0, location: "Hyderabad, TS", state: "Telangana" },
+  { id: "gitam-blr-cse", examSlug: "gitam-gat", college: "GITAM Bengaluru", branch: "Computer Science (CSE)", cutoffPct: 60.0, location: "Bengaluru, KA", state: "Karnataka" },
+  { id: "gitam-hyd-ece", examSlug: "gitam-gat", college: "GITAM Hyderabad", branch: "Electronics & Comm. (ECE)", cutoffPct: 52.0, location: "Hyderabad, TS", state: "Telangana" },
 ];
 
 function clamp(v: number, min: number, max: number): number {
@@ -742,7 +760,7 @@ export default function MultiModelPredictorsPage() {
   const [marks, setMarks] = useState<number>(spec.defaultMarks);
   const [shift, setShift] = useState<ShiftDifficulty>("moderate");
   const [category, setCategory] = useState<CategoryKey>("GEN");
-  const [baselineYear, setBaselineYear] = useState<BaselineYear>("2026");
+  const [baselineYear, setBaselineYear] = useState<BaselineYear>("2027");
   const [activeModel, setActiveModel] = useState<ModelId>("ensemble");
   const [homeStateQuota, setHomeStateQuota] = useState<boolean>(false);
   const [selectedHomeState, setSelectedHomeState] = useState<string>(HOME_STATES[0]);
@@ -1112,7 +1130,7 @@ export default function MultiModelPredictorsPage() {
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-400">
-            High-precision score-to-percentile, CRL + Category rank, and quota-sensitive Safe / Target / Reach college predictor across 17 exams.
+            High-precision score-to-percentile, CRL + Category rank, and quota-sensitive Safe / Target / Reach college predictor across 18 exams (2024\u20132027 calibrated).
           </p>
         </div>
 
@@ -1129,7 +1147,7 @@ export default function MultiModelPredictorsPage() {
       <div className="flex items-start gap-2.5 rounded-2xl border border-white/10 bg-[#0b1324]/80 px-4 py-3 text-xs text-slate-300">
         <Info className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
         <p>
-          <strong className="text-white">{spec.name} Counseling Basis:</strong> {spec.counselingNote}. All 4 statistical models converge strictly at full score ({spec.maxMarks}/{spec.maxMarks} ? 100.00%ile / AIR 1) and adjust dynamically for shift difficulty and reservation rules.
+          <strong className="text-white">{spec.name} Counseling Basis:</strong> {spec.counselingNote}. All 4 statistical models converge strictly at full score ({spec.maxMarks}/{spec.maxMarks} \u2192 100.00%ile / AIR 1) and adjust dynamically for shift difficulty and reservation rules.
         </p>
       </div>
 
@@ -1191,7 +1209,8 @@ export default function MultiModelPredictorsPage() {
               >
                 <option value="2024" className="bg-[#070b14]">2024 Actual</option>
                 <option value="2025" className="bg-[#070b14]">2025 Actual</option>
-                <option value="2026" className="bg-[#070b14]">2026 Projected</option>
+                <option value="2026" className="bg-[#070b14]">2026 Actual</option>
+                <option value="2027" className="bg-[#070b14]">2027 Projected</option>
               </select>
             </div>
           </div>

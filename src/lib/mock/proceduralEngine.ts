@@ -697,7 +697,6 @@ const MATHS_FACTORIES: DraftFactory[] = [
     const b1 = randInt(-4, 5) || 3;
     const b2 = randInt(-4, 5) || 2;
     const b3 = randInt(-3, 4) || -2;
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const dot = a1 * b1 + a2 * b2 + a3 * b3;
     const fmtVec = (x: number, y: number, z: number) =>
       `${x}\\hat{i} ${y >= 0 ? "+" : "-"} ${Math.abs(y)}\\hat{j} ${z >= 0 ? "+" : "-"} ${Math.abs(z)}\\hat{k}`;
@@ -772,6 +771,7 @@ const MATHS_FACTORIES: DraftFactory[] = [
     const a1 = k * b1 + randInt(0, 2);
     const a2 = k * b2 - randInt(0, 2);
     const a3 = k * b3;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const dot = a1 * b1 + a2 * b2 + a3 * b3;
     // Choose a1,a2,a3 cleanly so dot is exact multiple of magB
     const projAns = randInt(2, 9);
