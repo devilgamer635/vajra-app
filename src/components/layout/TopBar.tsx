@@ -87,8 +87,16 @@ export function TopBar({
       });
     };
 
+    const balanceHandler = (e: Event) => {
+      const nb = (e as CustomEvent<{ newBalance?: number }>).detail?.newBalance;
+      if (typeof nb === "number") setDisplayGems(nb);
+    };
     window.addEventListener("VIRTUS:gem-credit", handler);
-    return () => window.removeEventListener("VIRTUS:gem-credit", handler);
+    window.addEventListener("VIRTUS:gem-balance", balanceHandler);
+    return () => {
+      window.removeEventListener("VIRTUS:gem-credit", handler);
+      window.removeEventListener("VIRTUS:gem-balance", balanceHandler);
+    };
   }, []);
 
   return (

@@ -51,7 +51,7 @@ function sanitizeLatexExpr(expr: string): string {
     .replace(/\x08(?=eta|inom|ar|egin|matrix)/g, "\\b")
     .replace(/\t(?=heta|imes|au|an|ext|o|riangle)/g, "\\t")
     .replace(/\f(?=rac|orall)/g, "\\f")
-    .replace(/\\(cdot|times|pm|mp|approx|equiv|propto|leq|le|geq|ge|neq|to|rightarrow|Rightarrow)(?=[A-Za-z])/g, "\\$1 ")
+    .replace(/\\(cdot(?!(?:s|p)\b)|times|approx|equiv|propto|neq)(?=[A-Za-z])/g, "\\$1 ")
     .replace(/\\vec([A-Za-z])(?![A-Za-z])/g, "\\vec{$1}")
     .replace(/\\hat([A-Za-z])(?![A-Za-z])/g, "\\hat{$1}")
     .replace(/\\frac\{([^{}]+)\}([A-Za-z0-9])(?![A-Za-z0-9{])/g, "\\frac{$1}{$2}")

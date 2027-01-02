@@ -35,10 +35,7 @@ export function repairRawLatex(raw: string): string {
     .trim();
 
   // Repair glued LaTeX commands (e.g. \cdotm -> \cdot m, \vecF -> \vec{F}, \frack -> \frac{k})
-  s = s.replace(
-    /\\(cdot|times|pm|mp|approx|equiv|propto|leq|le|geq|ge|neq|to|rightarrow|Rightarrow|leftarrow|leftrightarrow|in|subset|cup|cap)(?=[A-Za-z])/g,
-    "\\$1 "
-  );
+  s = s.replace(/\\(cdot(?!(?:s|p)\b)|times|approx|equiv|propto|neq)(?=[A-Za-z])/g, "\\$1 ");
   s = s.replace(/\\vec([A-Za-z])(?![A-Za-z])/g, "\\vec{$1}");
   s = s.replace(/\\hat([A-Za-z])(?![A-Za-z])/g, "\\hat{$1}");
   s = s.replace(/\\bar([A-Za-z])(?![A-Za-z])/g, "\\bar{$1}");

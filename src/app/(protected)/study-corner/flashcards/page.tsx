@@ -802,7 +802,7 @@ export default function FlashcardsVaultPage() {
                           <ul className="space-y-1 text-xs sm:text-sm text-slate-200">
                             {currentCard.key_points.map((pt, pIdx) => (
                               <li key={pIdx} className="leading-snug">
-                                {"\u2022"} <KaTeXRenderer text={toSmartMath(pt, false)} />
+                                <span className="inline-flex items-start gap-1.5"><span className="shrink-0 text-sky-400">{"\u2022"}</span><span className="min-w-0"><KaTeXRenderer text={toSmartMath(pt, false)} /></span></span>
                               </li>
                             ))}
                           </ul>

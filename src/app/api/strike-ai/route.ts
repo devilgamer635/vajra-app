@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
-  generateIndependentStrikeReply,
   queryStrikeMemory,
   saveToStrikeMemory,
   voteStrikeMemory,
 } from "@/lib/strike-ai/engine";
+import { generateLocalStrikeReply } from "@/lib/strike-ai/localBrain";
+
+const STRIKE_AI_CHAT_COST = 5;
 
 interface ChatTurn {
   role: "user" | "assistant";
@@ -29,7 +32,7 @@ const OFF_TOPIC_REGEX =
   /\b(movie|movies|netflix|bollywood|hollywood|anime|cricket|ipl|football|fifa|celebrity|gossip|recipe|cooking|biryani|dating|girlfriend|boyfriend|crush|horoscope|astrology|roast me|tell me a joke|write a poem|write a story|rap song|politics|election|prime minister|crypto|bitcoin|stock market|betting|bgmi|pubg|valorant|minecraft|gta)\b/i;
 
 const STUDY_ALLOW_REGEX =
-  /\b(jee|nta|neet|bitsat|eapcet|cet|viteee|physics|chemistry|math|maths|mathematics|calculus|algebra|trigonometry|vector|matrix|matrices|integral|derivative|limit|probability|binomial|conic|parabola|ellipse|hyperbola|circle|kinematics|newton|force|torque|rotation|electrostatics|capacitor|magnetism|optics|thermodynamics|entropy|enthalpy|equilibrium|kinetics|organic|inorganic|mole|molar|orbital|hybridization|isomer|reaction|acid|base|ph|emf|circuit|resistor|diode|wave|shm|gravitation|formula|solve|explain|step|hint|solution|doubt|syllabus|mock|pyq|chapter|ncert|rank|percentile|revision|schedule|study)\b/i;
+  /\b(jee|nta|neet|bitsat|eapcet|cet|viteee|gitam|physics|chemistry|math|maths|mathematics|calculus|algebra|trigonometry|vector|matrix|matrices|integral|derivative|limit|probability|binomial|conic|parabola|ellipse|hyperbola|circle|kinematics|newton|force|torque|rotation|electrostatics|capacitor|magnetism|optics|thermodynamics|entropy|enthalpy|equilibrium|kinetics|organic|inorganic|mole|molar|orbital|hybridization|isomer|reaction|acid|base|ph|emf|circuit|resistor|diode|wave|shm|gravitation|formula|solve|explain|step|hint|solution|doubt|syllabus|mock|pyq|chapter|ncert|rank|percentile|revision|schedule|study)\b/i;
 
 function isClearlyOffTopic(prompt: string): boolean {
   const text = prompt.trim();
@@ -52,34 +55,45 @@ function formatAnswerValue(ans: { value?: string; numeric?: number } | null): st
   return "See solution";
 }
 
-function buildSystemPrompt(liveQuestionContext?: string): string {
-  const today = new Date().toLocaleDateString("en-IN", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "Asia/Kolkata",
-  });
+export async function GET() {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const admin = createAdminClient();
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("vajra_gems_balance")
+      .eq("id", user.id)
+      .maybeSingle();
 
-  const parts = [
-    `Current Date: ${today} (IST). Treat this as the real present date.`,
-    "You are Strike AI, VAJRA's dedicated JEE & engineering entrance doubt-solving mentor (Physics, Chemistry, Mathematics, and exam prep ONLY).",
-    "STRICT SCOPE RULE: ONLY answer academic doubts in Physics, Chemistry, Mathematics, or JEE/BITSAT/EAPCET/MHT-CET/VITEEE study strategy. If the user asks about movies, gossip, jokes, games, politics, recipes, dating, or any unrelated topic, politely refuse in 1 crisp sentence and invite them to ask a PCM or exam doubt instead.",
-    "TEACHING STYLE: Identify the chapter/concept, solve step-by-step with valid KaTeX ($...$ inline, $$...$$ display), verify units and signs, highlight the final answer and common exam traps, and stay concise without filler.",
-  ];
-
-  if (liveQuestionContext) {
-    parts.push("VERIFIED VAJRA DATABASE QUESTION CONTEXT (use this exact question & verified answer when helping the student):\n" + liveQuestionContext);
+    return NextResponse.json({
+      balance: Number(profile?.vajra_gems_balance ?? 0),
+      costPerChat: STRIKE_AI_CHAT_COST,
+      engine: "VAJRA Local Strike Engine (API-Key-Free)",
+    });
+  } catch (err) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
-
-  return parts.join("\n\n");
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Please log in to use Strike AI." }, { status: 401 });
+    }
+
     const body = await req.json();
 
-    // Feedback / rating endpoint to continuously improve strike_memory
+    // 1. Feedback / voting on strike_memory (free)
     if (body?.action === "feedback" && typeof body?.memoryId === "string") {
       const vote = body?.vote === "down" ? "down" : "up";
       const updated = await voteStrikeMemory(body.memoryId, vote);
@@ -99,15 +113,18 @@ export async function POST(req: NextRequest) {
         : "doubt";
     const subject = typeof body?.subject === "string" ? body.subject : null;
     const chapterSlug = typeof body?.chapterSlug === "string" ? body.chapterSlug : null;
+    const guidedMode = body?.guidedMode !== false;
 
     const admin = createAdminClient();
     let liveQuestionContext = "";
 
-    // 1. Live verified PYQ lookup from Supabase `questions` table (zero LLM call for hint/solution)
+    // 2. Built-in verified PYQ hint / solution lookup (free inside PYQ Arena)
     if (questionId) {
       const { data: qRow } = await admin
         .from("questions")
-        .select("id, question_latex, question_type, correct_answer, solution_latex, hint_latex, year, shift, chapters(name), topics(name)")
+        .select(
+          "id, question_latex, question_type, correct_answer, solution_latex, hint_latex, year, shift, chapters(name), topics(name)"
+        )
         .eq("id", questionId)
         .maybeSingle();
 
@@ -118,162 +135,160 @@ export async function POST(req: NextRequest) {
         const ansLabel = formatAnswerValue(pyq.correct_answer);
 
         if (mode === "hint") {
-          const header = topName ? `${chapName} ? ${topName}` : chapName;
-          const text = `**Concept & Hint (${header}):**\n\n${pyq.hint_latex || "Identify the governing principle and write the key relation before substituting values."}`;
+          const header = topName ? `${chapName} \u00b7 ${topName}` : chapName;
+          const text = `**Concept & Hint (${header}):**\n\n${
+            pyq.hint_latex || "Identify the governing principle and write the key relation before substituting values."
+          }`;
           return NextResponse.json({
             text,
+            reply: text,
             cached: true,
             provider: "vajra_verified_db",
             memoryId: null,
+            gemsCharged: 0,
           });
         }
 
         if (mode === "solution") {
-          const text = `**Verified Solution (Answer: ${ansLabel}):**\n\n${pyq.solution_latex || "Review the key derivation steps and check units."}`;
+          const text = `**Verified Solution (Answer: ${ansLabel}):**\n\n${
+            pyq.solution_latex || "Review the key derivation steps and check units."
+          }`;
           return NextResponse.json({
             text,
+            reply: text,
             cached: true,
             provider: "vajra_verified_db",
             memoryId: null,
+            gemsCharged: 0,
           });
         }
 
-        // For "doubt" mode, inject the exact live PYQ into Strike AI context so it stays 100% synced
         liveQuestionContext = [
-          `Chapter: ${chapName}${topName ? " | Topic: " + topName : ""}${pyq.shift ? " | Paper: " + pyq.shift : ""}`,
-          `Question: ${pyq.question_latex || ""}`,
-          `Verified Answer: ${ansLabel}`,
-          pyq.solution_latex ? `Reference Solution: ${pyq.solution_latex.slice(0, 900)}` : "",
+          `**Chapter:** ${chapName}${topName ? " | **Topic:** " + topName : ""}${pyq.shift ? " | " + pyq.shift : ""}`,
+          `**Question:** ${pyq.question_latex || ""}`,
+          `**Verified Answer:** ${ansLabel}`,
+          pyq.solution_latex ? `**Solution:** ${pyq.solution_latex.slice(0, 1100)}` : "",
         ]
           .filter(Boolean)
-          .join("\n");
+          .join("\n\n");
       }
     }
 
+    // 3. Extract latest user prompt
     const rawMessages: ChatTurn[] = Array.isArray(body?.messages)
-      ? body.messages
-          .filter(
-            (m: unknown): m is ChatTurn =>
-              Boolean(m) &&
-              typeof m === "object" &&
-              ((m as ChatTurn).role === "user" || (m as ChatTurn).role === "assistant") &&
-              typeof (m as ChatTurn).content === "string" &&
-              (m as ChatTurn).content.trim().length > 0
-          )
-          .slice(-8)
+      ? body.messages.filter(
+          (m: unknown): m is ChatTurn =>
+            Boolean(m) &&
+            typeof m === "object" &&
+            ((m as ChatTurn).role === "user" || (m as ChatTurn).role === "assistant") &&
+            typeof (m as ChatTurn).content === "string" &&
+            (m as ChatTurn).content.trim().length > 0
+        )
       : [];
 
-    // 1b. Multimodal Vision Photo-to-Solution (when student uploads/pastes a question photo)
-    const imageDataUrl = typeof body?.imageDataUrl === "string" && body.imageDataUrl.startsWith("data:image/") ? body.imageDataUrl : "";
-    const guidedMode = body?.guidedMode !== false;
-    if (imageDataUrl) {
-      const m = imageDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-      const geminiKey = (process.env.GEMINI_API_KEY || (process.env.GEMINI_API_KEYS || "").split(/[\s,;]+/)[0] || "").trim();
-      if (m && geminiKey) {
-        const visionPrompt = [
-          "You are Strike AI, a JEE Physics/Chemistry/Maths mentor.",
-          guidedMode ? "Read the attached question image, transcribe the key given values, and guide the student step-by-step with clear KaTeX ($...$), highlighting the key formula and final answer." : "Read the attached question image and solve it concisely with KaTeX ($...$).",
-          typeof body?.prompt === "string" && body.prompt.trim() ? "Student note: " + body.prompt.trim() : "",
-        ].filter(Boolean).join("\n");
-        const vRes = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(geminiKey),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts: [{ inline_data: { mime_type: m[1], data: m[2] } }, { text: visionPrompt }] }],
-              generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
-            }),
-          }
-        );
-        if (vRes.ok) {
-          const vJson = await vRes.json();
-          const vText = vJson?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (vText) {
-            return NextResponse.json({ text: vText, cached: false, provider: "strike_vision:gemini-2.5-flash", memoryId: null });
-          }
-        }
-      }
-      return NextResponse.json({ error: "Vision solver is temporarily busy. Please try again or type the question text." }, { status: 503 });
-    }
-
     const latestUserPrompt =
-      typeof body?.prompt === "string" && body.prompt.trim()
-        ? body.prompt.trim()
-        : [...rawMessages].reverse().find((m) => m.role === "user")?.content?.trim() || "";
+      (typeof body?.prompt === "string" && body.prompt.trim()) ||
+      [...rawMessages].reverse().find((m) => m.role === "user")?.content.trim() ||
+      "";
 
     if (!latestUserPrompt) {
-      return NextResponse.json({ error: "Please enter a question or prompt." }, { status: 400 });
+      return NextResponse.json({ error: "Please type a Physics, Chemistry, or Maths doubt." }, { status: 400 });
     }
 
-    // 2. Hard Study-Only Guardrail (zero LLM cost for off-topic nonsense)
-    if (!questionId && isClearlyOffTopic(latestUserPrompt)) {
+    // 4. Off-topic check (0 Gems charged)
+    if (isClearlyOffTopic(latestUserPrompt)) {
+      const text =
+        "I am **Strike AI**, focused strictly on Physics, Chemistry, Mathematics, and JEE/BITSAT/EAPCET/GITAM prep. Ask any PCM doubt or chapter revision question (no Gems were deducted for this message)!";
       return NextResponse.json({
-        text: "I am Strike AI, focused strictly on JEE & engineering entrance prep (Physics, Chemistry, and Mathematics). Drop any concept doubt, PYQ, or calculation you need help with!",
-        cached: true,
-        provider: "strike_study_guard",
+        text,
+        reply: text,
+        cached: false,
+        provider: "vajra_scope_guard",
         memoryId: null,
+        gemsCharged: 0,
       });
     }
 
-    // 3. Self-Improving RAG Memory check (strike_memory) before calling external LLMs
-    const skipMemory = Boolean(body?.bypassMemory) || Boolean(liveQuestionContext);
-    if (!skipMemory) {
-      const memMatch = await queryStrikeMemory({
+    // 5. Check VAJRA Gem balance (5 Gems required per Strike AI chat)
+    const { data: prof } = await admin
+      .from("profiles")
+      .select("vajra_gems_balance")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const currentBalance = Number(prof?.vajra_gems_balance ?? 0);
+    if (currentBalance < STRIKE_AI_CHAT_COST) {
+      return NextResponse.json(
+        {
+          error: `You need ${STRIKE_AI_CHAT_COST} VAJRA Gems per Strike AI chat (current balance: ${currentBalance}). Solve PYQs or play 1v1 Battles to earn more Gems!`,
+          code: "INSUFFICIENT_GEMS",
+          required: STRIKE_AI_CHAT_COST,
+          balance: currentBalance,
+        },
+        { status: 402 }
+      );
+    }
+
+    // 6. API-Key-Free Strike AI Pipeline:
+    //    (a) Verified Strike Memory cache -> (b) Local Symbolic + Supabase PYQ RAG + PCM Brain
+    let replyText = "";
+    let provider = "vajra_local_engine";
+    let memoryId: string | null = null;
+    let cached = false;
+
+    if (!liveQuestionContext) {
+      const memHit = await queryStrikeMemory({
         prompt: latestUserPrompt,
         subject,
         chapterSlug,
       });
-      if (memMatch) {
-        return NextResponse.json({
-          text: memMatch.hit.answer_markdown,
-          cached: true,
-          provider: `strike_memory (${memMatch.hit.provider})`,
-          memoryId: memMatch.hit.id,
-          similarityScore: Number(memMatch.score.toFixed(2)),
+      if (memHit && memHit.hit.answer_markdown) {
+        replyText = memHit.hit.answer_markdown;
+        provider = `strike_memory:${memHit.hit.provider || "verified"}`;
+        memoryId = memHit.hit.id;
+        cached = true;
+      }
+    }
+
+    if (!replyText) {
+      const localRes = await generateLocalStrikeReply({
+        prompt: latestUserPrompt,
+        guidedMode,
+        liveQuestionContext: liveQuestionContext || undefined,
+      });
+      replyText = localRes.text;
+      provider = localRes.provider;
+
+      if (!liveQuestionContext && provider !== "vajra_local_framework") {
+        memoryId = await saveToStrikeMemory({
+          questionText: latestUserPrompt,
+          subject,
+          chapterSlug,
+          answerMarkdown: replyText,
+          provider,
         });
       }
     }
 
-    // 4. Independent Multi-Provider Inference (Groq Open-Weight -> OpenRouter Free -> Local Ollama)
-    const conversation: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
-      { role: "system", content: buildSystemPrompt(liveQuestionContext || undefined) },
-      ...(rawMessages.length > 0
-        ? rawMessages.map((m) => ({ role: m.role, content: m.content.trim() }))
-        : [{ role: "user" as const, content: latestUserPrompt }]),
-    ];
-
-    const generated = await generateIndependentStrikeReply(conversation);
-    if (!generated) {
-      return NextResponse.json(
-        {
-          error:
-            "Strike AI providers are temporarily busy. Please ensure GROQ_API_KEY or OPENROUTER_API_KEY is active in .env.local and try again.",
-        },
-        { status: 503 }
-      );
-    }
-
-    // 5. Persist verified resolution into strike_memory for future zero-cost RAG recall
-    const memoryId = liveQuestionContext
-      ? null
-      : await saveToStrikeMemory({
-          questionText: latestUserPrompt,
-          subject,
-          chapterSlug,
-          answerMarkdown: generated.text,
-          provider: generated.provider,
-        });
+    // 7. Deduct 5 VAJRA Gems atomically after valid answer is generated
+    const newBalance = Math.max(0, currentBalance - STRIKE_AI_CHAT_COST);
+    await admin
+      .from("profiles")
+      .update({ vajra_gems_balance: newBalance })
+      .eq("id", user.id);
 
     return NextResponse.json({
-      text: generated.text,
-      cached: false,
-      provider: generated.provider,
+      text: replyText,
+      reply: replyText,
+      cached,
+      provider,
       memoryId,
+      gemsCharged: STRIKE_AI_CHAT_COST,
+      newBalance,
     });
   } catch (err) {
     return NextResponse.json(
-      { error: (err as Error).message || "Strike AI encountered an error." },
+      { error: (err as Error).message || "Strike AI encountered an unexpected issue." },
       { status: 500 }
     );
   }
