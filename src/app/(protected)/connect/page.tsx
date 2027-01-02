@@ -206,6 +206,10 @@ function ConnectWorkspace() {
   const [toast, setToast] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messagesBoxRef = useRef<HTMLDivElement | null>(null);
+  const isNearBottomRef = useRef(true);
+  const prevScrollKeyRef = useRef<string>("");
+  const [showJumpLatest, setShowJumpLatest] = useState(false);
   const chatImgInputRef = useRef<HTMLInputElement | null>(null);
 
   const showToast = useCallback((ok: boolean, msg: string) => {
@@ -243,7 +247,7 @@ function ConnectWorkspace() {
       if (document.visibilityState === "visible") {
         void fetchSocial(activeTarget?.channelId);
       }
-    }, 4500);
+    }, 6000);
     const clock = setInterval(() => setNowTick(Date.now()), 15000);
     return () => { clearInterval(poll); clearInterval(clock); };
   }, [fetchSocial, activeTarget?.channelId]);
@@ -260,8 +264,19 @@ function ConnectWorkspace() {
   }, [discussTitle, groups, activeTarget]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
+    const lastId = messages[messages.length - 1]?.id || "";
+    const chan = activeTarget?.channelId || "";
+    const key = `${chan}|${messages.length}|${lastId}`;
+    if (key === prevScrollKeyRef.current) return;
+    const switchedChannel = !prevScrollKeyRef.current.startsWith(chan + "|");
+    prevScrollKeyRef.current = key;
+    if (switchedChannel || isNearBottomRef.current) {
+      requestAnimationFrame(() => {
+        const box = messagesBoxRef.current;
+        if (box) box.scrollTop = box.scrollHeight;
+      });
+    }
+  }, [messages, activeTarget?.channelId]);
 
   // Live student search when Add Friend modal opens or query changes
   useEffect(() => {
@@ -491,17 +506,16 @@ function ConnectWorkspace() {
 
   return (
     <div className="mx-auto max-w-6xl vajra-page-enter">
-      <div className="grid h-[calc(100dvh-118px)] min-h-[580px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0b1122]/95 shadow-2xl md:grid-cols-[330px_1fr]">
+      <div className="grid h-[calc(100dvh-92px)] sm:h-[calc(100dvh-112px)] min-h-[460px] grid-cols-1 overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0b1122]/95 shadow-2xl md:grid-cols-[330px_1fr]">
         {/* LEFT SIDEBAR: Identity, Search, Requests, Friends & Groups */}
-        <aside className={`${activeTarget ? "hidden md:flex" : "flex"} flex-col border-r border-slate-800/90 bg-[#080d1c]`}>
+        <aside className={`${activeTarget ? "hidden md:flex" : "flex"} min-h-0 overflow-hidden flex-col border-r border-slate-800/90 bg-[#080d1c]`}>
           <div className="border-b border-slate-800/90 p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Link href="/study-corner/battles" className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2 py-1 text-[10px] font-bold text-amber-300 hover:bg-amber-500/20">Battle</Link>
                 <Link href="/home" className="rounded-lg border border-slate-800 bg-[#0b1122] p-1.5 text-slate-400 hover:text-white" title="Home">
                   <Home className="h-4 w-4" />
                 </Link>
-                <h1 className="font-display text-base font-bold text-white truncate">Connect</h1>
+                <h1 className="font-display text-base font-bold text-white">Connect</h1>
               </div>
               <div className="flex items-center gap-1.5">
                 <button
@@ -643,7 +657,7 @@ function ConnectWorkspace() {
         </aside>
 
         {/* RIGHT CHAT VIEWPORT */}
-        <section className={`${activeTarget ? "flex" : "hidden md:flex"} flex-col min-w-0 bg-[#070b17]`}>
+        <section className={`${activeTarget ? "flex" : "hidden md:flex"} relative min-h-0 overflow-hidden flex-col min-w-0 bg-[#070b17]`}>
           {!activeTarget ? (
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/30 bg-sky-500/10 text-sky-400">
@@ -724,7 +738,24 @@ function ConnectWorkspace() {
               </header>
 
               {/* Messages Feed */}
-              <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+              <div
+                ref={messagesBoxRef}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+                  const nearBottom = distFromBottom < 140;
+                  isNearBottomRef.current = nearBottom;
+                  setShowJumpLatest(!nearBottom && messages.length > 6);
+                }}
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 sm:px-4 py-4 space-y-3 virtus-scroll"
+              >
+                {messages.length > 10 && (
+                  <div className="flex justify-center pb-1">
+                    <span className="rounded-full border border-slate-800/80 bg-[#0b1122]/80 px-3 py-0.5 text-[10px] text-slate-400">
+                      Beginning of conversation · {messages.length} messages
+                    </span>
+                  </div>
+                )}
                 {messages.length === 0 ? (
                   <div className="flex h-full items-center justify-center text-xs text-slate-500">No messages yet. Say hi or drop a doubt image below!</div>
                 ) : messages.map((m, idx) => {
@@ -778,6 +809,20 @@ function ConnectWorkspace() {
                   );
                 })}
                 <div ref={bottomRef} />
+                {showJumpLatest && (
+                  <div className="sticky bottom-2 flex justify-end pointer-events-none">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const box = messagesBoxRef.current;
+                        if (box) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+                      }}
+                      className="pointer-events-auto rounded-full border border-sky-400/45 bg-[#0b1122]/95 px-3 py-1 text-[11px] font-bold text-sky-300 shadow-lg hover:bg-sky-500/20"
+                    >
+                      Jump to latest ↓
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Composer Area */}

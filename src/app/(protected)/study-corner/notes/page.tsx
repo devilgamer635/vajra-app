@@ -21,6 +21,7 @@ import {
   triggerCelebration,
 } from "@/lib/study-vault/client";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
+import { toSmartMath } from "@/lib/study-vault/mathFormat";
 import type {
   ProgressMap,
   StudyChapter,
@@ -28,25 +29,7 @@ import type {
   VaultSubject,
 } from "@/lib/study-vault/types";
 
-function cleanNoteText(raw: string): string {
-  if (!raw) return "";
-  return raw
-    .replace(/\uFFFD/g, "")
-    .replace(/([A-Za-z0-9])\s+\?\s+([A-Za-z0-9])/g, "$1 -> $2")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
-function toRenderableMath(raw: string, forceMath = false): string {
-  const cleaned = cleanNoteText(raw);
-  if (!cleaned) return "";
-  if (cleaned.includes("$")) return cleaned;
-  const hasLatexCmd = /\\(?:frac|sqrt|sum|int|alpha|beta|gamma|delta|Delta|theta|lambda|mu|pi|sigma|rho|omega|Omega|phi|psi|eta|epsilon|varepsilon|vec|hat|text|mathrm|cdot|times|pm|le|ge|neq|approx|infty|to|rightarrow|Rightarrow|binom|left|right|partial|overline|underline)/.test(cleaned);
-  if (forceMath || hasLatexCmd || /[_^]\{/.test(cleaned)) {
-    return "$" + cleaned + "$";
-  }
-  return cleaned;
-}
+const toRenderableMath = (raw: string, forceMath = false): string => toSmartMath(raw, forceMath);
 
 export default function ShortNotesMiniAppPage() {
   const [chapters, setChapters] = useState<StudyChapter[]>([]);

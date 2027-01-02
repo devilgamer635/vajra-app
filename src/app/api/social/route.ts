@@ -117,7 +117,7 @@ export async function GET(req: Request) {
         ? admin.from("vajra_chat_messages").select("text, created_at").eq("channel_id", `__meta_clear_${myVajraId}_${channelId}`).order("created_at", { ascending: false }).limit(1)
         : Promise.resolve({ data: [], error: null }),
       channelId
-        ? admin.from("vajra_chat_messages").select("*").eq("channel_id", channelId).order("created_at", { ascending: true }).limit(200)
+        ? admin.from("vajra_chat_messages").select("*").eq("channel_id", channelId).order("created_at", { ascending: false }).limit(500).then((r) => ({ ...r, data: (r.data ?? []).slice().reverse() }))
         : Promise.resolve({ data: [], error: null }),
     ]);
 

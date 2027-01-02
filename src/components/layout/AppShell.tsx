@@ -112,17 +112,17 @@ export function AppShell({ profile, children }: AppShellProps) {
       <GemBurstOverlay />
       {!activeExamLocked && <AppTourModal />}
 
-      <main className="flex-1 w-full mx-auto max-w-7xl px-3 sm:px-6 py-5 sm:py-7 safe-bottom">
+      <main className="flex-1 w-full mx-auto max-w-7xl px-2.5 sm:px-6 py-3.5 sm:py-6 safe-bottom">
         {children}
       </main>
       <CelebrationOverlay />
-      {!activeExamLocked && pathname !== "/study-corner/mastery" && (
+      {!activeExamLocked && pathname !== "/study-corner/mastery" && pathname !== "/connect" && pathname !== "/strike-ai" && (
         <>
           <button
             type="button"
             onClick={() => setScratchOpen(true)}
             title="Open Rough Scratchpad"
-            className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-[#0b1122]/95 px-3.5 py-2.5 text-xs font-bold text-sky-300 shadow-xl backdrop-blur hover:scale-105 hover:border-sky-400 transition"
+            className="fixed bottom-4 right-4 z-40 inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-[#0b1122]/95 px-3 py-2 text-xs font-bold text-sky-300 shadow-lg hover:scale-105 hover:border-sky-400 active:scale-95 transition-transform"
           >
             <PenTool className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Scratchpad</span>

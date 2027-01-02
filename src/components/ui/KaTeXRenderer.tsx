@@ -51,6 +51,10 @@ function sanitizeLatexExpr(expr: string): string {
     .replace(/\x08(?=eta|inom|ar|egin|matrix)/g, "\\b")
     .replace(/\t(?=heta|imes|au|an|ext|o|riangle)/g, "\\t")
     .replace(/\f(?=rac|orall)/g, "\\f")
+    .replace(/\\(cdot|times|pm|mp|approx|equiv|propto|leq|le|geq|ge|neq|to|rightarrow|Rightarrow)(?=[A-Za-z])/g, "\\$1 ")
+    .replace(/\\vec([A-Za-z])(?![A-Za-z])/g, "\\vec{$1}")
+    .replace(/\\hat([A-Za-z])(?![A-Za-z])/g, "\\hat{$1}")
+    .replace(/\\frac\{([^{}]+)\}([A-Za-z0-9])(?![A-Za-z0-9{])/g, "\\frac{$1}{$2}")
     .replace(/\\text\{\s*\^\\circ\s*([CFK]?)\s*\}/g, "^\\circ\\text{$1}")
     .replace(/\\text\{\s*[_\u2014\u2013\s-]*_{2,}[_\u2014\u2013\s-]*\s*\}/g, "\\underline{\\hspace{2.5em}}")
     .replace(/\bL{3,}(?=\s|\\|[^A-Za-z]|$)/g, "\\underline{\\hspace{2.5em}}")
@@ -84,6 +88,17 @@ function cleanPlainTextSegment(rawText: string): string {
     .replace(/\\infty\b/g, "\u221e")
     .replace(/\\degree\b/g, "\u00b0")
     .replace(/\\circ\b/g, "\u00b0")
+    .replace(/\\epsilon\b/g, "\u03b5")
+    .replace(/\\varepsilon\b/g, "\u03b5")
+    .replace(/\\sigma\b/g, "\u03c3")
+    .replace(/\\rho\b/g, "\u03c1")
+    .replace(/\\omega\b/g, "\u03c9")
+    .replace(/\\Delta\b/g, "\u0394")
+    .replace(/\\delta\b/g, "\u03b4")
+    .replace(/\\phi\b/g, "\u03c6")
+    .replace(/\\cdot\b/g, "\u00b7")
+    .replace(/\\rightarrow\b|\\to\b/g, "\u2192")
+    .replace(/\\Rightarrow\b/g, "\u21d2")
     .replace(/\bL{3,}(?=\s|[.,;:!?)%$\u03bc\u03a9\u00b0]|(?:m\/s|cm|mm|km|kg|Hz|eV|MeV)\b|$)/g, "______");
 }
 

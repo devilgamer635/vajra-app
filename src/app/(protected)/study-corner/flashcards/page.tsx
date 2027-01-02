@@ -26,6 +26,8 @@ import {
   saveChapterProgress,
   triggerCelebration,
 } from "@/lib/study-vault/client";
+import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
+import { toSmartMath } from "@/lib/study-vault/mathFormat";
 import type {
   ProgressMap,
   StudyChapter,
@@ -35,63 +37,6 @@ import type {
 
 type CardFilterMode = "all" | "important" | "bookmarked" | "review" | "mastered";
 
-function formatFormulaText(raw: string): string {
-  if (!raw) return "";
-  let s = raw;
-  s = s.replace(/\\text\{([^{}]*)\}/g, "$1");
-  s = s.replace(/\\mathrm\{([^{}]*)\}/g, "$1");
-  s = s.replace(/\\mathbf\{([^{}]*)\}/g, "$1");
-  s = s.replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)");
-  s = s.replace(/\\sqrt\{([^{}]*)\}/g, "\u221a($1)");
-  s = s.replace(/\^\\circ/g, "\u00b0");
-  const replacements: Array<[RegExp, string]> = [
-    [/\\pm\b/g, "\u00b1"],
-    [/\\mp\b/g, "\u2213"],
-    [/\\times\b/g, "\u00d7"],
-    [/\\cdot\b/g, "\u00b7"],
-    [/\\div\b/g, "\u00f7"],
-    [/\\leq\b/g, "\u2264"],
-    [/\\le\b/g, "\u2264"],
-    [/\\geq\b/g, "\u2265"],
-    [/\\ge\b/g, "\u2265"],
-    [/\\neq\b/g, "\u2260"],
-    [/\\approx\b/g, "\u2248"],
-    [/\\propto\b/g, "\u221d"],
-    [/\\infty\b/g, "\u221e"],
-    [/\\rightarrow\b/g, "\u2192"],
-    [/\\to\b/g, "\u2192"],
-    [/\\Rightarrow\b/g, "\u21d2"],
-    [/\\leftrightarrow\b/g, "\u2194"],
-    [/\\partial\b/g, "\u2202"],
-    [/\\sum\b/g, "\u2211"],
-    [/\\int\b/g, "\u222b"],
-    [/\\alpha\b/g, "\u03b1"],
-    [/\\beta\b/g, "\u03b2"],
-    [/\\gamma\b/g, "\u03b3"],
-    [/\\delta\b/g, "\u03b4"],
-    [/\\Delta\b/g, "\u0394"],
-    [/\\theta\b/g, "\u03b8"],
-    [/\\lambda\b/g, "\u03bb"],
-    [/\\mu\b/g, "\u03bc"],
-    [/\\pi\b/g, "\u03c0"],
-    [/\\sigma\b/g, "\u03c3"],
-    [/\\rho\b/g, "\u03c1"],
-    [/\\omega\b/g, "\u03c9"],
-    [/\\Omega\b/g, "\u03a9"],
-    [/\\phi\b/g, "\u03c6"],
-    [/\\psi\b/g, "\u03c8"],
-    [/\\eta\b/g, "\u03b7"],
-    [/\\varepsilon\b/g, "\u03b5"],
-    [/\\epsilon\b/g, "\u03b5"],
-  ];
-  for (const [pattern, target] of replacements) {
-    s = s.replace(pattern, target);
-  }
-  s = s.replace(/\\left|\\right/g, "");
-  s = s.replace(/\$/g, "");
-  s = s.replace(/\{([^{}]{1,20})\}/g, "$1");
-  return s.replace(/\s+/g, " ").trim();
-}
 
 function seededShuffle<T>(items: T[], seed: number): T[] {
   const arr = [...items];
@@ -773,7 +718,7 @@ export default function FlashcardsVaultPage() {
                   </div>
                   <p className="text-sm font-semibold text-white">{card.heading}</p>
                   <p className="text-xs text-slate-300 line-clamp-2">
-                    {formatFormulaText(card.front_content)}
+                    <KaTeXRenderer text={toSmartMath(card.front_content, false)} />
                   </p>
                 </button>
               ))}
@@ -823,12 +768,12 @@ export default function FlashcardsVaultPage() {
 
                   {!isFlipped ? (
                     <p className="text-sm sm:text-base leading-relaxed text-slate-200">
-                      {formatFormulaText(currentCard.front_content)}
+                      <KaTeXRenderer text={toSmartMath(currentCard.front_content, false)} />
                     </p>
                   ) : (
                     <div className="space-y-4">
                       <p className="text-sm sm:text-base leading-relaxed text-slate-100">
-                        {formatFormulaText(currentCard.back_content)}
+                        <KaTeXRenderer text={toSmartMath(currentCard.back_content, false)} />
                       </p>
 
                       {currentCard.formulas.length > 0 && (
@@ -842,7 +787,7 @@ export default function FlashcardsVaultPage() {
                                 {fm.label}
                               </p>
                               <p className="mt-1 font-mono text-xs sm:text-sm text-white break-words">
-                                {formatFormulaText(fm.latex)}
+                                <KaTeXRenderer text={toSmartMath(fm.latex, true)} />
                               </p>
                             </div>
                           ))}
@@ -857,7 +802,7 @@ export default function FlashcardsVaultPage() {
                           <ul className="space-y-1 text-xs sm:text-sm text-slate-200">
                             {currentCard.key_points.map((pt, pIdx) => (
                               <li key={pIdx} className="leading-snug">
-                                {"\u2022"} {formatFormulaText(pt)}
+                                {"\u2022"} <KaTeXRenderer text={toSmartMath(pt, false)} />
                               </li>
                             ))}
                           </ul>
@@ -869,7 +814,7 @@ export default function FlashcardsVaultPage() {
                           <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-rose-400" />
                           <div>
                             <span className="font-semibold text-rose-300">Exam Trap: </span>
-                            {formatFormulaText(currentCard.common_trap)}
+                            <KaTeXRenderer text={toSmartMath(currentCard.common_trap, false)} />
                           </div>
                         </div>
                       )}

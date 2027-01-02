@@ -92,8 +92,8 @@ export function TopBar({
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#070b14]/90 shadow-lg backdrop-blur-2xl safe-top">
-      <div className="mx-auto grid h-16 max-w-7xl grid-cols-3 items-center px-3 sm:px-6">
+    <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#070b14]/95 shadow-md backdrop-blur-md safe-top">
+      <div className="mx-auto grid h-14 max-w-7xl grid-cols-3 items-center px-3 sm:px-6">
         {/* Top-Left: Sidebar + Search */}
         <div className="flex items-center gap-2">
           <button
@@ -137,7 +137,7 @@ export function TopBar({
           {isExamLocked ? (
             <span
               title="Live CBT Exam Session Active"
-              className="inline-flex items-center gap-2 font-display text-base sm:text-lg font-extrabold tracking-[0.26em] text-white select-none"
+              className="inline-flex items-center gap-2 font-display text-sm sm:text-base font-extrabold tracking-[0.22em] text-white select-none"
             >
               VAJRA
               <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[9px] font-bold tracking-normal text-emerald-300">

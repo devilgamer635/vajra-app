@@ -24,6 +24,7 @@ import {
   triggerCelebration,
 } from "@/lib/study-vault/client";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
+import { toSmartMath } from "@/lib/study-vault/mathFormat";
 import type {
   MindMapNode,
   ProgressMap,
@@ -34,6 +35,8 @@ import type {
 } from "@/lib/study-vault/types";
 
 type SubjectFilter = VaultSubject;
+
+const wrapFormula = (raw?: string): string => toSmartMath(raw || "", true);
 
 const SUBJECT_META: Record<
   VaultSubject,
@@ -62,12 +65,6 @@ const SUBJECT_META: Record<
   },
 };
 
-function wrapFormula(raw?: string): string {
-  if (!raw) return "";
-  const s = raw.trim();
-  if (!s) return "";
-  return s.includes("$") ? s : `$${s}$`;
-}
 
 // Custom Concept Illustration SVG per chapter topic family
 function ChapterConceptIllustration({
@@ -536,7 +533,7 @@ export default function MindMapsPage() {
                                 </div>
                                 {leaf.detail && (
                                   <p className="mt-0.5 text-[11px] text-slate-400">
-                                    <KaTeXRenderer text={leaf.detail} />
+                                    <KaTeXRenderer text={toSmartMath(leaf.detail, false)} />
                                   </p>
                                 )}
                                 {leaf.formula && (
@@ -580,7 +577,7 @@ export default function MindMapsPage() {
                   </h2>
                   {rootNode.detail && (
                     <p className="text-[11px] text-slate-300 leading-relaxed">
-                      {rootNode.detail}
+                      <KaTeXRenderer text={toSmartMath(rootNode.detail, false)} />
                     </p>
                   )}
 
@@ -671,7 +668,7 @@ export default function MindMapsPage() {
                                 </div>
                                 {leaf.detail && (
                                   <p className="mt-0.5 text-[11px] text-slate-400">
-                                    <KaTeXRenderer text={leaf.detail} />
+                                    <KaTeXRenderer text={toSmartMath(leaf.detail, false)} />
                                   </p>
                                 )}
                                 {leaf.formula && (
@@ -702,7 +699,7 @@ export default function MindMapsPage() {
               <h3 className="text-sm font-bold text-white">{focusedNode.label}</h3>
               {focusedNode.detail && (
                 <p className="text-xs text-slate-300">
-                  <KaTeXRenderer text={focusedNode.detail} />
+                  <KaTeXRenderer text={toSmartMath(focusedNode.detail, false)} />
                 </p>
               )}
             </div>
