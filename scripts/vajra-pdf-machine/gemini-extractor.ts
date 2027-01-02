@@ -705,8 +705,8 @@ export async function parseSolvedPdfWithGemini(
     }
   };
 
-  const primaryModel = (process.env.GEMINI_SOLVER_MODEL || process.env.GEMINI_PRIMARY_MODEL || "gemini-2.5-flash").trim();
-  const fallbackModel = (process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash").trim();
+  const primaryModel = (process.env.GEMINI_SOLVER_MODEL || process.env.GEMINI_PRIMARY_MODEL || "gemini-3.5-flash").trim();
+  const fallbackModel = (process.env.GEMINI_FALLBACK_MODEL || "gemini-3.1-flash-lite").trim();
 
   // 1. Local PDF + 2-column diagram scan
   emit({ stage: "scanning_pdf", message: "Scanning PDF geometry & mapping 2-column diagrams locally..." });
