@@ -4,7 +4,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Lock, Menu, Search } from "lucide-react";
+import { Bell, Lock, Menu, MessageCircle, Search, X } from "lucide-react";
+import { playVajraChime } from "@/lib/vajra/soundEngine";
 import { VajraDiamondIcon } from "@/components/ui/VajraDiamondIcon";
 import type { GemCreditEventDetail } from "./GemBurstOverlay";
 
@@ -26,6 +27,8 @@ export function TopBar({
   const pathname = usePathname();
   const [displayGems, setDisplayGems] = useState(initialGems);
   const [unreadAlerts, setUnreadAlerts] = useState(0);
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+  const [chatToast, setChatToast] = useState<{ id: string; senderName: string; preview: string } | null>(null);
 
   useEffect(() => {
     setDisplayGems(initialGems);
@@ -99,7 +102,66 @@ export function TopBar({
     };
   }, []);
 
+  useEffect(() => {
+    if (isExamLocked) return;
+    if (pathname === "/connect") {
+      setUnreadChatCount(0);
+      setChatToast(null);
+      try {
+        const lastKnown = localStorage.getItem("vajra_last_chat_ping_id");
+        if (lastKnown) localStorage.setItem("vajra_seen_chat_msg_id", lastKnown);
+      } catch {}
+      return;
+    }
+
+    let active = true;
+    const pollChatPing = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch("/api/social?ping=1", { cache: "no-store" });
+        if (!res.ok || !active) return;
+        const d = (await res.json()) as {
+          pendingRequests?: number;
+          latestMessage?: { id: string; senderName: string; preview: string } | null;
+        };
+        const pending = Number(d.pendingRequests || 0);
+        const latest = d.latestMessage;
+        let hasNewMsg = false;
+        if (latest?.id) {
+          const seenId = localStorage.getItem("vajra_seen_chat_msg_id") || "";
+          const prevPingId = localStorage.getItem("vajra_last_chat_ping_id") || "";
+          localStorage.setItem("vajra_last_chat_ping_id", latest.id);
+          if (seenId && seenId !== latest.id) {
+            hasNewMsg = true;
+            if (prevPingId && prevPingId !== latest.id) {
+              playVajraChime("message");
+              setChatToast({
+                id: latest.id,
+                senderName: latest.senderName,
+                preview: latest.preview,
+              });
+              setTimeout(() => {
+                setChatToast((cur) => (cur?.id === latest.id ? null : cur));
+              }, 6000);
+            }
+          } else if (!seenId) {
+            localStorage.setItem("vajra_seen_chat_msg_id", latest.id);
+          }
+        }
+        if (active) setUnreadChatCount(pending + (hasNewMsg ? 1 : 0));
+      } catch {}
+    };
+
+    void pollChatPing();
+    const t = setInterval(pollChatPing, 20000);
+    return () => {
+      active = false;
+      clearInterval(t);
+    };
+  }, [pathname, isExamLocked]);
+
   return (
+    <>
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#070b14]/95 shadow-md backdrop-blur-md safe-top">
       <div className="mx-auto grid h-14 max-w-7xl grid-cols-3 items-center px-3 sm:px-6">
         {/* Top-Left: Sidebar + Search */}
@@ -166,7 +228,25 @@ export function TopBar({
         {/* Top-Right: Exam Alerts Bell + Diamonds (Locked mid-test) */}
         <div className="flex items-center justify-end gap-2">
           {!isExamLocked && (
+            <>
             <Link
+              href="/connect"
+              aria-label="Connect Chats"
+              title="VAJRA Connect Chats"
+              onClick={() => {
+                setUnreadChatCount(0);
+                setChatToast(null);
+              }}
+              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-slate-200 hover:border-sky-400/45 hover:bg-white/[0.08] hover:text-white active:scale-95 transition"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {unreadChatCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-400 px-1 font-mono text-[9px] font-extrabold text-slate-950 shadow">
+                  {unreadChatCount > 9 ? "9+" : unreadChatCount}
+                </span>
+              )}
+            </Link>
+          <Link
               href="/study-corner/updates"
               aria-label="Exam Alerts"
               title={unreadAlerts > 0 ? `${unreadAlerts} new exam alerts` : "Exam Alerts"}
@@ -179,6 +259,7 @@ export function TopBar({
                 </span>
               )}
             </Link>
+          </>
           )}
 
           {isExamLocked ? (
@@ -206,6 +287,44 @@ export function TopBar({
         </div>
       </div>
     </header>
+      {chatToast && (
+        <div className="fixed bottom-4 left-4 z-[65] max-w-xs sm:max-w-sm vajra-pop-in">
+          <div className="flex items-start gap-2.5 rounded-2xl border border-sky-400/45 bg-[#0b1122]/95 p-3 shadow-2xl">
+            <Link
+              href="/connect"
+              onClick={() => {
+                setChatToast(null);
+                setUnreadChatCount(0);
+              }}
+              className="flex items-start gap-2.5 min-w-0 flex-1"
+            >
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/20 text-sky-300">
+                <MessageCircle className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-bold text-white">
+                  {chatToast.senderName}
+                </span>
+                <span className="block truncate text-[11px] text-slate-300">
+                  {chatToast.preview}
+                </span>
+                <span className="block text-[10px] font-semibold text-sky-400 mt-0.5">
+                  Tap to reply in Connect
+                </span>
+              </span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setChatToast(null)}
+              className="rounded-lg p-1 text-slate-400 hover:text-white"
+              aria-label="Dismiss chat notification"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 // ===== [END SECTION] =====

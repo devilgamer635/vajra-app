@@ -108,6 +108,61 @@ export async function GET(req: Request) {
     const legacyHashId = makeUniqueVajraId(user.id);
     const myIds = Array.from(new Set([myVajraId, legacyHashId]));
 
+    // Fast lightweight unread chat ping for global TopBar notifications
+    if (new URL(req.url).searchParams.get("ping") === "1") {
+      const [reqIn, reqOut, grpRes] = await Promise.all([
+        admin.from("vajra_friend_requests").select("sender_vajra_id, status").in("receiver_vajra_id", myIds),
+        admin.from("vajra_friend_requests").select("receiver_vajra_id, status").in("sender_vajra_id", myIds),
+        admin.from("vajra_groups").select("id, name, members"),
+      ]);
+      const pendingRequests = (reqIn.data ?? []).filter((r) => r.status === "pending").length;
+      const channelIds = new Set<string>();
+      for (const r of reqIn.data ?? []) {
+        if (r.status === "accepted") {
+          const pair = [myVajraId, r.sender_vajra_id].sort().join("__");
+          channelIds.add("dm_" + pair);
+        }
+      }
+      for (const r of reqOut.data ?? []) {
+        if (r.status === "accepted") {
+          const pair = [myVajraId, r.receiver_vajra_id].sort().join("__");
+          channelIds.add("dm_" + pair);
+        }
+      }
+      for (const g of grpRes.data ?? []) {
+        const mems = Array.isArray(g.members) ? g.members : [];
+        if (g.id === "room-jee-doubts" || mems.some((m: string) => myIds.includes(m))) {
+          channelIds.add(g.id);
+        }
+      }
+      let latestMessage: {
+        id: string;
+        channelId: string;
+        senderName: string;
+        preview: string;
+        createdAt: string;
+      } | null = null;
+      if (channelIds.size > 0) {
+        const { data: recentMsgs } = await admin
+          .from("vajra_chat_messages")
+          .select("id, channel_id, sender_vajra_id, sender_name, text, image_data_url, created_at")
+          .in("channel_id", Array.from(channelIds))
+          .order("created_at", { ascending: false })
+          .limit(15);
+        const incomingMsg = (recentMsgs ?? []).find((m) => !myIds.includes(m.sender_vajra_id));
+        if (incomingMsg) {
+          latestMessage = {
+            id: String(incomingMsg.id),
+            channelId: String(incomingMsg.channel_id),
+            senderName: String(incomingMsg.sender_name || "VAJRA Friend"),
+            preview: String(incomingMsg.text || (incomingMsg.image_data_url ? "Sent an image" : "New message")).slice(0, 90),
+            createdAt: String(incomingMsg.created_at),
+          };
+        }
+      }
+      return NextResponse.json({ pendingRequests, latestMessage });
+    }
+
     const [incomingRes, outgoingRes, groupsRes, groupMetaRes, clearMetaRes, msgsRes] = await Promise.all([
       admin.from("vajra_friend_requests").select("*").in("receiver_vajra_id", myIds).order("created_at", { ascending: false }),
       admin.from("vajra_friend_requests").select("*").in("sender_vajra_id", myIds).order("created_at", { ascending: false }),

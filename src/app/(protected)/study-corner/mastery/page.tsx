@@ -30,6 +30,7 @@ import {
   Zap,
 } from "lucide-react";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
+import { toSmartMath } from "@/lib/study-vault/mathFormat";
 import { InteractiveLabs, type LabId } from "@/components/mastery/InteractiveLabs";
 import { GlobalScratchpadDrawer } from "@/components/mastery/GlobalScratchpadDrawer";
 import { isSoundEnabled, playVajraChime, setSoundEnabled } from "@/lib/vajra/soundEngine";
@@ -462,7 +463,7 @@ function MasteryHubInner() {
                           {activeChapter.subject_name} · {activeChapter.class_level} · ~{activeChapter.weightage_percent}% Weight
                         </div>
                         <h1 className="text-xl sm:text-2xl font-bold text-white">{activeChapter.name}</h1>
-                        <p className="mt-1 text-xs text-slate-400">Synced with {flashcards.length} concept cards, {topics.length} subtopics, interactive mind map, 5 labs &amp; {data.analytics.totalPyqs} live PYQs.</p>
+                        <p className="mt-1 text-xs text-slate-400">Synced with {flashcards.length} concept cards, {topics.length} subtopics, interactive mind map, 9 labs &amp; {data.analytics.totalPyqs} live PYQs.</p>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2 shrink-0">
@@ -479,7 +480,7 @@ function MasteryHubInner() {
                     <div className="rounded-xl border border-slate-800 bg-[#0b1122] p-4"><div className="text-xs text-slate-400">Total Mastery XP</div><div className="mt-1 font-mono text-xl font-bold text-sky-300">{progress.xp}</div></div>
                     <div className="rounded-xl border border-slate-800 bg-[#0b1122] p-4"><div className="text-xs text-slate-400">Cards Mastered</div><div className="mt-1 font-mono text-xl font-bold text-white">{chapterMasteredCards}/{flashcards.length}</div></div>
                     <div className="rounded-xl border border-slate-800 bg-[#0b1122] p-4"><div className="text-xs text-slate-400">Live Chapter PYQs</div><div className="mt-1 font-mono text-xl font-bold text-emerald-300">{data.analytics.totalPyqs}</div></div>
-                    <div className="rounded-xl border border-slate-800 bg-[#0b1122] p-4"><div className="text-xs text-slate-400">Labs Explored</div><div className="mt-1 font-mono text-xl font-bold text-amber-300">{progress.labsExplored.length}/5</div></div>
+                    <div className="rounded-xl border border-slate-800 bg-[#0b1122] p-4"><div className="text-xs text-slate-400">Labs Explored</div><div className="mt-1 font-mono text-xl font-bold text-amber-300">{progress.labsExplored.length}/9</div></div>
                   </div>
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -543,17 +544,17 @@ function MasteryHubInner() {
                           <CheckCircle2 className="h-3.5 w-3.5" /> {progress.masteredCards[card.id] === "mastered" ? "Mastered" : "Mark Mastered"}
                         </button>
                       </div>
-                      <div className="text-sm text-slate-200 leading-relaxed"><KaTeXRenderer text={card.front_content} /></div>
-                      <div className="rounded-xl border border-slate-800 bg-[#070b17] p-3.5 text-sm text-slate-200"><KaTeXRenderer text={card.back_content} /></div>
+                      <div className="text-sm text-slate-200 leading-relaxed"><KaTeXRenderer text={toSmartMath(card.front_content, false)} /></div>
+                      <div className="rounded-xl border border-slate-800 bg-[#070b17] p-3.5 text-sm text-slate-200"><KaTeXRenderer text={toSmartMath(card.back_content, false)} /></div>
                       {card.key_points && card.key_points.length > 0 && (
                         <ul className="list-disc pl-5 space-y-1 text-xs text-slate-300">
-                          {card.key_points.map((kp, idx) => <li key={idx}><KaTeXRenderer text={kp} /></li>)}
+                          {card.key_points.map((kp, idx) => <li key={idx}><KaTeXRenderer text={toSmartMath(kp, false)} /></li>)}
                         </ul>
                       )}
                       {card.common_trap && (
                         <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
                           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
-                          <div><strong>JEE Trap Alert: </strong><KaTeXRenderer text={card.common_trap} /></div>
+                          <div><strong>JEE Trap Alert: </strong><KaTeXRenderer text={toSmartMath(card.common_trap, false)} /></div>
                         </div>
                       )}
                     </article>

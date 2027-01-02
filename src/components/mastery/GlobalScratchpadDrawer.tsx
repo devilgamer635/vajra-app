@@ -88,8 +88,8 @@ export function GlobalScratchpadDrawer({ open, onClose }: GlobalScratchpadDrawer
   return (
     <aside
       aria-label="Global Scratchpad"
-      className={`fixed top-0 right-0 z-50 flex h-dvh w-full sm:w-[420px] flex-col border-l border-slate-800 bg-[#0b1122] shadow-2xl transition-transform duration-300 ease-out ${
-        open ? "translate-x-0" : "translate-x-full pointer-events-none"
+      className={`fixed top-0 right-0 z-50 h-dvh w-full sm:w-[420px] flex-col border-l border-slate-800 bg-[#0b1122] shadow-2xl transition-transform duration-300 ease-out ${
+        open ? "flex translate-x-0" : "hidden"
       }`}
     >
       <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">

@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
 
     const { data: chapters } = await admin
       .from("chapters")
-      .select("id, subject_id, slug, name, class_level, weightage_percent")
+      .select("id, subject_id, slug, name, class_level, weightage_pct")
       .in("subject_id", subjectIds)
       .order("name", { ascending: true });
 
@@ -44,7 +44,7 @@ export async function GET(req: NextRequest) {
         subject_slug: sub?.slug || "physics",
         subject_name: sub?.name || "Physics",
         class_level: c.class_level || "12th",
-        weightage_percent: Number(c.weightage_percent || 3.5),
+        weightage_percent: Number((c as { weightage_pct?: number }).weightage_pct ?? 3.5),
       };
     });
 
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
         .order("name", { ascending: true }),
       admin
         .from("flashcards")
-        .select("id, card_order, heading, topic, front_content, back_content, formulas, key_points, common_trap, is_important, is_repeated, star_rating")
+        .select("*")
         .eq("chapter_id", activeChapter.id)
         .order("card_order", { ascending: true }),
       admin

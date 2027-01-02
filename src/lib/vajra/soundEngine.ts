@@ -1,4 +1,13 @@
-export type VajraChimeType = "correct" | "wrong" | "badge" | "click" | "levelup";
+export type VajraChimeType =
+  | "correct"
+  | "wrong"
+  | "badge"
+  | "click"
+  | "levelup"
+  | "message"
+  | "send"
+  | "gem"
+  | "flip";
 
 const SOUND_KEY = "vajra_sound_enabled";
 const SIZE_KEY = "vajra_font_size";
@@ -59,51 +68,64 @@ export function setAmbientMotionPref(enabled: boolean): void {
   } catch {}
 }
 
+function playTone(
+  ctx: AudioContext,
+  freqStart: number,
+  freqEnd: number,
+  startOffset: number,
+  duration: number,
+  wave: OscillatorType = "sine",
+  peakGain = 0.065
+) {
+  const now = ctx.currentTime + startOffset;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(freqStart, now);
+  if (freqEnd !== freqStart) {
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+  }
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(peakGain, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.02);
+}
+
 export function playVajraChime(type: VajraChimeType = "click"): void {
   if (typeof window === "undefined" || !isSoundEnabled()) return;
   try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     if (!sharedCtx) sharedCtx = new Ctx();
     if (sharedCtx.state === "suspended") void sharedCtx.resume();
-    const now = sharedCtx.currentTime;
-    const osc = sharedCtx.createOscillator();
-    const gain = sharedCtx.createGain();
-    osc.connect(gain);
-    gain.connect(sharedCtx.destination);
+    const ctx = sharedCtx;
 
     if (type === "correct") {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(523.25, now);
-      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      osc.start(now);
-      osc.stop(now + 0.26);
-    } else if (type === "badge" || type === "levelup") {
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(587.33, now);
-      osc.frequency.setValueAtTime(783.99, now + 0.1);
-      osc.frequency.setValueAtTime(1046.5, now + 0.2);
-      gain.gain.setValueAtTime(0.09, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-      osc.start(now);
-      osc.stop(now + 0.46);
+      playTone(ctx, 523.25, 523.25, 0, 0.14, "triangle", 0.07);
+      playTone(ctx, 659.25, 783.99, 0.07, 0.22, "sine", 0.075);
     } else if (type === "wrong") {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(280, now);
-      osc.frequency.exponentialRampToValueAtTime(210, now + 0.14);
-      gain.gain.setValueAtTime(0.06, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-      osc.start(now);
-      osc.stop(now + 0.17);
+      playTone(ctx, 240, 175, 0, 0.18, "triangle", 0.065);
+    } else if (type === "badge" || type === "levelup") {
+      playTone(ctx, 523.25, 523.25, 0, 0.12, "triangle", 0.065);
+      playTone(ctx, 659.25, 659.25, 0.08, 0.14, "triangle", 0.07);
+      playTone(ctx, 783.99, 1046.5, 0.16, 0.28, "sine", 0.08);
+    } else if (type === "gem") {
+      playTone(ctx, 880, 1174.66, 0, 0.12, "sine", 0.055);
+      playTone(ctx, 1318.5, 1567.98, 0.07, 0.2, "sine", 0.055);
+    } else if (type === "message") {
+      playTone(ctx, 660, 880, 0, 0.11, "sine", 0.06);
+      playTone(ctx, 880, 990, 0.1, 0.16, "sine", 0.05);
+    } else if (type === "send") {
+      playTone(ctx, 420, 680, 0, 0.09, "sine", 0.045);
+    } else if (type === "flip") {
+      playTone(ctx, 320, 460, 0, 0.06, "triangle", 0.035);
     } else {
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(640, now);
-      gain.gain.setValueAtTime(0.035, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-      osc.start(now);
-      osc.stop(now + 0.07);
+      playTone(ctx, 540, 620, 0, 0.055, "sine", 0.035);
     }
   } catch {}
 }

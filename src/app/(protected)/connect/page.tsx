@@ -3,6 +3,8 @@
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
+import { playVajraChime } from "@/lib/vajra/soundEngine";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -29,7 +31,6 @@ import {
   X,
 } from "lucide-react";
 import { copyToClipboard } from "@/lib/vajra/copyToClipboard";
-import { playVajraChime } from "@/lib/vajra/soundEngine";
 
 interface MeInfo {
   userId: string;
@@ -175,6 +176,23 @@ function ConnectWorkspace() {
   const [showEmojiBar, setShowEmojiBar] = useState(false);
   const [editingMsg, setEditingMsg] = useState<ChatMsg | null>(null);
   const [replyToMsg, setReplyToMsg] = useState<ChatMsg | null>(null);
+  const [showInChatSearch, setShowInChatSearch] = useState(false);
+  const [inChatSearch, setInChatSearch] = useState("");
+  const [msgReactions, setMsgReactions] = useState<Record<string, Record<string, number>>>(() => {
+    if (typeof window === "undefined") return {};
+    try { return JSON.parse(localStorage.getItem("vajra_chat_reactions_v1") || "{}"); } catch { return {}; }
+  });
+  const toggleReaction = (msgId: string, emoji: string) => {
+    playVajraChime("click");
+    setMsgReactions((prev) => {
+      const cur = { ...(prev[msgId] || {}) };
+      cur[emoji] = cur[emoji] ? 0 : 1;
+      if (!cur[emoji]) delete cur[emoji];
+      const next = { ...prev, [msgId]: cur };
+      try { localStorage.setItem("vajra_chat_reactions_v1", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
   const [editDraft, setEditDraft] = useState("");
   const [nowTick, setNowTick] = useState(Date.now());
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -422,6 +440,7 @@ function ConnectWorkspace() {
       });
       setDraft("");
       setReplyToMsg(null);
+      playVajraChime("send");
       setImagePreview("");
       setShowEmojiBar(false);
       playVajraChime("click");
@@ -692,6 +711,14 @@ function ConnectWorkspace() {
                 </div>
 
                 <div className="relative flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => { setShowInChatSearch((v) => !v); setInChatSearch(""); }}
+                    className={`rounded-lg p-2 transition ${showInChatSearch ? "bg-sky-500/20 text-sky-300" : "text-slate-400 hover:bg-slate-800 hover:text-white"}`}
+                    title="Search in conversation"
+                  >
+                    <Search className="h-4 w-4" />
+                  </button>
                   {activeGroup && (
                     <button
                       type="button"
@@ -737,6 +764,25 @@ function ConnectWorkspace() {
                 </div>
               </header>
 
+              {showInChatSearch && (
+                <div className="flex items-center gap-2 border-b border-slate-800/80 bg-[#090f20] px-4 py-2">
+                  <Search className="h-3.5 w-3.5 text-sky-400 shrink-0" />
+                  <input
+                    type="text"
+                    value={inChatSearch}
+                    onChange={(e) => setInChatSearch(e.target.value)}
+                    placeholder="Filter messages in this chat..."
+                    className="flex-1 bg-transparent text-xs text-white placeholder-slate-500 outline-none"
+                    autoFocus
+                  />
+                  {inChatSearch && (
+                    <button type="button" onClick={() => setInChatSearch("")} className="text-[11px] text-slate-400 hover:text-white">
+                      Clear
+                    </button>
+                  )}
+                </div>
+              )}
+
               {/* Messages Feed */}
               <div
                 ref={messagesBoxRef}
@@ -758,7 +804,7 @@ function ConnectWorkspace() {
                 )}
                 {messages.length === 0 ? (
                   <div className="flex h-full items-center justify-center text-xs text-slate-500">No messages yet. Say hi or drop a doubt image below!</div>
-                ) : messages.map((m, idx) => {
+                ) : (inChatSearch.trim() ? messages.filter((x) => (x.text || "").toLowerCase().includes(inChatSearch.trim().toLowerCase())) : messages).map((m, idx) => {
                   const mine = m.sender_vajra_id === me?.vajraId;
                   const curDay = formatDateDivider(m.created_at);
                   const prevDay = idx > 0 ? formatDateDivider(messages[idx - 1].created_at) : "";
@@ -787,11 +833,19 @@ function ConnectWorkspace() {
                               className="mb-2 max-h-64 w-auto cursor-zoom-in rounded-xl border border-white/10 object-contain"
                             />
                           )}
-                          {m.text && <p className="whitespace-pre-wrap break-words leading-relaxed">{m.text}</p>}
+                          {m.text && (m.text.includes("$") ? <div className="whitespace-pre-wrap break-words leading-relaxed"><KaTeXRenderer text={m.text} /></div> : <p className="whitespace-pre-wrap break-words leading-relaxed">{m.text}</p>)}
                           <div className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-sky-100/80" : "text-slate-400"}`}>
                             {m.edited && <span className="italic">edited</span>}
                             <span>{formatMsgTime(m.created_at)}</span>
                             <button type="button" onClick={() => setReplyToMsg(m)} className="opacity-70 hover:opacity-100 underline">Reply</button>
+                            <span className="inline-flex items-center gap-0.5 ml-1 opacity-75 group-hover:opacity-100">
+                              {["\ud83d\udd25", "\ud83d\udc4d", "\ud83d\udca1", "\ud83c\udfaf"].map((em) => {
+                                const active = Boolean(msgReactions[m.id]?.[em]);
+                                return (
+                                  <button key={em} type="button" onClick={() => toggleReaction(m.id, em)} className={`rounded px-1 text-[10px] transition ${active ? "bg-sky-400/25 scale-110" : "opacity-55 hover:opacity-100"}`}>{em}</button>
+                                );
+                              })}
+                            </span>
                             {mine && editable && (
                               <button type="button" onClick={() => { setEditingMsg(m); setEditDraft(m.text); }} title="Edit (within 2 mins)" className="opacity-75 hover:opacity-100">
                                 <Pencil className="h-3 w-3" />

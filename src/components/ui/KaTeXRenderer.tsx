@@ -150,7 +150,7 @@ function renderLatexSegment(
   }
 }
 
-function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
+function renderMathOnly(raw: string, prefix: string): ReactNode[] {
   const tokenRegex =
     /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$)/g;
   const parts = raw.split(tokenRegex);
@@ -158,7 +158,7 @@ function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
   return parts.map((part, idx) => {
     if (!part) return null;
 
-    if (part.startsWith("$$") && part.endsWith("$$") && part.length > 4) {
+    if (part.startsWith("$") && part.endsWith("$") && part.length > 4) {
       return renderLatexSegment(part.slice(2, -2), true, `${prefix}-${idx}`);
     }
     if (part.startsWith("\\[") && part.endsWith("\\]") && part.length > 4) {
@@ -171,8 +171,7 @@ function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
       return renderLatexSegment(part.slice(1, -1), false, `${prefix}-${idx}`);
     }
 
-    // Handle literal "\\\\" line breaks left in solution strings
-    const withLineBreaks = cleanPlainTextSegment(part);
+    const withLineBreaks = cleanPlainTextSegment(part).replace(/\*\*/g, "");
     return withLineBreaks.split("\n").map((line, lineIdx, arr) => (
       <React.Fragment key={`${prefix}-${idx}-${lineIdx}`}>
         {line}
@@ -180,6 +179,42 @@ function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
       </React.Fragment>
     ));
   });
+}
+
+function renderMarkdownAndMath(raw: string, prefix: string): ReactNode[] {
+  // Split **bold**, `code`, and *italic* segments first so **math** renders bold without raw asterisks
+  const mdRegex = /(\*\*[^\n*][\s\S]*?\*\*|`[^`\n]+`)/g;
+  const segs = raw.split(mdRegex);
+
+  return segs.map((seg, sIdx) => {
+    if (!seg) return null;
+    if (seg.startsWith("**") && seg.endsWith("**") && seg.length > 4) {
+      return (
+        <strong key={`${prefix}-b-${sIdx}`} className="font-semibold text-white">
+          {renderMathOnly(seg.slice(2, -2), `${prefix}-b-${sIdx}`)}
+        </strong>
+      );
+    }
+    if (seg.startsWith("`") && seg.endsWith("`") && seg.length > 2) {
+      return (
+        <code
+          key={`${prefix}-c-${sIdx}`}
+          className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.9em] text-cyan-200"
+        >
+          {seg.slice(1, -1)}
+        </code>
+      );
+    }
+    return (
+      <React.Fragment key={`${prefix}-t-${sIdx}`}>
+        {renderMathOnly(seg, `${prefix}-t-${sIdx}`)}
+      </React.Fragment>
+    );
+  });
+}
+
+function renderInlineNodes(raw: string, prefix: string): ReactNode[] {
+  return renderMarkdownAndMath(raw, prefix);
 }
 
 function splitTableRow(row: string): string[] {
