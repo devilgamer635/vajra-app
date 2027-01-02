@@ -268,18 +268,39 @@ async function runBatchJob(examFolder: string, files: string[], mode: "auto" | "
         diagramBuffers = await extractQuestionDiagramsDirect(parsed.pdfDoc, imagesByQNo);
       }
 
-      // Deduplicate against existing rows for this year
+      // Deduplicate against existing rows for this year (exact hash + fuzzy Jaccard for same shift)
+      const fuzzyStemTokens = (s: string): Set<string> => {
+        const cleaned = String(s || "")
+          .toLowerCase()
+          .replace(/\\[a-z]+/g, " ")
+          .replace(/[^a-z0-9]+/g, " ")
+          .trim();
+        return new Set(cleaned.split(/\s+/).filter((w) => w.length >= 2));
+      };
+      const jaccardSim = (a: Set<string>, b: Set<string>): number => {
+        if (a.size === 0 || b.size === 0) return 0;
+        let inter = 0;
+        for (const w of a) if (b.has(w)) inter++;
+        return inter / (a.size + b.size - inter);
+      };
+
       const existingStems = new Set<string>();
+      const existingShiftTokens: Array<{ subId: string; tok: Set<string> }> = [];
       for (let from = 0; from < 25000; from += 1000) {
         const { data: existingChunk } = await sb
           .from("questions")
-          .select("question_latex")
+          .select("subject_id, shift, question_latex")
           .eq("exam_id", dbExam.id)
           .eq("year", parsed.year)
           .range(from, from + 999);
         if (!existingChunk || existingChunk.length === 0) break;
         for (const r of existingChunk) {
-          if (r.question_latex) existingStems.add(normStem(String(r.question_latex)));
+          if (r.question_latex) {
+            existingStems.add(normStem(String(r.question_latex)));
+            if (String(r.shift || "") === parsed.shift) {
+              existingShiftTokens.push({ subId: String(r.subject_id || ""), tok: fuzzyStemTokens(String(r.question_latex)) });
+            }
+          }
         }
         if (existingChunk.length < 1000) break;
       }
@@ -305,11 +326,16 @@ async function runBatchJob(examFolder: string, files: string[], mode: "auto" | "
         if (!chapObj) continue;
 
         const stemHash = normStem(q.question_latex);
-        if (existingStems.has(stemHash)) {
+        const qTok = fuzzyStemTokens(q.question_latex);
+        const isFuzzyDup = existingShiftTokens.some(
+          (et) => et.subId === subObj.id && jaccardSim(qTok, et.tok) >= 0.55
+        );
+        if (existingStems.has(stemHash) || isFuzzyDup) {
           skippedDup++;
           continue;
         }
         existingStems.add(stemHash);
+        existingShiftTokens.push({ subId: subObj.id, tok: qTok });
 
         let imageUrl: string | null = null;
         if (!dryRun && diagramBuffers.has(q.qNo)) {
@@ -381,8 +407,9 @@ async function runBatchJob(examFolder: string, files: string[], mode: "auto" | "
         inserted = rowsToInsert.length;
       }
 
-      // Move pending -> uploaded ONLY on verified live upload
-      if (!dryRun && (inserted > 0 || skippedDup >= Math.floor(validQs.length * 0.8))) {
+      // Move pending -> uploaded ONLY on verified complete live upload (block partial <70Q JEE Main shifts)
+      const isIncompleteJeeShift = examSlug === "jee-main" && validQs.length < 70;
+      if (!dryRun && !isIncompleteJeeShift && (inserted > 0 || skippedDup >= Math.floor(validQs.length * 0.8))) {
         fs.renameSync(pdfPath, path.join(upDir, fileName));
       }
 
@@ -397,6 +424,7 @@ async function runBatchJob(examFolder: string, files: string[], mode: "auto" | "
         diagrams: dryRun ? imagesByQNo.size : diagramBuffers.size,
         katexFallbacks: parsed.totalKatexFallbacks,
         durationSec: Math.round((Date.now() - pdfStartMs) / 1000),
+        ...(isIncompleteJeeShift ? { error: "PARTIAL (" + validQs.length + "/75 Qs) - kept in pending/" } : {}),
       };
       sessionHistory.push(summary);
       broadcast({ type: "pdf_done", summary });
