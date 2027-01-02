@@ -80,17 +80,39 @@ function normalizeOptions(raw: unknown): Array<{ key: string; text: string }> {
 
 async function selectDailyFiveQuestions(istDate: string): Promise<DailyQuestionOut[]> {
   const admin = createAdminClient();
-  const [{ data: subjects }, { data: chapters }, { data: qRows }] = await Promise.all([
+  const [{ data: subjects }, { data: chapters }] = await Promise.all([
     admin.from("subjects").select("id, name, slug"),
     admin.from("chapters").select("id, name"),
-    admin
-      .from("questions")
-      .select(
-        "id, subject_id, chapter_id, question_type, question_latex, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift, question_image_url"
-      )
-      .order("id", { ascending: true })
-      .limit(1200),
   ]);
+
+  // Paginate all question IDs beyond 1,000 rows, pick a deterministic daily slice, then hydrate only those rows
+  const allIdMeta: Array<{ id: string; subject_id: string }> = [];
+  for (let from = 0; from < 25000; from += 1000) {
+    const { data: chunk, error: cErr } = await admin
+      .from("questions")
+      .select("id, subject_id")
+      .eq("question_type", "mcq")
+      .order("id", { ascending: true })
+      .range(from, from + 999);
+    if (cErr || !chunk || chunk.length === 0) break;
+    allIdMeta.push(...chunk);
+    if (chunk.length < 1000) break;
+  }
+
+  const preRand = seededRandom(`VAJRA_DAILY5_POOL_${istDate}`);
+  const candidateIds = deterministicShuffle(allIdMeta, preRand)
+    .slice(0, 60)
+    .map((r) => r.id);
+
+  const { data: qRows } =
+    candidateIds.length > 0
+      ? await admin
+          .from("questions")
+          .select(
+            "id, subject_id, chapter_id, question_type, question_latex, options, correct_answer, solution_latex, hint_latex, difficulty, year, shift, question_image_url"
+          )
+          .in("id", candidateIds)
+      : { data: [] };
 
   const subById = new Map<string, { name: string; slug: string }>();
   for (const s of subjects ?? []) {

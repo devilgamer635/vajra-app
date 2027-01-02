@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 import { analyzePdfDiagrams, type EmbeddedImagePlacement } from "./diagrams";
 import { formatAndValidateLatex } from "./math-cleaner";
-import type { SubjectSlug } from "./classifier";
+import { getChapterSlugsForSubject, type SubjectSlug } from "./classifier";
 import type { ParsedOption, ParsedPaperResult, ParsedQuestion } from "./parser";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,6 +51,7 @@ export interface ExtractOptions {
 interface RawGeminiQuestion {
   qNo: number;
   subject: string;
+  chapter_slug?: string;
   question_type: string;
   question_latex: string;
   options?: { key: string; text: string }[];
@@ -503,6 +504,7 @@ const QUESTION_SCHEMA = {
     properties: {
       qNo: { type: "INTEGER" },
       subject: { type: "STRING" },
+      chapter_slug: { type: "STRING" },
       question_type: { type: "STRING" },
       question_latex: { type: "STRING" },
       options: {
@@ -529,6 +531,7 @@ const QUESTION_SCHEMA = {
     required: [
       "qNo",
       "subject",
+      "chapter_slug",
       "question_type",
       "question_latex",
       "solution_latex",
@@ -565,6 +568,7 @@ async function extractBatchWithGemini(
     "8. has_diagram: true ONLY if the stem or options visually contain a figure, circuit, graph, or drawn chemical structure in the PDF.\n" +
     "9. pdf_page_number: exact 1-based PDF page number where that question starts.\n" +
     "10. difficulty: 'easy', 'medium', or 'hard'. is_important: true for high-yield JEE concepts (~40%). is_repeated: true for recurring JEE patterns (~30%).\n" +
+    "11. chapter_slug: MUST be ONE exact slug from this " + subjectHint + " list: [" + getChapterSlugsForSubject(subjectHint).join(", ") + "]. Pick the single most accurate chapter based on the core concept tested (NEVER default to units-and-measurements, some-basic-concepts-of-chemistry, or sets-relations-and-functions unless the question genuinely tests dimensions/errors, mole concept/stoichiometry, or sets/functions).\n" +
     extraInstruction;
 
   const body = {
@@ -882,6 +886,70 @@ export async function parseSolvedPdfWithGemini(
       await sleep(1200);
     }
 
+    // ================= PASS 1 SELF-HEALING: AUTO-RETRY MISSING / MALFORMED Qs =================
+    const expectedByQNo = new Map<number, SubjectSlug>();
+    for (const b of batches) {
+      for (let qn = b.start; qn <= b.end; qn++) expectedByQNo.set(qn, b.subject);
+    }
+
+    for (let healRound = 1; healRound <= 2; healRound++) {
+      checkStop();
+      const missingBySub = new Map<SubjectSlug, number[]>();
+      for (const [qn, sub] of expectedByQNo.entries()) {
+        const existing = byQNo.get(qn);
+        const rawOpts = Array.isArray(existing?.options) ? existing!.options! : [];
+        const validOpts = rawOpts.filter((o) => String(o?.text || "").trim().length > 0);
+        const isNum = String(existing?.question_type || "").toLowerCase().includes("num");
+        const isMalformed =
+          !existing ||
+          String(existing.question_latex || "").trim().length < 8 ||
+          (!isNum && validOpts.length < 4);
+        if (isMalformed) {
+          if (!missingBySub.has(sub)) missingBySub.set(sub, []);
+          missingBySub.get(sub)!.push(qn);
+        }
+      }
+
+      const totalMissing = Array.from(missingBySub.values()).reduce((s, a) => s + a.length, 0);
+      if (totalMissing === 0 || totalMissing > 35) break;
+
+      console.log("  [Self-Heal Round " + healRound + "/2] Recovering " + totalMissing + " missing/malformed question(s)...");
+      emit({
+        stage: "self_healing_missing",
+        passNumber: 1,
+        questionsFound: byQNo.size,
+        solutionsWritten: byQNo.size,
+        quota: readQuotaLedger(quotaFilePath),
+        message: "Self-Healing Round " + healRound + ": Recovering " + totalMissing + " missing question(s) to ensure 75/75...",
+      });
+
+      for (const [sub, qList] of missingBySub.entries()) {
+        for (let ci = 0; ci < qList.length; ci += 10) {
+          checkStop();
+          const slice = qList.slice(ci, ci + 10);
+          const qSpan = "Q" + slice.join(",Q") + " (" + sub + ")";
+          try {
+            const recovered = await callWithSelfHealing("Self-Heal " + qSpan, 1, (uri, key, model) =>
+              extractBatchWithGemini(
+                uri,
+                key,
+                model,
+                "ONLY these exact missing question numbers: " + slice.join(", "),
+                sub,
+                "CRITICAL: Previous pass skipped these question numbers. Extract every single one with full solution, 4 options (for MCQs), exact answer, and exact chapter_slug."
+              )
+            );
+            for (const rq of recovered) {
+              if (slice.includes(rq.qNo)) byQNo.set(rq.qNo, rq);
+            }
+          } catch (err) {
+            console.warn("    Self-Heal warning on " + qSpan + ":", (err as Error)?.message?.slice(0, 100));
+          }
+          await sleep(1200);
+        }
+      }
+    }
+
     // ================= PASS 2 & 3 (DEEP MODE ONLY) =================
     if (mode === "deep" && byQNo.size > 0) {
       const sortedPass1 = Array.from(byQNo.values()).sort((a, b) => a.qNo - b.qNo);
@@ -1063,6 +1131,7 @@ export async function parseSolvedPdfWithGemini(
     questions.push({
       qNo: rq.qNo,
       subject,
+      chapter_slug: typeof rq.chapter_slug === "string" ? rq.chapter_slug.trim().toLowerCase() : undefined,
       question_type: questionType,
       question_latex: stemVal.text,
       options,

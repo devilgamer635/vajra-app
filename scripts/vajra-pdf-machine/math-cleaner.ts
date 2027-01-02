@@ -53,7 +53,8 @@ export function normalizeUnicodeSymbols(input: string): string {
     .replace(/\u2018|\u2019/g, "'")
     .replace(/\u201C|\u201D/g, '"')
     .replace(/\u00A0/g, " ")
-    .replace(/\[4\s*marks?\]/gi, "");
+    .replace(/\[4\s*marks?\]/gi, "")
+    .replace(/(?:\\_){2,}/g, "______");
 }
 
 function balanceBraces(expr: string): string {

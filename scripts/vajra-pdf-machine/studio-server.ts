@@ -299,7 +299,8 @@ async function runBatchJob(examFolder: string, files: string[], mode: "auto" | "
         if (Array.isArray(q.options)) {
           q.options = q.options.map((o) => ({ ...o, text: cleanOptionLabel(String(o.text || "")) }));
         }
-        const chapSlug = classifyChapterSlug(q.subject as SubjectSlug, q.question_latex, new Set(chapKeys), q.solution_latex + " " + q.hint_latex);
+        const aiChapSlug = (q.chapter_slug || "").trim().toLowerCase();
+        const chapSlug = aiChapSlug && chapMap[aiChapSlug] ? aiChapSlug : classifyChapterSlug(q.subject as SubjectSlug, q.question_latex, new Set(chapKeys), q.solution_latex + " " + q.hint_latex);
         const chapObj = chapMap[chapSlug] || (chapKeys.length > 0 ? chapMap[chapKeys[0]] : undefined);
         if (!chapObj) continue;
 

@@ -840,3 +840,7 @@ export function classifyChapterSlug(
     ? defaults[subject]
     : Array.from(availableSlugs)[0] || defaults[subject];
 }
+
+export function getChapterSlugsForSubject(subject: SubjectSlug): string[] {
+  return (CHAPTER_RULES[subject] || []).map((r) => r.slug);
+}

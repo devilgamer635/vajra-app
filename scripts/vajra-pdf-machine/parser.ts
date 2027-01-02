@@ -15,6 +15,7 @@ export interface ParsedOption {
 export interface ParsedQuestion {
   qNo: number;
   subject: SubjectSlug;
+  chapter_slug?: string;
   question_type: "mcq" | "numerical";
   question_latex: string;
   options: ParsedOption[];

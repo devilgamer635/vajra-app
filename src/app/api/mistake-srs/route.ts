@@ -9,23 +9,33 @@ export async function GET() {
     if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const admin = createAdminClient();
-    const { data: attempts } = await admin
-      .from("question_attempts")
-      .select("id, question_id, selected_answer, is_correct, time_spent_sec, attempted_at")
-      .eq("user_id", user.id)
-      .order("attempted_at", { ascending: false })
-      .limit(200);
+    const [{ data: attempts }, { data: strikeNotes }] = await Promise.all([
+      admin
+        .from("question_attempts")
+        .select("id, question_id, selected_answer, is_correct, time_spent_sec, attempted_at")
+        .eq("user_id", user.id)
+        .order("attempted_at", { ascending: false })
+        .limit(200),
+      admin
+        .from("vajra_chat_messages")
+        .select("id, text, created_at")
+        .eq("channel_id", `__meta_strike_mistakes_${user.id}`)
+        .order("created_at", { ascending: false })
+        .limit(40),
+    ]);
 
     const candidates = (attempts ?? []).filter(
       (a) => !a.is_correct || Number(a.time_spent_sec || 0) >= 180
     );
     const qIds = Array.from(new Set(candidates.map((a) => a.question_id).filter(Boolean)));
-    if (qIds.length === 0) return NextResponse.json({ items: [] });
 
-    const { data: qRows } = await admin
-      .from("questions")
-      .select("id, question_latex, correct_answer, solution_latex, year, shift, difficulty, chapters(name, slug), subjects(name, slug)")
-      .in("id", qIds.slice(0, 60));
+    const { data: qRows } =
+      qIds.length > 0
+        ? await admin
+            .from("questions")
+            .select("id, question_latex, correct_answer, solution_latex, year, shift, difficulty, chapters(name, slug), subjects(name, slug)")
+            .in("id", qIds.slice(0, 60))
+        : { data: [] };
 
     const qById = new Map((qRows ?? []).map((q) => [q.id, q]));
     const seen = new Set<string>();
@@ -66,6 +76,37 @@ export async function GET() {
         attemptedAt: att.attempted_at,
         shift: q.shift || (q.year ? String(q.year) : "PYQ"),
       });
+    }
+
+    // Append saved Strike AI Studio 2.0 Revision Notes
+    for (const row of strikeNotes ?? []) {
+      try {
+        const parsed = JSON.parse(String(row.text || "{}")) as {
+          title?: string;
+          subject?: string;
+          content?: string;
+          savedAt?: string;
+        };
+        const subRaw = String(parsed.subject || "all").toLowerCase();
+        const subName =
+          subRaw === "physics" ? "Physics" :
+          subRaw === "chemistry" ? "Chemistry" :
+          subRaw === "mathematics" ? "Mathematics" : "Strike AI";
+        items.push({
+          questionId: `strike_note_${row.id}`,
+          subjectName: subName,
+          subjectSlug: subRaw,
+          chapterName: "Strike AI Saved Note",
+          chapterSlug: "",
+          questionPreview: String(parsed.title || "Saved PCM Doubt"),
+          correctAnswer: "Strike AI Note",
+          solutionPreview: String(parsed.content || "").slice(0, 900),
+          reasonTag: "conceptual",
+          timeSpentSec: 0,
+          attemptedAt: String(parsed.savedAt || row.created_at || new Date().toISOString()),
+          shift: "Strike AI 2.0",
+        });
+      } catch {}
     }
 
     return NextResponse.json({ items });
