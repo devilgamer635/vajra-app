@@ -7,6 +7,7 @@ import {
   voteStrikeMemory,
 } from "@/lib/strike-ai/engine";
 import { generateLocalStrikeReply } from "@/lib/strike-ai/localBrain";
+import { tryAdvancedPcmSolver } from "@/lib/strike-ai/advancedSolvers";
 
 const STRIKE_AI_CHAT_COST = 5;
 
@@ -55,7 +56,7 @@ function formatAnswerValue(ans: { value?: string; numeric?: number } | null): st
   return "See solution";
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const supabase = await createClient();
     const {
@@ -71,10 +72,30 @@ export async function GET() {
       .eq("id", user.id)
       .maybeSingle();
 
+    const history: unknown[] = [];
+    if (req.nextUrl.searchParams.get("history") === "1") {
+      const { data: hRows } = await admin
+        .from("vajra_chat_messages")
+        .select("text, created_at")
+        .eq("channel_id", `__meta_strike_history_${user.id}`)
+        .order("created_at", { ascending: false })
+        .limit(40);
+      const seen = new Set<string>();
+      for (const r of hRows ?? []) {
+        try {
+          const parsed = JSON.parse(String(r.text || "{}")) as { sessionId?: string; deleted?: boolean };
+          if (!parsed.sessionId || seen.has(parsed.sessionId)) continue;
+          seen.add(parsed.sessionId);
+          if (!parsed.deleted) history.push(parsed);
+        } catch {}
+      }
+    }
+
     return NextResponse.json({
       balance: Number(profile?.vajra_gems_balance ?? 0),
       costPerChat: STRIKE_AI_CHAT_COST,
-      engine: "VAJRA Local Strike Engine (API-Key-Free)",
+      engine: "VAJRA Strike AI Studio 2.0 (Symbolic + PYQ RAG)",
+      history: history.slice(0, 20),
     });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
@@ -101,6 +122,52 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Memory entry not found" }, { status: 404 });
       }
       return NextResponse.json({ ok: true, ...updated });
+    }
+
+    // 1b. Cross-device Strike AI chat history & saved mistake notes (free)
+    if (body?.action === "save_history" && typeof body?.sessionId === "string") {
+      const adminHist = createAdminClient();
+      const payload = {
+        sessionId: String(body.sessionId).slice(0, 64),
+        title: String(body.title || "PCM Doubt").slice(0, 80),
+        mode: String(body.mode || "all"),
+        updatedAt: new Date().toISOString(),
+        messages: Array.isArray(body.messages) ? body.messages.slice(-20) : [],
+      };
+      await adminHist.from("vajra_chat_messages").insert({
+        channel_id: `__meta_strike_history_${user.id}`,
+        sender_vajra_id: user.id,
+        sender_name: "strike_history",
+        text: JSON.stringify(payload).slice(0, 12000),
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body?.action === "delete_history" && typeof body?.sessionId === "string") {
+      const adminHist = createAdminClient();
+      await adminHist.from("vajra_chat_messages").insert({
+        channel_id: `__meta_strike_history_${user.id}`,
+        sender_vajra_id: user.id,
+        sender_name: "strike_history",
+        text: JSON.stringify({ sessionId: String(body.sessionId).slice(0, 64), deleted: true }),
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body?.action === "save_mistake") {
+      const adminHist = createAdminClient();
+      await adminHist.from("vajra_chat_messages").insert({
+        channel_id: `__meta_strike_mistakes_${user.id}`,
+        sender_vajra_id: user.id,
+        sender_name: "strike_mistake",
+        text: JSON.stringify({
+          title: String(body.title || "Saved Doubt").slice(0, 120),
+          subject: String(body.subject || "all"),
+          content: String(body.content || "").slice(0, 2000),
+          savedAt: new Date().toISOString(),
+        }),
+      });
+      return NextResponse.json({ ok: true });
     }
 
     const questionId =
@@ -236,7 +303,16 @@ export async function POST(req: NextRequest) {
     let memoryId: string | null = null;
     let cached = false;
 
+    // 6a. Exact Symbolic PCM Solvers (Determinants, 3D Vectors, SUVAT, Circuits, Dilution, Geometry)
     if (!liveQuestionContext) {
+      const symHit = tryAdvancedPcmSolver(latestUserPrompt);
+      if (symHit) {
+        replyText = symHit.text;
+        provider = symHit.provider;
+      }
+    }
+
+    if (!replyText && !liveQuestionContext) {
       const memHit = await queryStrikeMemory({
         prompt: latestUserPrompt,
         subject,
