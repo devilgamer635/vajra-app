@@ -54,6 +54,7 @@ function sanitizeLatexExpr(expr: string): string {
     .replace(/\\hat([A-Za-z])(?![A-Za-z])/g, "\\hat{$1}")
     .replace(/\\frac\{([^{}]+)\}([A-Za-z0-9])(?![A-Za-z0-9{])/g, "\\frac{$1}{$2}")
     .replace(/\\text\{\s*\^\\circ\s*([CFK]?)\s*\}/g, "^\\circ\\text{$1}")
+    .replace(/(?:\\_){2,}/g, "\\underline{\\hspace{2.5em}}")
     .replace(/\\text\{\s*[_\u2014\u2013\s-]*_{2,}[_\u2014\u2013\s-]*\s*\}/g, "\\underline{\\hspace{2.5em}}")
     .replace(/\bL{3,}(?=\s|\\|[^A-Za-z]|$)/g, "\\underline{\\hspace{2.5em}}")
     .trim();
@@ -61,6 +62,7 @@ function sanitizeLatexExpr(expr: string): string {
 
 function cleanPlainTextSegment(rawText: string): string {
   return rawText
+    .replace(/(?:\\_){2,}/g, "______")
     .replace(/\\\\\s*/g, "\n")
     .replace(/\\text\{\s*[_\s\u2013\u2014-]*_{2,}[_\s\u2013\u2014-]*\s*\}/g, "______")
     .replace(/\\(?:dots|ldots)(?=\s*(?:\\[,;:!]\s*)?(?:\\text\{|%|\u00b0|\u03bc|\u03a9|(?:m\/s|cm|mm|km|kg|Hz|eV|MeV|[mJsNAVWK])\b))/g, "______ ")

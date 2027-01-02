@@ -43,7 +43,6 @@ import {
   Headphones,
   Share2,
   Sigma,
-  Sparkles,
 } from "lucide-react";
 import { copyToClipboard } from "@/lib/vajra/copyToClipboard";
 

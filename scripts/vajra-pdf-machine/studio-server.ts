@@ -270,14 +270,18 @@ async function runBatchJob(examFolder: string, files: string[], mode: "auto" | "
 
       // Deduplicate against existing rows for this year
       const existingStems = new Set<string>();
-      const { data: existingRows } = await sb
-        .from("questions")
-        .select("question_latex")
-        .eq("exam_id", dbExam.id)
-        .eq("year", parsed.year)
-        .limit(5000);
-      for (const r of existingRows || []) {
-        if (r.question_latex) existingStems.add(normStem(String(r.question_latex)));
+      for (let from = 0; from < 25000; from += 1000) {
+        const { data: existingChunk } = await sb
+          .from("questions")
+          .select("question_latex")
+          .eq("exam_id", dbExam.id)
+          .eq("year", parsed.year)
+          .range(from, from + 999);
+        if (!existingChunk || existingChunk.length === 0) break;
+        for (const r of existingChunk) {
+          if (r.question_latex) existingStems.add(normStem(String(r.question_latex)));
+        }
+        if (existingChunk.length < 1000) break;
       }
 
       const rowsToInsert: Record<string, unknown>[] = [];
@@ -289,7 +293,13 @@ async function runBatchJob(examFolder: string, files: string[], mode: "auto" | "
         const chapMap = chaptersBySub[subObj.id] || {};
         const chapKeys = Object.keys(chapMap);
         const fullBlob = q.question_latex + " " + q.solution_latex + " " + q.hint_latex;
-        const chapSlug = classifyChapterSlug(q.subject as SubjectSlug, fullBlob, new Set(chapKeys));
+        const cleanOptionLabel = (txt: string) => txt.replace(/^\s*(?:\([A-Da-d1-4]\)|[A-Da-d1-4][).:])\s+/, "").trim();
+        q.question_latex = q.question_latex.replace(/(?:\\_){2,}/g, "______");
+        q.solution_latex = q.solution_latex.replace(/(?:\\_){2,}/g, "______");
+        if (Array.isArray(q.options)) {
+          q.options = q.options.map((o) => ({ ...o, text: cleanOptionLabel(String(o.text || "")) }));
+        }
+        const chapSlug = classifyChapterSlug(q.subject as SubjectSlug, q.question_latex, new Set(chapKeys), q.solution_latex + " " + q.hint_latex);
         const chapObj = chapMap[chapSlug] || (chapKeys.length > 0 ? chapMap[chapKeys[0]] : undefined);
         if (!chapObj) continue;
 
