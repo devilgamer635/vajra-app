@@ -19,6 +19,7 @@ import {
   Trophy,
 } from "lucide-react";
 import type { LeaderboardEntry } from "@/app/api/leaderboard/route";
+import { getStoreItem } from "@/config/store.config";
 
 type SortTab = "points" | "gems" | "accuracy" | "streak" | "solved";
 type ClassFilter = "all" | "11th" | "12th" | "Dropper";
@@ -54,12 +55,12 @@ function AvatarBadge({ entry }: { entry: LeaderboardEntry }) {
       <img
         src={entry.avatar}
         alt={entry.name}
-        className="h-9 w-9 rounded-full object-cover border border-sky-400/35 shrink-0"
+        className={`h-9 w-9 rounded-full object-cover shrink-0 ${getStoreItem(entry.equippedFrame || "frame_default")?.ringClass || "ring-1 ring-sky-400/35"}`}
       />
     );
   }
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-sky-400/30 bg-sky-500/15 text-xs font-extrabold text-sky-200">
+    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-xs font-extrabold text-sky-200 ${getStoreItem(entry.equippedFrame || "frame_default")?.ringClass || "ring-1 ring-sky-400/35"}`}>
       {initials || "VJ"}
     </div>
   );
@@ -330,6 +331,7 @@ export function LiveLeaderboardView({ backHref = "/home", backLabel = "Back to D
                     <span>{"\u00b7"}</span>
                     <span>{r.studentClass}</span>
                     <TierBadge tier={r.tier} />
+                    {(() => { const ti = getStoreItem(r.equippedTitle || ""); return ti?.badgeText ? <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${ti.titleClass || ""}`}>{ti.badgeText}</span> : null; })()}
                   </div>
                 </div>
               </div>

@@ -5,6 +5,7 @@ import { getCachedUserAndProfile } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { creditVajraGems } from "@/lib/gems/engine";
 import { GEMS_CONFIG } from "@/config/gems.config";
+import { packStoreMetadata, parseStoreMetadata } from "@/config/store.config";
 import { HomeDashboard, type RecentMockItem } from "@/components/home/HomeDashboard";
 import type { GemCreditEventDetail } from "@/components/layout/GemBurstOverlay";
 import type { Profile, UserStats } from "@/types/database.types";
@@ -38,7 +39,20 @@ export default async function HomePage() {
   let initialGemAward: GemCreditEventDetail | null = null;
 
   if (profile.last_active_date !== todayStr) {
-    const newStreak = profile.last_active_date === yesterday ? profile.daily_streak + 1 : 1;
+    const twoDaysAgo = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    let newStreak = profile.last_active_date === yesterday ? profile.daily_streak + 1 : 1;
+    // Auto-activate Streak Freeze if user missed exactly 1 day and holds freezes
+    if (profile.last_active_date === twoDaysAgo && profile.daily_streak > 0) {
+      const currentMeta = (user.user_metadata || {}) as Record<string, unknown>;
+      const storeState = parseStoreMetadata(currentMeta.vajra_store);
+      if (storeState.streakFreezes > 0) {
+        newStreak = profile.daily_streak + 1;
+        storeState.streakFreezes -= 1;
+        await admin.auth.admin.updateUserById(user.id, {
+          user_metadata: { ...currentMeta, vajra_store: packStoreMetadata(storeState) },
+        });
+      }
+    }
     const newLongest = Math.max(profile.longest_streak, newStreak);
 
     await admin

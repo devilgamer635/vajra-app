@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { parseStoreMetadata } from "@/config/store.config";
 
 export interface LeaderboardEntry {
   rank: number;
@@ -22,6 +23,8 @@ export interface LeaderboardEntry {
   testsGiven: number;
   points: number;
   tier: string;
+  equippedFrame: string;
+  equippedTitle: string;
   isMe: boolean;
 }
 
@@ -78,6 +81,7 @@ export async function GET() {
     }
 
     const avatarByUser = new Map<string, string>();
+    const cosmeticsByUser = new Map<string, { frame: string; title: string }>();
     for (const u of authRes.data?.users ?? []) {
       const av =
         (typeof u.user_metadata?.vajra_avatar === "string" && u.user_metadata.vajra_avatar) ||
@@ -86,6 +90,8 @@ export async function GET() {
       if (av && !av.startsWith("data:")) {
         avatarByUser.set(u.id, av);
       }
+      const stMeta = parseStoreMetadata(u.user_metadata?.vajra_store);
+      cosmeticsByUser.set(u.id, { frame: stMeta.equippedFrame, title: stMeta.equippedTitle });
     }
 
     const rawEntries: Omit<LeaderboardEntry, "rank">[] = (profilesRes.data ?? []).map((p) => {
@@ -135,6 +141,8 @@ export async function GET() {
         testsGiven: st.tests_given,
         points,
         tier: tierFromPoints(points),
+        equippedFrame: cosmeticsByUser.get(p.id)?.frame || "frame_default",
+        equippedTitle: cosmeticsByUser.get(p.id)?.title || "title_none",
         isMe: p.id === user.id,
       };
     });

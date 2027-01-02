@@ -46,6 +46,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const app = resolveMode(saved);
     setResolvedTheme(app);
     applyDomTheme(app);
+    try {
+      const savedAccent = localStorage.getItem("vajra_accent_theme") || "accent_cyan";
+      document.documentElement.dataset.accent = savedAccent;
+    } catch {}
+    const onAccent = (e: Event) => {
+      const acc = (e as CustomEvent<{ accent?: string }>).detail?.accent;
+      if (acc) document.documentElement.dataset.accent = acc;
+    };
+    window.addEventListener("VIRTUS:accent-change", onAccent);
+    return () => window.removeEventListener("VIRTUS:accent-change", onAccent);
   }, []);
 
   useEffect(() => {
