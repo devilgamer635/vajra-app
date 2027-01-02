@@ -2,6 +2,7 @@
 import { getQuestionMarking } from "@/lib/mock/marking";
 import { DiagramImage } from "@/components/DiagramImage";
 import { DeepMockAnalytics } from "@/components/mock/DeepMockAnalytics";
+import { ExamForensicsPanel } from "@/components/mock/ExamForensicsPanel";
 
 import { useMemo, useState, useEffect } from "react";
 import Link from "next/link";
@@ -579,6 +580,7 @@ export default function MockResultView({ session }: MockResultViewProps) {
         </button>
       )}
     
+      <ExamForensicsPanel session={session} />
       <DeepMockAnalytics session={session} evaluated={evaluated} />
     </div>
   );

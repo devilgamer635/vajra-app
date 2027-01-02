@@ -346,3 +346,33 @@ html.dark[data-accent="accent_crimson"] .vajra-facet-bg {
     radial-gradient(ellipse 55% 45% at 88% 8%, rgba(249, 115, 22, 0.12), transparent 65%),
     linear-gradient(165deg, #0f0609 0%, #1b0b12 100%);
 }
+
+/* Batch 2: Publication-grade @media print PDF worksheet export */
+@media print {
+  header, nav, .no-print, button[title="Open Rough Scratchpad"] {
+    display: none !important;
+  }
+  html, body, .vajra-facet-bg {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .vajra-print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+  .break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .break-before-page {
+    break-before: page;
+    page-break-before: always;
+  }
+}

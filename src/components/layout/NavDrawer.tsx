@@ -67,6 +67,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: Swords,
     children: [
       { href: "/mock", label: "Create Mock Test" },
+      { href: "/mock/custom", label: "Custom Chapter & PDF Test" },
       { href: "/mock#history", label: "Test History & Analytics" },
     ],
   },

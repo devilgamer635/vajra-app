@@ -34,15 +34,25 @@ export async function GET(req: Request) {
       return NextResponse.json({ papers: [] });
     }
 
-    const [{ data: subjects }, { data: rows }] = await Promise.all([
-      admin.from("subjects").select("id, slug, name").eq("exam_id", exam.id),
-      admin
+    const { data: subjects } = await admin
+      .from("subjects")
+      .select("id, slug, name")
+      .eq("exam_id", exam.id);
+
+    // Paginate in 1,000-row chunks so Supabase PostgREST never truncates past papers at 1,000 rows
+    const rows: Array<{ id: string; subject_id: string; year: number | null; shift: string | null; question_type: string | null }> = [];
+    const PAGE = 1000;
+    for (let from = 0; from < 25000; from += PAGE) {
+      const { data: chunk, error: chunkErr } = await admin
         .from("questions")
         .select("id, subject_id, year, shift, question_type")
         .eq("exam_id", exam.id)
         .not("shift", "is", null)
-        .limit(20000),
-    ]);
+        .range(from, from + PAGE - 1);
+      if (chunkErr || !chunk || chunk.length === 0) break;
+      rows.push(...chunk);
+      if (chunk.length < PAGE) break;
+    }
 
     const subSlugById = new Map<string, string>();
     for (const s of subjects ?? []) subSlugById.set(s.id, String(s.slug || "").toLowerCase());
