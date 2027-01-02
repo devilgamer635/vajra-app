@@ -4,6 +4,14 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { KaTeXRenderer } from "@/components/ui/KaTeXRenderer";
+import {
+  ConnectCardBubble,
+  encodeVajraCard,
+  parseVajraCard,
+  type CardVoteSummary,
+  type PyqCardPayload,
+} from "@/components/connect/ConnectCardBubble";
+import { getStoreItem } from "@/config/store.config";
 import { playVajraChime } from "@/lib/vajra/soundEngine";
 import { useSearchParams } from "next/navigation";
 import {
@@ -29,6 +37,13 @@ import {
   UserPlus,
   Users,
   X,
+  BarChart2,
+  BookOpen,
+  Flame,
+  Headphones,
+  Share2,
+  Sigma,
+  Sparkles,
 } from "lucide-react";
 import { copyToClipboard } from "@/lib/vajra/copyToClipboard";
 
@@ -46,6 +61,8 @@ interface SocialFriend {
   name: string;
   username: string;
   avatar: string;
+  equippedFrame?: string;
+  equippedTitle?: string;
   studentClass: string;
   coaching: string;
 }
@@ -55,6 +72,8 @@ interface FriendRequestRow {
   sender_vajra_id: string;
   sender_name: string;
   sender_avatar?: string;
+  sender_frame?: string;
+  sender_title?: string;
   receiver_vajra_id: string;
   receiver_name: string;
   receiver_avatar?: string;
@@ -182,6 +201,79 @@ function ConnectWorkspace() {
     if (typeof window === "undefined") return {};
     try { return JSON.parse(localStorage.getItem("vajra_chat_reactions_v1") || "{}"); } catch { return {}; }
   });
+  const [showMathBar, setShowMathBar] = useState(false);
+  const [showPyqModal, setShowPyqModal] = useState(false);
+  const [pyqSearch, setPyqSearch] = useState("");
+  const [pyqSubject, setPyqSubject] = useState<"all" | "physics" | "chemistry" | "mathematics">("all");
+  const [pyqResults, setPyqResults] = useState<Omit<PyqCardPayload, "type" | "cardId">[]>([]);
+  const [pyqLoading, setPyqLoading] = useState(false);
+
+  const [showPollModal, setShowPollModal] = useState(false);
+  const [pollQuestion, setPollQuestion] = useState("");
+  const [pollOptions, setPollOptions] = useState(["", "", ""]);
+
+  const [cardVotes, setCardVotes] = useState<Record<string, CardVoteSummary>>({});
+
+  const loadCardVotes = useCallback(async (chId: string) => {
+    if (!chId) return;
+    try {
+      const res = await fetch(`/api/social/card?mode=votes&channelId=${encodeURIComponent(chId)}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const d = await res.json();
+      if (d.votes && typeof d.votes === "object") setCardVotes(d.votes);
+    } catch {}
+  }, []);
+
+  const searchPyqsForChat = useCallback(async (q: string, sub: string) => {
+    setPyqLoading(true);
+    try {
+      const res = await fetch(
+        `/api/social/card?mode=searchPyq&q=${encodeURIComponent(q)}&subject=${encodeURIComponent(sub)}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return;
+      const d = await res.json();
+      setPyqResults(Array.isArray(d.items) ? d.items : []);
+    } finally {
+      setPyqLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!activeTarget?.channelId) return;
+    void loadCardVotes(activeTarget.channelId);
+  }, [activeTarget?.channelId, messages.length, loadCardVotes]);
+
+  useEffect(() => {
+    if (!showPyqModal) return;
+    const t = setTimeout(() => void searchPyqsForChat(pyqSearch, pyqSubject), 220);
+    return () => clearTimeout(t);
+  }, [showPyqModal, pyqSearch, pyqSubject, searchPyqsForChat]);
+
+  const sendStudyCard = async (encoded: string, successLabel: string) => {
+    if (!activeTarget?.channelId) return;
+    try {
+      await postSocial({ action: "send_card", channelId: activeTarget.channelId, text: encoded });
+      playVajraChime("send");
+      showToast(true, successLabel);
+      await fetchSocial(activeTarget.channelId, false);
+    } catch (err) {
+      showToast(false, (err as Error).message);
+    }
+  };
+
+  const QUICK_MATH_SNIPPETS = [
+    { label: "x^2", insert: "$x^2$" },
+    { label: "a/b", insert: "$\\frac{a}{b}$" },
+    { label: "sqrt", insert: "$\\sqrt{x}$" },
+    { label: "int", insert: "$\\int_{a}^{b} f(x)\,dx$" },
+    { label: "vec", insert: "$\\vec{F}$" },
+    { label: "theta", insert: "$\\theta$" },
+    { label: "Delta", insert: "$\\Delta$" },
+    { label: "pi", insert: "$\\pi$" },
+    { label: "inf", insert: "$\\infty$" },
+  ];
+
   const toggleReaction = (msgId: string, emoji: string) => {
     playVajraChime("click");
     setMsgReactions((prev) => {
@@ -519,6 +611,7 @@ function ConnectWorkspace() {
   const outgoingIdsSet = useMemo(() => new Set(outgoing.map((r) => r.receiver_vajra_id)), [outgoing]);
 
   const canEditMessage = (m: ChatMsg) => {
+    if (m.text?.startsWith("VAJRA_CARD::")) return false;
     if (!me || m.sender_vajra_id !== me.vajraId) return false;
     return nowTick - new Date(m.created_at).getTime() <= 2 * 60 * 1000;
   };
@@ -635,7 +728,7 @@ function ConnectWorkspace() {
                   >
                     <AvatarCircle name={f.name} avatar={f.avatar} size="md" />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold text-white">{f.name}</div>
+                      <div className="flex items-center gap-1.5 min-w-0"><span className="truncate text-sm font-semibold text-white">{f.name}</span>{(() => { const ti = getStoreItem(f.equippedTitle || ""); return ti?.badgeText ? <span className={`shrink-0 rounded-full border px-1.5 py-0.2 text-[9px] font-bold ${ti.titleClass || ""}`}>{ti.badgeText}</span> : null; })()}</div>
                       <div className="truncate text-[11px] text-slate-400">{f.vajraId}{f.studentClass ? ` · ${f.studentClass}` : ""}</div>
                     </div>
                   </button>
@@ -678,14 +771,55 @@ function ConnectWorkspace() {
         {/* RIGHT CHAT VIEWPORT */}
         <section className={`${activeTarget ? "flex" : "hidden md:flex"} relative min-h-0 overflow-hidden flex-col min-w-0 bg-[#070b17]`}>
           {!activeTarget ? (
-            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/30 bg-sky-500/10 text-sky-400">
+            <div className="flex flex-1 flex-col items-center justify-center p-6 sm:p-8 text-center overflow-y-auto">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/35 bg-sky-500/15 text-sky-300 shadow-[0_0_24px_rgba(56,189,248,0.2)]">
                 <Users className="h-7 w-7" />
               </div>
-              <h2 className="text-lg font-bold text-white">Select a Friend or Study Group</h2>
-              <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-slate-400">
-                Share your unique VAJRA ID (<strong className="font-mono text-sky-300">{me?.vajraId || "..."}</strong>) or tap <strong>Find Friends</strong> to connect and solve JEE doubts together.
+              <h2 className="font-display text-xl font-extrabold text-white">VAJRA Connect Study Hub</h2>
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-400">
+                Drop clickable A/B/C/D PYQs, run live Study Polls, write KaTeX math, or invite friends to a Co-Study Pomodoro Squad. Your ID:{" "}
+                <strong className="font-mono text-sky-300">{me?.vajraId || "..."}</strong>
               </p>
+
+              <div className="mt-6 grid w-full max-w-md grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
+                <button
+                  type="button"
+                  onClick={() => setActiveTarget({ type: "group", id: "room-jee-doubts", channelId: "room-jee-doubts" })}
+                  className="rounded-xl border border-sky-400/35 bg-sky-500/10 p-3 hover:bg-sky-500/20 transition"
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-sky-200">
+                    <Hash className="h-3.5 w-3.5" /> Open JEE Doubts Room
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] text-slate-400">Drop PYQs &amp; solve with peers</div>
+                </button>
+                <Link
+                  href="/study-corner/study-rooms"
+                  className="rounded-xl border border-emerald-400/35 bg-emerald-500/10 p-3 hover:bg-emerald-500/20 transition"
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-200">
+                    <Headphones className="h-3.5 w-3.5" /> Live Pomodoro Rooms
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] text-slate-400">Study silently + earn +20 Gems</div>
+                </Link>
+                <Link
+                  href="/daily-5"
+                  className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 hover:bg-amber-500/20 transition"
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-amber-200">
+                    <Flame className="h-3.5 w-3.5" /> Today&apos;s Daily 5
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] text-slate-400">Beat friends on today&apos;s 5 PYQs</div>
+                </Link>
+                <Link
+                  href="/share-card"
+                  className="rounded-xl border border-fuchsia-400/35 bg-fuchsia-500/10 p-3 hover:bg-fuchsia-500/20 transition"
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-fuchsia-200">
+                    <Share2 className="h-3.5 w-3.5" /> Share Weekly Card
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] text-slate-400">Export HD WhatsApp/Story PNG</div>
+                </Link>
+              </div>
             </div>
           ) : (
             <>
@@ -821,7 +955,7 @@ function ConnectWorkspace() {
                         <div className={`max-w-[78%] rounded-2xl px-3.5 py-2.5 text-sm shadow ${mine ? "rounded-br-sm bg-gradient-to-br from-sky-600 to-indigo-600 text-white" : "rounded-bl-sm border border-slate-800 bg-[#0b1122] text-slate-100"}`}>
                           {!mine && activeTarget.type === "group" && (
                             <div className="mb-1 flex items-center justify-between gap-3 text-[11px] font-bold text-sky-300">
-                              <span>{m.sender_name}</span>
+                              <span>{m.sender_name}{(() => { const ti = getStoreItem((m as { sender_title?: string }).sender_title || ""); return ti?.badgeText ? <span className={`ml-1.5 rounded-full border px-1.5 py-0.2 text-[9px] font-bold ${ti.titleClass || ""}`}>{ti.badgeText}</span> : null; })()}</span>
                               <button type="button" onClick={() => setReportTarget({ vajraId: m.sender_vajra_id, name: m.sender_name })} title="Report user" className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-amber-300"><Flag className="h-3 w-3" /></button>
                             </div>
                           )}
@@ -833,7 +967,7 @@ function ConnectWorkspace() {
                               className="mb-2 max-h-64 w-auto cursor-zoom-in rounded-xl border border-white/10 object-contain"
                             />
                           )}
-                          {m.text && (m.text.includes("$") ? <div className="whitespace-pre-wrap break-words leading-relaxed"><KaTeXRenderer text={m.text} /></div> : <p className="whitespace-pre-wrap break-words leading-relaxed">{m.text}</p>)}
+                          {m.text && (() => { const parsedCard = parseVajraCard(m.text); if (parsedCard) { return <ConnectCardBubble card={parsedCard} channelId={activeTarget.channelId} voteData={cardVotes[parsedCard.cardId]} onVoted={() => void loadCardVotes(activeTarget.channelId)} />; } return m.text.includes("$") ? <div className="whitespace-pre-wrap break-words leading-relaxed"><KaTeXRenderer text={m.text} /></div> : <p className="whitespace-pre-wrap break-words leading-relaxed">{m.text}</p>; })()}
                           <div className={`mt-1 flex items-center justify-end gap-2 text-[10px] ${mine ? "text-sky-100/80" : "text-slate-400"}`}>
                             {m.edited && <span className="italic">edited</span>}
                             <span>{formatMsgTime(m.created_at)}</span>
@@ -906,6 +1040,62 @@ function ConnectWorkspace() {
                     ))}
                   </div>
                 )}
+                {!editingMsg && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowMathBar((v) => !v)}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${showMathBar ? "border-sky-400 bg-sky-500/20 text-sky-200" : "border-slate-800 bg-[#070b17] text-slate-300 hover:border-sky-400/50"}`}
+                    >
+                      <Sigma className="h-3 w-3 text-sky-400" /> Math
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPyqModal(true)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#070b17] px-2 py-1 text-[11px] font-semibold text-cyan-200 hover:border-cyan-400/50 transition"
+                    >
+                      <BookOpen className="h-3 w-3 text-cyan-400" /> Drop PYQ
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setPollQuestion(""); setPollOptions(["", "", ""]); setShowPollModal(true); }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#070b17] px-2 py-1 text-[11px] font-semibold text-indigo-200 hover:border-indigo-400/50 transition"
+                    >
+                      <BarChart2 className="h-3 w-3 text-indigo-400" /> Study Poll
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const code = "SQUAD-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+                        const enc = encodeVajraCard({
+                          type: "room",
+                          cardId: "rm_" + Date.now(),
+                          roomCode: code,
+                          topic: "Silent 25m JEE Focus Sprint",
+                          durationMin: 25,
+                        });
+                        void sendStudyCard(enc, "Sent Co-Study Squad invite!");
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#070b17] px-2 py-1 text-[11px] font-semibold text-emerald-200 hover:border-emerald-400/50 transition"
+                    >
+                      <Headphones className="h-3 w-3 text-emerald-400" /> Squad Invite
+                    </button>
+                  </div>
+                )}
+                {showMathBar && (
+                  <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-800 bg-[#070b17] p-2">
+                    {QUICK_MATH_SNIPPETS.map((sn) => (
+                      <button
+                        key={sn.label}
+                        type="button"
+                        onClick={() => setDraft((d) => (d ? d + " " + sn.insert : sn.insert))}
+                        className="rounded-lg border border-slate-700 bg-[#0b1122] px-2 py-1 font-mono text-[11px] text-sky-200 hover:border-sky-400"
+                      >
+                        {sn.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <form onSubmit={handleSendMessage} className="flex items-center gap-2">
                   <input
                     ref={chatImgInputRef}
@@ -944,6 +1134,138 @@ function ConnectWorkspace() {
           )}
         </section>
       </div>
+
+      {/* MODAL: DROP INTERACTIVE PYQ CARD */}
+      {showPyqModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setShowPyqModal(false)}>
+          <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-[#0b1122] p-5 shadow-2xl space-y-3.5" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-cyan-400" /> Drop Interactive PYQ Card
+              </h3>
+              <button type="button" onClick={() => setShowPyqModal(false)} className="rounded-lg p-1 text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(["all", "physics", "chemistry", "mathematics"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setPyqSubject(s)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize ${pyqSubject === s ? "bg-sky-500 text-slate-950" : "border border-slate-800 bg-[#070b17] text-slate-300"}`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            <input
+              type="text"
+              value={pyqSearch}
+              onChange={(e) => setPyqSearch(e.target.value)}
+              placeholder="Search PYQ text (e.g. spring, matrix, equilibrium)..."
+              className="w-full rounded-xl border border-slate-700 bg-[#070b17] px-3 py-2 text-xs text-white outline-none focus:border-sky-400"
+            />
+            <div className="max-h-72 overflow-y-auto space-y-2 pr-1 virtus-scroll">
+              {pyqLoading ? (
+                <div className="py-8 text-center text-xs text-sky-300">Searching live Supabase PYQs...</div>
+              ) : pyqResults.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-400">No matching MCQ PYQs found. Try another keyword.</div>
+              ) : (
+                pyqResults.map((item) => (
+                  <div key={item.questionId} className="rounded-xl border border-slate-800 bg-[#070b17] p-3 space-y-2">
+                    <div className="flex items-center justify-between text-[10px] text-cyan-300 font-bold">
+                      <span>{item.subject} {"·"} {item.chapter}</span>
+                      <span className="font-mono text-slate-400">{item.shift}</span>
+                    </div>
+                    <div className="text-xs text-slate-200 line-clamp-3">
+                      <KaTeXRenderer text={item.questionLatex} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const enc = encodeVajraCard({
+                          type: "pyq",
+                          cardId: "pyq_" + Date.now(),
+                          ...item,
+                        });
+                        setShowPyqModal(false);
+                        void sendStudyCard(enc, "Dropped interactive PYQ card!");
+                      }}
+                      className="rounded-lg bg-cyan-500 px-3 py-1.5 text-[11px] font-extrabold text-slate-950 hover:brightness-110"
+                    >
+                      Send PYQ to Chat
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: CREATE LIVE STUDY POLL */}
+      {showPollModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" onClick={() => setShowPollModal(false)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const cleanOpts = pollOptions.map((o) => o.trim()).filter(Boolean);
+              if (!pollQuestion.trim() || cleanOpts.length < 2) {
+                showToast(false, "Enter a poll question and at least 2 options.");
+                return;
+              }
+              const enc = encodeVajraCard({
+                type: "poll",
+                cardId: "poll_" + Date.now(),
+                question: pollQuestion.trim().slice(0, 140),
+                options: cleanOpts.slice(0, 4),
+              });
+              setShowPollModal(false);
+              void sendStudyCard(enc, "Posted live study poll!");
+            }}
+            className="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0b1122] p-5 shadow-2xl space-y-3.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <BarChart2 className="h-4 w-4 text-indigo-400" /> Create Live Study Poll
+              </h3>
+              <button type="button" onClick={() => setShowPollModal(false)} className="rounded-lg p-1 text-slate-400 hover:text-white"><X className="h-4 w-4" /></button>
+            </div>
+            <input
+              type="text"
+              value={pollQuestion}
+              onChange={(e) => setPollQuestion(e.target.value)}
+              placeholder="e.g. Which chapter should we grind tonight?"
+              className="w-full rounded-xl border border-slate-700 bg-[#070b17] px-3 py-2 text-xs text-white outline-none focus:border-sky-400"
+              required
+            />
+            <div className="space-y-2">
+              {pollOptions.map((opt, i) => (
+                <input
+                  key={i}
+                  type="text"
+                  value={opt}
+                  onChange={(e) => setPollOptions((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))}
+                  placeholder={`Option ${i + 1}`}
+                  className="w-full rounded-xl border border-slate-800 bg-[#070b17] px-3 py-2 text-xs text-slate-100 outline-none focus:border-sky-400"
+                />
+              ))}
+              {pollOptions.length < 4 && (
+                <button
+                  type="button"
+                  onClick={() => setPollOptions((prev) => [...prev, ""])}
+                  className="text-[11px] font-semibold text-sky-400 hover:underline"
+                >
+                  + Add 4th option
+                </button>
+              )}
+            </div>
+            <button type="submit" className="w-full rounded-xl bg-sky-500 py-2.5 text-xs font-extrabold text-slate-950 hover:brightness-110">
+              Post Live Poll
+            </button>
+          </form>
+        </div>
+      )}
 
       {/* MODAL 1: FIND FRIENDS (Search by Name, Username or VJR ID) */}
       {showAddFriend && (

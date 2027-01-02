@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { makeUniqueVajraId } from "@/lib/vajra/socialStorage";
+import { parseStoreMetadata } from "@/config/store.config";
 
 const EDIT_MARKER = "\u200B[edited]";
 const EDIT_WINDOW_MS = 2 * 60 * 1000;
@@ -31,12 +32,13 @@ function dmChannelId(idA: string, idB: string): string {
 }
 
 async function loadAvatarMap(admin: ReturnType<typeof createAdminClient>) {
-  const map = new Map<string, string>();
+  const map = new Map<string, { avatar: string; frame: string; title: string }>();
   try {
-    const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
+    const { data } = await admin.auth.admin.listUsers({ page: 1, perPage: 300 });
     for (const u of data?.users ?? []) {
       const av = (u.user_metadata?.vajra_avatar as string) || (u.user_metadata?.avatar_url as string) || "";
-      if (av) map.set(u.id, av);
+      const st = parseStoreMetadata(u.user_metadata?.vajra_store);
+      map.set(u.id, { avatar: av, frame: st.equippedFrame, title: st.equippedTitle });
     }
   } catch {}
   return map;
@@ -73,12 +75,14 @@ export async function GET(req: Request) {
     const myProfile = allProfiles.find((p) => p.id === user.id) ?? null;
     const myVajraId = await ensureProfileCode(admin, myProfile, user.id);
     const myName = myProfile?.full_name || myProfile?.username || "Student";
-    const myAvatar = avatarByUserId.get(user.id) || (user.user_metadata?.vajra_avatar as string) || "";
+    const myCosmetics = avatarByUserId.get(user.id) || { avatar: (user.user_metadata?.vajra_avatar as string) || "", frame: "frame_default", title: "title_none" };
+    const myAvatar = myCosmetics.avatar;
 
-    const profileByVajraId = new Map<string, ProfileRow & { vajraId: string; avatar: string }>();
+    const profileByVajraId = new Map<string, ProfileRow & { vajraId: string; avatar: string; frame: string; title: string }>();
     for (const p of allProfiles) {
       const vid = canonicalVajraId(p);
-      profileByVajraId.set(vid, { ...p, vajraId: vid, avatar: avatarByUserId.get(p.id) || "" });
+      const cos = avatarByUserId.get(p.id);
+      profileByVajraId.set(vid, { ...p, vajraId: vid, avatar: cos?.avatar || "", frame: cos?.frame || "frame_default", title: cos?.title || "title_none" });
     }
 
     // Live Student Search endpoint for Add Friend drawer
@@ -131,7 +135,7 @@ export async function GET(req: Request) {
       }
       for (const g of grpRes.data ?? []) {
         const mems = Array.isArray(g.members) ? g.members : [];
-        if (g.id === "room-jee-doubts" || mems.some((m: string) => myIds.includes(m))) {
+        if (g.id === "room-jee-doubts" || g.id === "room-physics-lab" || g.id === "room-chem-maths" || mems.some((m: string) => myIds.includes(m))) {
           channelIds.add(g.id);
         }
       }
@@ -187,7 +191,7 @@ export async function GET(req: Request) {
       .filter((r) => r.status === "pending")
       .map((r) => ({ ...r, receiver_avatar: profileByVajraId.get(r.receiver_vajra_id)?.avatar || "" }));
 
-    const friendMap = new Map<string, { requestId: string; vajraId: string; name: string; username: string; avatar: string; studentClass: string; coaching: string }>();
+    const friendMap = new Map<string, { requestId: string; vajraId: string; name: string; username: string; avatar: string; equippedFrame: string; equippedTitle: string; studentClass: string; coaching: string }>();
     for (const r of incoming) {
       if (r.status === "accepted") {
         const p = profileByVajraId.get(r.sender_vajra_id);
@@ -197,6 +201,8 @@ export async function GET(req: Request) {
           name: p?.full_name || r.sender_name || r.sender_vajra_id,
           username: p?.username || "",
           avatar: p?.avatar || "",
+          equippedFrame: p?.frame || "frame_default",
+          equippedTitle: p?.title || "title_none",
           studentClass: p?.student_class || "",
           coaching: p?.coaching_institute || "",
         });
@@ -211,6 +217,8 @@ export async function GET(req: Request) {
           name: p?.full_name || r.receiver_name || r.receiver_vajra_id,
           username: p?.username || "",
           avatar: p?.avatar || "",
+          equippedFrame: p?.frame || "frame_default",
+          equippedTitle: p?.title || "title_none",
           studentClass: p?.student_class || "",
           coaching: p?.coaching_institute || "",
         });
@@ -226,20 +234,40 @@ export async function GET(req: Request) {
       } catch {}
     }
 
-    const allGroups = (groupsRes.data ?? [])
+    const PUBLIC_ROOMS = [
+      { id: "room-jee-doubts", name: "JEE Main & Adv Doubts", description: "Public room for tough PCM problems, PYQ cards & polls" },
+      { id: "room-physics-lab", name: "Physics Doubt Lab", description: "Mechanics, Electrodynamics, Optics & Modern Physics" },
+      { id: "room-chem-maths", name: "Chem & Maths Hub", description: "Organic mechanisms, NCERT traps, Calculus & Conics" },
+    ];
+    const PUBLIC_IDS = new Set(PUBLIC_ROOMS.map((r) => r.id));
+
+    const dbGroups = (groupsRes.data ?? [])
       .filter((g) => {
-        if (g.id === "room-jee-doubts") return true;
+        if (PUBLIC_IDS.has(g.id)) return true;
         const members: string[] = Array.isArray(g.members) ? g.members : [];
         return myIds.includes(g.created_by_vajra_id) || members.some((m) => myIds.includes(m));
       })
       .map((g) => {
         const meta = groupMetaMap.get(g.id) || {};
+        const pub = PUBLIC_ROOMS.find((r) => r.id === g.id);
         return {
           ...g,
-          description: meta.description || (g.id === "room-jee-doubts" ? "Public study room for tough JEE PCM problems" : "VAJRA Study Group"),
+          description: meta.description || pub?.description || "VAJRA Study Group",
           icon_data_url: meta.iconDataUrl || "",
         };
       });
+
+    const existingGroupIds = new Set(dbGroups.map((g) => g.id));
+    const missingPublic = PUBLIC_ROOMS.filter((r) => !existingGroupIds.has(r.id)).map((r) => ({
+      id: r.id,
+      name: r.name,
+      description: r.description,
+      icon_data_url: "",
+      created_by_vajra_id: "VAJRA-SYSTEM",
+      members: [myVajraId],
+      created_at: new Date().toISOString(),
+    }));
+    const allGroups = [...missingPublic, ...dbGroups];
 
     // Respect per-user Clear Chat timestamp
     let clearedAfterMs = 0;
@@ -264,6 +292,8 @@ export async function GET(req: Request) {
           text: cleanText,
           edited,
           sender_avatar: senderProfile?.avatar || "",
+          sender_frame: senderProfile?.frame || "frame_default",
+          sender_title: senderProfile?.title || "title_none",
         };
       });
 
@@ -303,6 +333,23 @@ export async function POST(req: Request) {
     const myName = myProfile?.full_name || myProfile?.username || "Student";
     const body = await req.json();
     const action = String(body.action || "");
+
+    // 0. Drop Interactive PYQ Card, Live Poll, or Co-Study Room Invite
+    if (action === "send_card") {
+      const targetChannel = String(body.channelId || "").trim();
+      const encodedText = String(body.text || "").trim();
+      if (!targetChannel || !encodedText.startsWith("VAJRA_CARD::")) {
+        return NextResponse.json({ error: "Invalid study card payload." }, { status: 400 });
+      }
+      const { error } = await admin.from("vajra_chat_messages").insert({
+        channel_id: targetChannel,
+        sender_vajra_id: myVajraId,
+        sender_name: myName,
+        text: encodedText.slice(0, 4000),
+      });
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ ok: true });
+    }
 
     // 1. Send friend request (by unique VJR ID)
     if (action === "send_request") {
